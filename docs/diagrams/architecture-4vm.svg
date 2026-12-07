@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" role="img" aria-label="ModelPort Lite Solid Cloud 4-VM 3-Tier Infrastructure Architecture">
+  <defs>
+    <style>
+      .bg { fill: #FAF9F5; }
+      .frame { fill: #F3F1EA; stroke: #B8B2A6; stroke-width: 1.5; rx: 10; }
+      .zone { fill: #FFFFFF; stroke: #C9C3B8; stroke-width: 1.5; rx: 8; }
+      .node { fill: #FFFFFF; stroke: #334155; stroke-width: 1.5; rx: 8; }
+      .node-data { fill: #FDF8F3; stroke: #9A3412; stroke-width: 1.5; rx: 8; }
+      .node-ops { fill: #F4F7FB; stroke: #1D4ED8; stroke-width: 1.5; rx: 8; }
+      .vr { fill: #1E293B; stroke: #0F172A; stroke-width: 1.5; rx: 8; }
+      .vip { fill: #FEF3C7; stroke: #B45309; stroke-width: 1.5; rx: 6; }
+      .badge-vpn { fill: #E0E7FF; stroke: #3730A3; stroke-width: 1; rx: 5; }
+      .badge-deny { fill: #FEE2E2; stroke: #B91C1C; stroke-width: 1; rx: 5; }
+      .badge-ok { fill: #DCFCE7; stroke: #15803D; stroke-width: 1; rx: 5; }
+      .title { font: 700 20px "Noto Sans KR", "Segoe UI", sans-serif; fill: #18181B; }
+      .sub { font: 400 12.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #52525B; }
+      .h2 { font: 700 14px "Noto Sans KR", "Segoe UI", sans-serif; fill: #18181B; }
+      .h2-inv { font: 700 14px "Noto Sans KR", "Segoe UI", sans-serif; fill: #F8FAFC; }
+      .txt { font: 400 12px "Noto Sans KR", "Segoe UI", sans-serif; fill: #334155; }
+      .txt-inv { font: 400 11.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #CBD5E1; }
+      .mono { font: 600 11.5px "Consolas", "JetBrains Mono", monospace; fill: #1E3A8A; }
+      .mono-warn { font: 600 11.5px "Consolas", "JetBrains Mono", monospace; fill: #9A3412; }
+      .mono-inv { font: 600 11.5px "Consolas", "JetBrains Mono", monospace; fill: #FDE68A; }
+      .arrow { stroke: #334155; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .arrow-blue { stroke: #1D4ED8; stroke-width: 1.8; fill: none; marker-end: url(#arr-blue); }
+      .arrow-vrrp { stroke: #B45309; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; }
+      .arrow-egress { stroke: #15803D; stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; marker-end: url(#arr-green); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1120" height="680"/>
+
+  <!-- Header -->
+  <text x="32" y="40" class="title">ModelPort Lite — Solid Cloud 4-VM 3계층 IaC 아키텍처</text>
+  <text x="32" y="62" class="sub">Zone: DKU (Apache CloudStack ~> 0.5.0) | 총 자원: 5 vCPU / 10 GiB (학생 쿼터 6 vCPU / 12 GiB 이내) | Docker host-mode + UFW 동-서 망분리</text>
+
+  <!-- Client / VPN Box -->
+  <rect x="32" y="84" width="290" height="72" class="badge-vpn"/>
+  <text x="48" y="109" class="h2">Client · 운영자 · k6 부하 생성기</text>
+  <text x="48" y="129" class="txt">DKU OpenVPN 전용 대역 (10.8.0.0/24)</text>
+  <text x="48" y="146" class="mono">HTTPS :443 / :8443 | Grafana :3000 | SSH :2201-2204</text>
+
+  <!-- Virtual Router -->
+  <rect x="392" y="84" width="370" height="72" class="vr"/>
+  <text x="408" y="108" class="h2-inv">Solid Cloud Virtual Router (Source NAT IP)</text>
+  <text x="408" y="127" class="txt-inv">Ingress Firewall: 10.8.0.0/24 한정 (0.0.0.0/0 SSH OPA 차단)</text>
+  <text x="408" y="145" class="mono-inv">PF: 443->.10 | 8443->.11 | 3000->.30 | 2201..2204->22</text>
+
+  <!-- Egress Policy Box -->
+  <rect x="822" y="84" width="266" height="72" class="badge-ok"/>
+  <text x="838" y="108" class="h2">Egress Firewall (S4 유출 통제)</text>
+  <text x="838" y="128" class="txt">허용: TCP 80/443, UDP 53, ICMP만</text>
+  <text x="838" y="145" class="mono">protocol "all" 금지 (OPA R5 강제)</text>
+
+  <line x1="322" y1="120" x2="390" y2="120" class="arrow-blue"/>
+  <line x1="762" y1="120" x2="820" y2="120" class="arrow-egress"/>
+
+  <!-- Isolated Network Outer Frame -->
+  <rect x="32" y="184" width="1056" height="466" class="frame"/>
+  <text x="52" y="210" class="h2">Isolated Network (192.168.10.0/24) — DefaultIsolatedNetworkOfferingWithSourceNatService</text>
+  <text x="52" y="228" class="sub">securitygroupsenabled = false 대응: 전 VM Docker Compose network_mode: host 적용 → 각 VM의 UFW가 유일한 동-서(East-West) 방화벽 역할 수행</text>
+
+  <!-- Tier 1: Edge & App HA -->
+  <rect x="52" y="246" width="1016" height="178" class="zone"/>
+  <text x="68" y="268" class="h2">Tier 1 · Edge &amp; App 이중화 계층 (Active-Standby VIP + Active-Active Nginx Upstream)</text>
+
+  <!-- VM1 -->
+  <rect x="72" y="282" width="380" height="126" class="node"/>
+  <text x="88" y="304" class="h2">VM1 · edge-app-1</text>
+  <text x="320" y="304" class="mono">Small (1C / 2 GiB)</text>
+  <text x="88" y="324" class="mono">192.168.10.10 (고정 사설 IP)</text>
+  <text x="88" y="344" class="txt">• Nginx TLS 1.2/1.3 종료 + Upstream LB + limit_req</text>
+  <text x="88" y="362" class="txt">• Keepalived MASTER (prio 110, vrrp_script /healthz)</text>
+  <text x="88" y="380" class="txt">• FastAPI Gateway #1 (:8000, USER 10001) + node_exporter</text>
+  <text x="88" y="398" class="mono-warn">UFW: 22(VR), 80/443, 8000(내부), 9100(.30), VRRP 112</text>
+
+  <!-- VIP Badge -->
+  <rect x="480" y="314" width="160" height="62" class="vip"/>
+  <text x="560" y="338" text-anchor="middle" class="h2">Keepalived VIP</text>
+  <text x="560" y="358" text-anchor="middle" class="mono-warn">192.168.10.100</text>
+  <text x="560" y="371" text-anchor="middle" class="sub">VRRP (proto 112)</text>
+  <line x1="452" y1="345" x2="480" y2="345" class="arrow-vrrp"/>
+  <line x1="640" y1="345" x2="668" y2="345" class="arrow-vrrp"/>
+
+  <!-- VM2 -->
+  <rect x="668" y="282" width="380" height="126" class="node"/>
+  <text x="684" y="304" class="h2">VM2 · edge-app-2</text>
+  <text x="916" y="304" class="mono">Small (1C / 2 GiB)</text>
+  <text x="684" y="324" class="mono">192.168.10.11 (고정 사설 IP)</text>
+  <text x="684" y="344" class="txt">• Nginx TLS 1.2/1.3 종료 + Upstream LB + limit_req</text>
+  <text x="684" y="362" class="txt">• Keepalived BACKUP (prio 100, 장애 시 5초 내 승격)</text>
+  <text x="684" y="380" class="txt">• FastAPI Gateway #2 (:8000, USER 10001) + node_exporter</text>
+  <text x="684" y="398" class="mono-warn">UFW: 22(VR), 80/443, 8000(내부), 9100(.30), VRRP 112</text>
+
+  <!-- VR down arrows to Edge -->
+  <path d="M 520 156 L 520 200 L 262 200 L 262 280" class="arrow-blue"/>
+  <path d="M 600 156 L 600 200 L 858 200 L 858 280" class="arrow-blue"/>
+
+  <!-- Tier 2 & 3 Bottom Row -->
+  <!-- VM3 Data Core -->
+  <rect x="52" y="454" width="494" height="176" class="node-data"/>
+  <text x="72" y="480" class="h2">Tier 2 · VM3 · data-core-1 (비공개 데이터 계층)</text>
+  <text x="412" y="480" class="mono-warn">Small (1C / 2 GiB)</text>
+  <text x="72" y="500" class="mono-warn">192.168.10.20 — 외부 포트포워딩 원천 차단 (OPA R2)</text>
+  <text x="72" y="524" class="txt">• PostgreSQL 16 (:5432): 부서 예산 원장(FOR UPDATE), SHA-256 키,</text>
+  <text x="82" y="541" class="txt">append-only 감사 로그 (modelport_app 최소권한, 원문 컬럼 없음)</text>
+  <text x="72" y="561" class="txt">• Redis 7 (:6379): 부서 격리 정확일치 캐시 (requirepass, TTL 600s)</text>
+  <text x="72" y="581" class="txt">• 백업 자동화: scripts/backup.sh (.sql.gz + .sha256 + .meta RPO/RTO)</text>
+  <rect x="72" y="594" width="454" height="24" class="badge-deny"/>
+  <text x="82" y="610" class="mono-warn">UFW: 5432/6379는 .10/.11/.30만 허용 | Exporters(:9187/:9121) .30만 허용</text>
+
+  <!-- VM4 Model & Ops -->
+  <rect x="574" y="454" width="494" height="176" class="node-ops"/>
+  <text x="594" y="480" class="h2">Tier 3 · VM4 · model-ops-1 (모의 모델 · 관측 · 부하)</text>
+  <text x="920" y="480" class="mono">Medium (2C / 4 GiB)</text>
+  <text x="594" y="500" class="mono">192.168.10.30 — Grafana :3000만 VPN 경유 공개</text>
+  <text x="594" y="524" class="txt">• mock-frontier (:8001, $3.00/1M, 350ms) + /admin/fault (S1 503 주입)</text>
+  <text x="594" y="544" class="txt">• mock-sllm (:8002, $0.40/1M, 180ms) — Frontier 장애 시 1회 자동 폴백</text>
+  <text x="594" y="564" class="txt">• Prometheus (:9090, 18 알림 규칙) + Grafana (:3000, 32패널 AX 포털)</text>
+  <text x="594" y="584" class="txt">• k6 부하 시험(10→30→60 VU) + S4 보안사고 공격 스크립트 실행</text>
+  <rect x="594" y="594" width="454" height="24" class="badge-vpn"/>
+  <text x="604" y="610" class="mono">UFW: 8001/8002는 .10/.11만 허용 | 3000은 VR(VPN) 허용</text>
+
+  <!-- Inter-tier connections -->
+  <line x1="262" y1="408" x2="262" y2="452" class="arrow"/>
+  <text x="150" y="440" class="mono">5432/6379 (UFW 허용)</text>
+
+  <line x1="858" y1="408" x2="858" y2="452" class="arrow-blue"/>
+  <text x="868" y="440" class="mono">8001/8002 호출 &amp; /metrics 스크랩</text>
+
+  <path d="M 380 408 L 380 434 L 740 434 L 740 452" class="arrow"/>
+  <path d="M 760 408 L 760 426 L 440 426 L 440 452" class="arrow"/>
+</svg>

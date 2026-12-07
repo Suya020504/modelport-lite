@@ -8,38 +8,21 @@
 
 ## 1. 아키텍처 한눈에 보기 (Solid Cloud 4-VM · `5 vCPU / 10 GiB`)
 
-```text
-[Client / k6 (DKU OpenVPN 10.8.0.0/24)]
-        │ HTTPS (443) — VR Ingress Firewall (VPN CIDR only)
-        ▼
-┌──────────────────────────────────────────────────────────┐
-│ Isolated Network (192.168.10.0/24) · Egress 80/443/53만  │
-│                                                          │
-│  ┌──────────────────────┐    ┌──────────────────────┐    │
-│  │ VM1: edge-app-1 (.10)│◄──►│ VM2: edge-app-2 (.11)│    │
-│  │ Nginx TLS + LB       │VRRP│ Nginx TLS + LB       │    │
-│  │ Keepalived MASTER    │VIP │ Keepalived BACKUP    │    │
-│  │ FastAPI Gateway #1   │.100│ FastAPI Gateway #2   │    │
-│  └──────────┬───────────┘    └──────────┬───────────┘    │
-│             └─────────────┬─────────────┘                │
-│         ufw 5432/6379     │     ufw 8001/8002            │
-│             ▼             ▼             ▼                │
-│  ┌──────────────────────┐    ┌──────────────────────┐    │
-│  │ VM3: data-core (.20) │    │ VM4: model-ops (.30) │    │
-│  │ PostgreSQL 16 (원장) │    │ mock-frontier (:8001)│    │
-│  │ Redis 7 (프롬프트캐시)│    │ mock-sllm (:8002)    │    │
-│  │ pg_dump 백업(.meta)  │    │ Prometheus + Grafana │    │
-│  └──────────────────────┘    │ (AX 운영 포털 :3000) │    │
-│                              └──────────────────────┘    │
-└──────────────────────────────────────────────────────────┘
-```
+![Solid Cloud 4-VM 3계층 아키텍처](docs/diagrams/architecture-4vm.svg)
 
 ### 고정 5단계 요청 파이프라인 (`POST /v1/chat/completions`)
+
+![ModelPort Lite 5단계 검문소 파이프라인](docs/diagrams/pipeline-5step.svg)
+
 1. **부서 API 키 인증 (SHA-256)** — 유출·폐기 키 즉시 `401` 차단
 2. **PII 정규식 가드레일 (캐시 선행)** — 주민번호·전화·이메일·카드·키 패턴 탐지 시 원문 미저장 + `422` 차단
 3. **Redis 정확일치 프롬프트 캐시** — `mp:v1:{dept}:{model}:{policy_ver}:{sha256}` 적중 시 모의 비용 `$0` 즉시 반환 (Redis 장애 시 우회하여 `200` 유지)
 4. **PostgreSQL 동시성 안전 예산 예약** — `SELECT ... FOR UPDATE` 트랜잭션 락으로 동시 요청 초과 승인 방지(`429`), DB 장애 시 Fail-Closed(`503`)
 5. **업스트림 호출 & 자동 폴백** — `mock-frontier`(1.5s) 장애(503/타임아웃) 시 `mock-sllm`으로 1회 자동 폴백 + 비용 정산·감사로그(append-only) 기록
+
+### DevSecOps CI · Policy as Code · AIOps 흐름
+
+![DevSecOps CI/CD 및 AIOps 흐름](docs/diagrams/devsecops-cicd.svg)
 
 ---
 
@@ -47,9 +30,9 @@
 
 | 항목 | 상태 | 검증 결과 |
 |---|---|---|
-| 단위·동시성·보안 테스트 | ✅ 통과 | `python -m pytest -v` → **52 passed / 0 failed** (20스레드 예산 불변식, PII 원문 미저장, 폴백, 키 로테이션 포함) |
-| 정적 분석 & 시크릿 스캔 | ✅ 통과 | `gitleaks 8.30.1` (**0 leaks**), `trivy config app/` (**0 misconfigs**), `promtool` (**18 alert rules PASS**), `nginx -t` (**syntax OK**), `pglast` (**SQL 16문장 OK**) |
-| Policy as Code (OPA) | ✅ 작성 완료 | `policy/terraform.rego` 5개 정책(SSH `0.0.0.0/0` 차단, DB/Redis 외부 포워딩 차단, `expunge=true`, 디스크·VM 상한, Egress `all` 금지) + 위반 차단 픽스처 |
+| GitHub Actions DevSecOps CI | ✅ 통과 | [Run #47880868651](https://github.com/Suya020504/modelport-lite/actions/runs/47880868651) — `Gitleaks` (**0 leaks**), `Terraform fmt/validate`, `TFLint`, `Trivy v0.35.0`, **OPA Conftest** (`valid` 6/6 통과 + `violation` 5/5 차단), `pytest` (**52/52 PASS**) |
+| 단위·동시성·보안 테스트 | ✅ 통과 | `python -m pytest -v` → **52 passed / 0 failed** (20스레드 예산 불변식, PII 7종 원문 미저장, 폴백, 키 로테이션, 엄격한 CSP 콘솔 포함) |
+| 정적 분석 & 로컬 사전 검증 | ✅ 통과 | `trivy config app/` (**0 misconfigs**), `promtool` (**18 alert rules PASS**), `nginx -t` (**syntax OK**), `pglast` (**SQL 16문장 OK**), `sloplint` (**0 FAIL**) |
 | Solid Cloud 4-VM 실측 | ⏳ 진행 예정 | `terraform apply` → `destroy → apply` RTO, k6 부하(캐시 OFF vs ON), S1(장애)·S4(보안사고), `pg_dump` 복원 RPO·RTO 실측 후 수치 갱신 |
 
 ---

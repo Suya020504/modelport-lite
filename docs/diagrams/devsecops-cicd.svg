@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-label="ModelPort Lite DevSecOps CI/CD and IaC Workflow">
+  <defs>
+    <style>
+      .bg { fill: #FAF9F5; }
+      .stage { fill: #FFFFFF; stroke: #334155; stroke-width: 1.5; rx: 8; }
+      .ci { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8; }
+      .gate { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8; }
+      .cloud { fill: #EFF6FF; stroke: #1D4ED8; stroke-width: 1.5; rx: 8; }
+      .title { font: 700 18px "Noto Sans KR", "Segoe UI", sans-serif; fill: #18181B; }
+      .sub { font: 400 12px "Noto Sans KR", "Segoe UI", sans-serif; fill: #52525B; }
+      .h2 { font: 700 13.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #0F172A; }
+      .txt { font: 400 11.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #334155; }
+      .mono { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #166534; }
+      .mono-warn { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #92400E; }
+      .mono-blue { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #1E3A8A; }
+      .arr { stroke: #334155; stroke-width: 1.8; fill: none; marker-end: url(#a); }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1120" height="340"/>
+  <text x="28" y="36" class="title">ModelPort Lite — DevSecOps CI · Policy as Code · AIOps 배포 흐름</text>
+  <text x="28" y="56" class="sub">1파일 1AI 분업 + .claude/settings.json (deny → ask → allow) 하네스 + GitHub Actions 자동 검증 + 사람 승인 후 Solid Cloud 수동 적용</text>
+
+  <!-- Box 1: Dev & Harness -->
+  <rect x="28" y="84" width="220" height="214" class="stage"/>
+  <text x="44" y="108" class="h2">1. 로컬 개발 · AI 하네스</text>
+  <text x="44" y="132" class="txt">• SPEC.md / CLAUDE.md 기준</text>
+  <text x="44" y="152" class="txt">• .claude/settings.json</text>
+  <text x="54" y="170" class="mono-warn">deny: tfvars, tfstate, .env,</text>
+  <text x="54" y="186" class="mono-warn">      *.pem, destroy</text>
+  <text x="54" y="204" class="mono-warn">ask:  apply, git push</text>
+  <text x="44" y="228" class="txt">• 로컬 사전 검증</text>
+  <text x="54" y="246" class="txt">pytest 52건, sloplint</text>
+  <text x="54" y="264" class="txt">terraform fmt / validate</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="248" y1="190" x2="282" y2="190" class="arr"/>
+
+  <!-- Box 2: GitHub Actions CI -->
+  <rect x="284" y="84" width="286" height="214" class="ci"/>
+  <text x="300" y="108" class="h2">2. GitHub Actions CI (자동 게이트)</text>
+  <text x="300" y="132" class="mono">✓ Gitleaks Secret Scan (0 leaks)</text>
+  <text x="300" y="152" class="mono">✓ Terraform fmt &amp; validate</text>
+  <text x="300" y="172" class="mono">✓ TFLint --recursive (0 issues)</text>
+  <text x="300" y="192" class="mono">✓ Trivy IaC Config Scan (v0.35.0)</text>
+  <text x="300" y="212" class="mono">✓ Conftest OPA Policy (R1~R5)</text>
+  <text x="312" y="230" class="txt">valid 6/6 PASS + violation 5/5 차단</text>
+  <text x="300" y="252" class="mono">✓ Pytest 52/52 (Python 3.12)</text>
+  <text x="300" y="276" class="sub">실제 성공 런: Actions #47880868651</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="570" y1="190" x2="604" y2="190" class="arr"/>
+
+  <!-- Box 3: Human Review & Plan -->
+  <rect x="606" y="84" width="224" height="214" class="gate"/>
+  <text x="622" y="108" class="h2">3. 사람 승인 · VPN Plan</text>
+  <text x="622" y="132" class="txt">• DKU OpenVPN (10.8.0.0/24)</text>
+  <text x="622" y="152" class="txt">• 로컬 terraform.tfvars 사용</text>
+  <text x="632" y="170" class="mono-warn">(Git 커밋 원천 차단)</text>
+  <text x="622" y="194" class="txt">• terraform plan -out=tf.plan</text>
+  <text x="622" y="214" class="txt">• 변경 리소스 수동 검토</text>
+  <text x="622" y="234" class="txt">• terraform apply tf.plan</text>
+  <text x="622" y="260" class="sub">CI에서 자동 apply 금지 (보안 원칙)</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="830" y1="190" x2="864" y2="190" class="arr"/>
+
+  <!-- Box 4: Solid Cloud Ops & Verify -->
+  <rect x="866" y="84" width="226" height="214" class="cloud"/>
+  <text x="882" y="108" class="h2">4. Solid Cloud 기동 · 실측</text>
+  <text x="882" y="132" class="mono-blue">• deploy_to_vms.sh 일괄 배포</text>
+  <text x="882" y="152" class="txt">  4-VM host Compose + TLS</text>
+  <text x="882" y="170" class="txt">  + Keepalived VIP (.100)</text>
+  <text x="882" y="194" class="mono-blue">• 정량 검증 &amp; 시나리오</text>
+  <text x="882" y="214" class="txt">  k6 (OFF vs ON) + FinOps</text>
+  <text x="882" y="232" class="txt">  S1 (1초 curl 000) · S4 대응</text>
+  <text x="882" y="250" class="txt">  backup/restore (RPO·RTO)</text>
+  <text x="882" y="268" class="txt">  destroy → apply 재현성</text>
+</svg>
