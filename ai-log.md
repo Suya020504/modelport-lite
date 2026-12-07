@@ -22,7 +22,7 @@
 
 ---
 
-## 3. AI가 틀렸던 사례 분석 (총 4건 포착·교정)
+## 3. AI가 틀렸던 사례 분석 (총 5건 포착·교정)
 
 ### 사례 #1 — Solid Cloud 콘솔 우회 오판 (기획 심사 단계, 2026-12-07)
 - **맡긴 일**: D-7 일정에서 Solid Cloud Terraform VM 4대 배포가 지연될 때의 비상 대응안 검토.
@@ -47,3 +47,9 @@
 - **AI의 오류**: ① SQLite busy 대기로 성공 건수가 실행마다 달라지는 불안정한 개수 단정 작성, ② Prometheus 메트릭 help 문구의 키 패턴 예시가 `gitleaks`의 `generic-api-key` 규칙에 오탐 유발.
 - **확인 방법**: `pytest` 반복 실행 및 `gitleaks 8.30.1` 디렉터리 스캔 직접 실행.
 - **조치**: ① 동시성 테스트를 **불변식(`spent + reserved <= monthly_budget_usd`) 검증 + 20스레드 Barrier 결정적 테스트**로 재설계, ② 메트릭 help 문구를 정리하고 테스트용 가짜 키 문자열을 런타임 조립 방식으로 변경해 `gitleaks` **0 findings** 달성.
+
+### 사례 #5 — GitHub Actions `trivy-action` 삭제된 구버전 태그 핀 오류 (CI 실전 실행, 2026-12-08)
+- **맡긴 일**: `.github/workflows/ci.yml`에 Terraform IaC 정적 보안 스캔(`trivy-action`) 워크플로 작성.
+- **AI의 오류**: AI가 학습 기억에 의존해 `aquasecurity/trivy-action@0.28.0` 태그를 지정했으나, 업스트림 저장소에서 구버전 무접두사 태그가 제거되어 GitHub Actions `Set up job` 단계에서 즉시 실패함.
+- **확인 방법**: Public 저장소 푸시 직후 `gh run watch`로 실제 CI 실행 로그 확인 + `gh api repos/aquasecurity/trivy-action/releases`로 현행 릴리스 태그 직접 조회.
+- **조치**: 실존하는 공식 릴리스 태그 `aquasecurity/trivy-action@v0.35.0`으로 교체하고 재푸시해 전 잡 녹색 통과를 확인함.
