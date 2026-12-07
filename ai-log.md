@@ -22,7 +22,7 @@
 
 ---
 
-## 3. AI가 틀렸던 사례 분석 (총 5건 포착·교정)
+## 3. AI가 틀렸던 사례 분석 (총 6건 포착·교정)
 
 ### 사례 #1 — Solid Cloud 콘솔 우회 오판 (기획 심사 단계, 2026-12-07)
 - **맡긴 일**: D-7 일정에서 Solid Cloud Terraform VM 4대 배포가 지연될 때의 비상 대응안 검토.
@@ -53,3 +53,9 @@
 - **AI의 오류**: AI가 학습 기억에 의존해 `aquasecurity/trivy-action@0.28.0` 태그를 지정했으나, 업스트림 저장소에서 구버전 무접두사 태그가 제거되어 GitHub Actions `Set up job` 단계에서 즉시 실패함.
 - **확인 방법**: Public 저장소 푸시 직후 `gh run watch`로 실제 CI 실행 로그 확인 + `gh api repos/aquasecurity/trivy-action/releases`로 현행 릴리스 태그 직접 조회.
 - **조치**: 실존하는 공식 릴리스 태그 `aquasecurity/trivy-action@v0.35.0`으로 교체하고 재푸시해 전 잡 녹색 통과를 확인함.
+
+### 사례 #6 — Solid Cloud `cloudstack_egress_firewall` 소스 CIDR(`0.0.0.0/0`) 및 VR 생성 경합 오류 (실배포, 2026-12-08)
+- **맡긴 일**: `terraform/network.tf`에 S4 보안 기준용 아웃바운드 화이트리스트(`80/443/53/ICMP`) Egress 방화벽 작성.
+- **AI의 오류**: AWS Security Group 관성으로 `cidr_list = ["0.0.0.0/0"]`를 넣고, 첫 VM 생성(Virtual Router 구현) 전에 네트워크 직후 병렬 생성되도록 두어 실배포 시 `CloudStack API error 530: Failed to create firewall rule` 발생.
+- **확인 방법**: Solid Cloud 실환경 `terraform apply` 로그 및 CloudStack Egress 규칙 상태 diff 확인.
+- **조치**: CloudStack Egress `cidr_list`는 목적지가 아니라 **내부 출발지 게스트 대역(`var.network_cidr` = `192.168.10.0/24`)**이어야 하며 VR 구현 후 생성되도록 `depends_on = [module.edge_app, module.data_core, module.model_ops]`를 추가해 6초 만에 10/10 리소스 생성 완료.

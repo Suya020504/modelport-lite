@@ -119,25 +119,33 @@ resource "cloudstack_port_forward" "service_entry" {
 }
 
 # Egress Firewall (S4 Security Baseline: ONLY apt/Docker HTTPS 80/443, DNS 53, ICMP allowed)
+# Note: CloudStack egress firewall cidr_list specifies the SOURCE guest subnet CIDR
+# and requires the Virtual Router to be implemented (after VM deployment).
 resource "cloudstack_egress_firewall" "egress_restricted" {
   network_id = cloudstack_network.modelport.id
 
   rule {
-    cidr_list = ["0.0.0.0/0"]
+    cidr_list = [var.network_cidr]
     protocol  = "tcp"
     ports     = ["80", "443"]
   }
 
   rule {
-    cidr_list = ["0.0.0.0/0"]
+    cidr_list = [var.network_cidr]
     protocol  = "udp"
     ports     = ["53"]
   }
 
   rule {
-    cidr_list = ["0.0.0.0/0"]
+    cidr_list = [var.network_cidr]
     protocol  = "icmp"
     icmp_type = -1
     icmp_code = -1
   }
+
+  depends_on = [
+    module.edge_app,
+    module.data_core,
+    module.model_ops,
+  ]
 }
