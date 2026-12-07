@@ -1,0 +1,62 @@
+{
+  "resource_changes": [
+    {
+      "address": "cloudstack_firewall.bad_ssh",
+      "type": "cloudstack_firewall",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "rule": [
+            {
+              "cidr_list": ["0.0.0.0/0"],
+              "protocol": "tcp",
+              "ports": ["2201-2204"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "cloudstack_port_forward.bad_db",
+      "type": "cloudstack_port_forward",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "forward": [
+            {
+              "protocol": "tcp",
+              "private_port": 5432,
+              "public_port": 5432
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "module.data_core.cloudstack_instance.this[0]",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "expunge": false,
+          "root_disk_size": 100
+        }
+      }
+    },
+    {
+      "address": "cloudstack_egress_firewall.bad_egress",
+      "type": "cloudstack_egress_firewall",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "rule": [
+            {
+              "cidr_list": ["0.0.0.0/0"],
+              "protocol": "all"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

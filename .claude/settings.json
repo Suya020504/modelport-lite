@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(terraform/terraform.tfvars)",
+      "Read(**/terraform.tfvars)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.*)",
+      "Read(.env)",
+      "Read(**/.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Bash(terraform destroy *)",
+      "Bash(rm -rf /*)"
+    ],
+    "ask": [
+      "Bash(terraform apply *)",
+      "Bash(git push *)",
+      "Bash(docker system prune *)"
+    ],
+    "allow": [
+      "Bash(terraform fmt *)",
+      "Bash(terraform validate *)",
+      "Bash(terraform plan *)",
+      "Bash(pytest *)",
+      "Bash(python -m pytest *)",
+      "Bash(trivy *)",
+      "Bash(conftest *)",
+      "Bash(gitleaks *)"
+    ]
+  }
+}

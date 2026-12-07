@@ -1,0 +1,85 @@
+# promtool unit tests for config/prometheus/alerts.yml
+#   promtool test rules tests/prometheus/alerts_test.yml
+rule_files:
+  - ../../config/prometheus/alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # 1) 10% of /v1 traffic returns 5xx -> burn rate > 14.4x of the 0.5% budget -> page
+  - interval: 15s
+    input_series:
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200"}'
+        values: '0+135x80'
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="502"}'
+        values: '0+15x80'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ModelPortAvailabilityBurnRateHigh
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "Gateway 5xx burn rate > 14.4x (SLO 99.5%)"
+              description: "5m error ratio=10% (15m window also above 7.2%). Check mock upstreams (fallback), PostgreSQL (fail-closed 503) and gateway nodes."
+
+  # 2) policy outcomes (422 PII / 429 budget) are NOT availability errors -> no page
+  - interval: 15s
+    input_series:
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200"}'
+        values: '0+75x80'
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="429"}'
+        values: '0+45x80'
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="422"}'
+        values: '0+30x80'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ModelPortAvailabilityBurnRateHigh
+        exp_alerts: []
+    promql_expr_test:
+      - expr: modelport:sli_availability:ratio_rate5m
+        eval_time: 20m
+        exp_samples:
+          - labels: '{__name__="modelport:sli_availability:ratio_rate5m"}'
+            value: 1
+
+  # 3) p95 between 0.5s and 1s for > 3m -> ticket
+  - interval: 15s
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200",le="0.25"}'
+        values: '0x60'
+      - series: 'http_request_duration_seconds_bucket{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200",le="0.5"}'
+        values: '0+1x60'
+      - series: 'http_request_duration_seconds_bucket{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200",le="1"}'
+        values: '0+100x60'
+      - series: 'http_request_duration_seconds_bucket{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200",le="+Inf"}'
+        values: '0+100x60'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ModelPortLatencyP95High
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: ModelPortLatencyP95High
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "p95 latency 974.7ms > 500ms for 3m"
+              description: "Compare cache hit ratio and mock-frontier latency (S1 latency injection?)."
+
+  # 4) S4: PII block spike for one department -> security page
+  - interval: 15s
+    input_series:
+      - series: 'modelport_pii_blocked_total{job="modelport-gateway",dept="mkt",type="rrn"}'
+        values: '0+5x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ModelPortPIIBlockSpike
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              category: security
+              dept: mkt
+            exp_annotations:
+              summary: "PII block spike for dept mkt (100 in 5m)"
+              description: "Possible data exfiltration attempt or leaked department key. Consider POST /admin/keys/mkt/rotate."

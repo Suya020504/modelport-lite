@@ -1,0 +1,60 @@
+# ModelPort Lite — Prometheus (VM4 model-ops, docker-compose.ops.yml, host network)
+# Host names resolve through compose `extra_hosts` (edge-app-1/2, data-core -> private IPs,
+# mock-frontier/mock-sllm/model-ops -> 127.0.0.1). Validate: promtool check config prometheus.yml
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: modelport-lite
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+# No Alertmanager in the 4-VM budget: alerts are visible at :9090/alerts and in Grafana.
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ['model-ops:9093']
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # FastAPI gateways (W13 http_requests_total / http_request_duration_seconds + modelport_*)
+  - job_name: modelport-gateway
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['edge-app-1:8000']
+        labels: { node: edge-app-1, role: gateway }
+      - targets: ['edge-app-2:8000']
+        labels: { node: edge-app-2, role: gateway }
+
+  - job_name: mock-llm
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['mock-frontier:8001']
+        labels: { node: model-ops, model: frontier }
+      - targets: ['mock-sllm:8002']
+        labels: { node: model-ops, model: sllm }
+
+  - job_name: node
+    static_configs:
+      - targets: ['edge-app-1:9100']
+        labels: { host: edge-app-1, role: edge }
+      - targets: ['edge-app-2:9100']
+        labels: { host: edge-app-2, role: edge }
+      - targets: ['data-core:9100']
+        labels: { host: data-core, role: data }
+      - targets: ['model-ops:9100']
+        labels: { host: model-ops, role: ops }
+
+  - job_name: postgres
+    static_configs:
+      - targets: ['data-core:9187']
+        labels: { host: data-core }
+
+  - job_name: redis
+    static_configs:
+      - targets: ['data-core:9121']
+        labels: { host: data-core }

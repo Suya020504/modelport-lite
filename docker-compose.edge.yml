@@ -1,0 +1,79 @@
+# ModelPort Lite — VM1 edge-app-1 / VM2 edge-app-2  (Nginx TLS+LB, FastAPI gateway, node_exporter)
+# Keepalived runs on the HOST (apt package, needs VRRP/NET_ADMIN) with
+# config/keepalived/keepalived.conf.tmpl rendered by cloud-init.
+#
+#   cp config/env.example .env && chmod 600 .env     # NODE_NAME=edge-app-1 | edge-app-2
+#   bash config/nginx/gen-selfsigned.sh "$VIP" "$EDGE_APP_1_IP" "$EDGE_APP_2_IP"   # same cert on both
+#   docker compose -f docker-compose.edge.yml up -d --build
+#
+# WHY network_mode: host — Docker-published ports insert iptables rules that BYPASS ufw.
+# On Solid Cloud (securitygroupsenabled=false) ufw is the only east-west firewall, so every
+# service binds on the host network and ufw decides who may reach 80/443/8000/9100:
+#   80,443 any (VIP) · 8000 from edge peer + model-ops only · 9100 from model-ops only · VRRP(112) peer
+name: modelport-edge
+
+services:
+  gateway:
+    build: ./app/gateway
+    image: modelport/gateway:1.0.0
+    network_mode: host
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_NAME: ${NODE_NAME:?set NODE_NAME=edge-app-1|edge-app-2 in .env}
+      STORE_BACKEND: postgres
+      PG_HOST: data-core
+      PG_PORT: "5432"
+      PG_USER: modelport_app
+      PG_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD in .env}
+      PG_DB: modelport
+      REDIS_HOST: data-core
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
+      MOCK_FRONTIER_URL: http://model-ops:8001
+      MOCK_SLLM_URL: http://model-ops:8002
+      MOCK_FAULT_TOKEN: ${MOCK_FAULT_TOKEN:-}
+      FRONTIER_TIMEOUT_S: "1.5"
+      POLICY_VER: ${POLICY_VER:-p1}
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+    extra_hosts:
+      - "data-core:${DATA_CORE_IP:?set DATA_CORE_IP in .env}"
+      - "model-ops:${MODEL_OPS_IP:?set MODEL_OPS_IP in .env}"
+    # No depends_on for remote DB/Redis: /healthz is dependency-free and the pipeline
+    # itself fails closed (503) or degrades (cache bypass) while data-core is down.
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    network_mode: host
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx/ssl:/etc/nginx/ssl:ro
+    extra_hosts:
+      - "edge-app-1:${EDGE_APP_1_IP:?set EDGE_APP_1_IP in .env}"
+      - "edge-app-2:${EDGE_APP_2_IP:?set EDGE_APP_2_IP in .env}"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+    volumes:
+      - /:/host:ro,rslave
+    restart: unless-stopped

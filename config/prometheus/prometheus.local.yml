@@ -1,0 +1,48 @@
+# ModelPort Lite — Prometheus for the LOCAL all-in-one docker-compose.yml (bridge network,
+# compose service names). Same job names/labels as prometheus.yml so alerts & the Grafana
+# AX portal work unchanged.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: modelport-lite
+    env: local
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: modelport-gateway
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['edge-app-1:8000']
+        labels: { node: edge-app-1, role: gateway }
+      - targets: ['edge-app-2:8000']
+        labels: { node: edge-app-2, role: gateway }
+
+  - job_name: mock-llm
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['mock-frontier:8001']
+        labels: { node: model-ops, model: frontier }
+      - targets: ['mock-sllm:8002']
+        labels: { node: model-ops, model: sllm }
+
+  - job_name: node
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels: { host: local, role: all-in-one }
+
+  - job_name: postgres
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+        labels: { host: data-core }
+
+  - job_name: redis
+    static_configs:
+      - targets: ['redis-exporter:9121']
+        labels: { host: data-core }

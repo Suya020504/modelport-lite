@@ -1,0 +1,112 @@
+# ModelPort Lite — VM3 data-core  (PostgreSQL 16 + Redis 7 + exporters)
+#
+#   cp config/env.example .env && chmod 600 .env
+#   docker compose -f docker-compose.data.yml up -d
+#   backups: scripts/backup.sh via host cron (pg_dump -> .sql.gz / .sha256 / .meta)
+#
+# Minimum exposure (W07/W10):
+#   * host network so ufw (not Docker iptables) controls access — Docker-published ports bypass ufw
+#   * PostgreSQL listens ONLY on 127.0.0.1 + the private IP; Redis binds the same + requirepass
+#   * ufw: 5432/6379 from edge-app-1/2 (+ model-ops) only; 9100/9187/9121 from model-ops only
+#   * gateway connects as least-privilege `modelport_app` (append-only audit_logs)
+name: modelport-data
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    network_mode: host
+    command:
+      - postgres
+      - -c
+      - listen_addresses=127.0.0.1,${DATA_CORE_IP:?set DATA_CORE_IP in .env}
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - max_connections=60
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - log_statement=none          # never log SQL text/parameters
+    environment:
+      POSTGRES_USER: modelport
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: modelport
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      PG_APP_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD in .env}
+      PG_MONITOR_PASSWORD: ${PG_MONITOR_PASSWORD:?set PG_MONITOR_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./app/gateway/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./app/gateway/sql/02-app-role.sh:/docker-entrypoint-initdb.d/02-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modelport -d modelport -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    network_mode: host
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server
+        --bind 127.0.0.1 ${DATA_CORE_IP:?set DATA_CORE_IP in .env}
+        --protected-mode yes
+        --requirepass "$$REDIS_PASSWORD"
+        --rename-command FLUSHALL ""
+        --rename-command CONFIG ""
+        --maxmemory 256mb --maxmemory-policy allkeys-lru
+        --save "" --appendonly no
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -h 127.0.0.1 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    network_mode: host
+    command: ["--web.listen-address=:9187"]
+    environment:
+      DATA_SOURCE_URI: 127.0.0.1:5432/modelport?sslmode=disable
+      DATA_SOURCE_USER: modelport_monitor
+      DATA_SOURCE_PASS: ${PG_MONITOR_PASSWORD:?set PG_MONITOR_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    network_mode: host
+    environment:
+      REDIS_ADDR: redis://127.0.0.1:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      REDIS_EXPORTER_WEB_LISTEN_ADDRESS: ":9121"
+      REDIS_EXPORTER_CONFIG_COMMAND: "-"   # CONFIG is renamed away; skip config-based metrics
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+    volumes:
+      - /:/host:ro,rslave
+    restart: unless-stopped
+
+volumes:
+  pg-data:

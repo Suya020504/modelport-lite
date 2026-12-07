@@ -1,0 +1,235 @@
+# ModelPort Lite — LOCAL all-in-one stack (W10 standard). Mirrors the 4-VM topology:
+#   nginx(TLS) -> edge-app-1 / edge-app-2 (gateway) -> postgres + redis | mock-frontier / mock-sllm
+#   prometheus + grafana (AX Operations Portal)
+#
+#   cp config/env.example .env   # fill secrets, chmod 600 .env (gitignored)
+#   bash config/nginx/gen-selfsigned.sh localhost
+#   docker compose up -d --build
+#   https://localhost:8443/  (console)   http://127.0.0.1:3000 (Grafana)   http://127.0.0.1:9090
+#   docker compose --profile load run --rm k6        # W13 10->30->60 VU load
+#
+# Data tier (postgres/redis) publishes NO host ports. Observability ports bind to 127.0.0.1 only.
+name: modelport-lite
+
+x-app-hardening: &app-hardening
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+x-gateway-env: &gateway-env
+  STORE_BACKEND: postgres
+  PG_HOST: postgres
+  PG_PORT: "5432"
+  PG_USER: modelport_app
+  PG_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD in .env}
+  PG_DB: modelport
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+  ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
+  MOCK_FRONTIER_URL: http://mock-frontier:8001
+  MOCK_SLLM_URL: http://mock-sllm:8002
+  MOCK_FAULT_TOKEN: ${MOCK_FAULT_TOKEN:-}
+  FRONTIER_TIMEOUT_S: "1.5"
+  POLICY_VER: ${POLICY_VER:-p1}
+  CACHE_ENABLED: ${CACHE_ENABLED:-true}
+
+x-gateway-deps: &gateway-deps
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  mock-frontier:
+    condition: service_healthy
+  mock-sllm:
+    condition: service_healthy
+
+services:
+  # ------------------------------------------------------------- data tier
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: modelport
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: modelport
+      PG_APP_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD in .env}
+      PG_MONITOR_PASSWORD: ${PG_MONITOR_PASSWORD:?set PG_MONITOR_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./app/gateway/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./app/gateway/sql/02-app-role.sh:/docker-entrypoint-initdb.d/02-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modelport -d modelport -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --maxmemory 128mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -h 127.0.0.1 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    environment:
+      DATA_SOURCE_URI: postgres:5432/modelport?sslmode=disable
+      DATA_SOURCE_USER: modelport_monitor
+      DATA_SOURCE_PASS: ${PG_MONITOR_PASSWORD:?set PG_MONITOR_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- model tier
+  mock-frontier:
+    <<: *app-hardening
+    build: ./app/mock_llm
+    image: modelport/mock-llm:1.0.0
+    environment:
+      MODEL_NAME: mock-frontier
+      PORT: "8001"
+      BASE_LATENCY_MS: "350"
+      JITTER_MS: "50"
+      FAIL_RATE: "0"
+      FORCE_503: "false"
+      UNIT_PRICE_PER_1M: "3.00"
+      FAULT_TOKEN: ${MOCK_FAULT_TOKEN:-}
+
+  mock-sllm:
+    <<: *app-hardening
+    build: ./app/mock_llm
+    image: modelport/mock-llm:1.0.0
+    environment:
+      MODEL_NAME: mock-sllm
+      PORT: "8002"
+      BASE_LATENCY_MS: "180"
+      JITTER_MS: "30"
+      FAIL_RATE: "0"
+      FORCE_503: "false"
+      UNIT_PRICE_PER_1M: "0.40"
+      FAULT_TOKEN: ${MOCK_FAULT_TOKEN:-}
+
+  # ------------------------------------------------------------- edge / app tier
+  edge-app-1:
+    <<: *app-hardening
+    build: ./app/gateway
+    image: modelport/gateway:1.0.0
+    environment:
+      <<: *gateway-env
+      NODE_NAME: edge-app-1
+    depends_on: *gateway-deps
+    ports:
+      - "127.0.0.1:8000:8000"   # direct gateway access for local debugging only
+
+  edge-app-2:
+    <<: *app-hardening
+    build: ./app/gateway
+    image: modelport/gateway:1.0.0
+    environment:
+      <<: *gateway-env
+      NODE_NAME: edge-app-2
+    depends_on: *gateway-deps
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx/ssl:/etc/nginx/ssl:ro
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    depends_on:
+      edge-app-1:
+        condition: service_healthy
+      edge-app-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- observability
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./config/prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/modelport-ax-portal.json
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- load (opt-in)
+  k6:
+    image: grafana/k6:0.53.0
+    profiles: [load]
+    volumes:
+      - ./tests/load:/scripts:ro
+    environment:
+      BASE_URL: https://nginx
+      API_KEYS: ${K6_API_KEYS:-}
+      REPEAT_RATIO: ${K6_REPEAT_RATIO:-0.35}
+    command: ["run", "/scripts/k6_load.js"]
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+volumes:
+  pg-data:
+  prom-data:
+  grafana-data:

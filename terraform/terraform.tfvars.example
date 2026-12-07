@@ -1,0 +1,18 @@
+# Copy to terraform.tfvars (NEVER commit terraform.tfvars!)
+# Solid Cloud Console -> Profile -> User Details -> Generate API Keys
+
+api_key     = "REPLACE_WITH_YOUR_SOLID_CLOUD_API_KEY"
+secret_key  = "REPLACE_WITH_YOUR_SOLID_CLOUD_SECRET_KEY"
+name_prefix = "mp-32220000"
+
+# Restrict ingress to DKU OpenVPN CIDR (10.8.0.0/24). NEVER set 0.0.0.0/0 for SSH!
+ssh_allowed_cidr   = "10.8.0.0/24"
+https_allowed_cidr = "10.8.0.0/24"
+
+# Recommended: provide your SSH public key so cloud-init disables SSH password auth
+ssh_authorized_keys = [
+  # "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... your-email@example.com"
+]
+
+# Optional fallback console password (kept only in local ignored terraform.tfvars)
+vm_password = "REPLACE_WITH_STRONG_LOCAL_CONSOLE_PASSWORD"

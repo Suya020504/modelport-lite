@@ -1,0 +1,118 @@
+# ModelPort Lite — VM4 model-ops  (mock-frontier + mock-sllm + Prometheus + Grafana AX portal + k6)
+#
+#   cp config/env.example .env && chmod 600 .env
+#   docker compose -f docker-compose.ops.yml up -d --build
+#   S1 fault:  curl -X POST http://127.0.0.1:8001/admin/fault -H 'Content-Type: application/json' -d '{"force_503":true}'
+#   load:      docker compose -f docker-compose.ops.yml --profile load run --rm k6
+#
+# host network so ufw governs exposure: 8001/8002 from edge-app-1/2 only; 3000/9090 VPN only.
+# Observability is isolated from the edge nodes so an S1 edge failure never blinds monitoring (W06).
+name: modelport-ops
+
+x-mock-hardening: &mock-hardening
+  build: ./app/mock_llm
+  image: modelport/mock-llm:1.0.0
+  network_mode: host
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+x-ops-hosts: &ops-hosts
+  - "edge-app-1:${EDGE_APP_1_IP:?set EDGE_APP_1_IP in .env}"
+  - "edge-app-2:${EDGE_APP_2_IP:?set EDGE_APP_2_IP in .env}"
+  - "data-core:${DATA_CORE_IP:?set DATA_CORE_IP in .env}"
+  - "model-ops:127.0.0.1"
+  - "mock-frontier:127.0.0.1"
+  - "mock-sllm:127.0.0.1"
+  - "prometheus:127.0.0.1"
+
+services:
+  mock-frontier:
+    <<: *mock-hardening
+    environment:
+      MODEL_NAME: mock-frontier
+      PORT: "8001"
+      BASE_LATENCY_MS: "350"
+      JITTER_MS: "50"
+      FAIL_RATE: "0"
+      FORCE_503: "false"
+      UNIT_PRICE_PER_1M: "3.00"
+      FAULT_TOKEN: ${MOCK_FAULT_TOKEN:-}
+
+  mock-sllm:
+    <<: *mock-hardening
+    environment:
+      MODEL_NAME: mock-sllm
+      PORT: "8002"
+      BASE_LATENCY_MS: "180"
+      JITTER_MS: "30"
+      FAIL_RATE: "0"
+      FORCE_503: "false"
+      UNIT_PRICE_PER_1M: "0.40"
+      FAULT_TOKEN: ${MOCK_FAULT_TOKEN:-}
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.listen-address=0.0.0.0:9090
+    volumes:
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom-data:/prometheus
+    extra_hosts: *ops-hosts
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_PORT: "3000"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/modelport-ax-portal.json
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    extra_hosts: *ops-hosts
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+    volumes:
+      - /:/host:ro,rslave
+    restart: unless-stopped
+
+  # W13 staged load (10 -> 30 -> 60 VU) against the Keepalived VIP (opt-in profile)
+  k6:
+    image: grafana/k6:0.53.0
+    profiles: [load]
+    network_mode: host
+    volumes:
+      - ./tests/load:/scripts:ro
+    environment:
+      BASE_URL: https://${VIP:?set VIP in .env}
+      API_KEYS: ${K6_API_KEYS:-}
+      REPEAT_RATIO: ${K6_REPEAT_RATIO:-0.35}
+    command: ["run", "/scripts/k6_load.js"]
+
+volumes:
+  prom-data:
+  grafana-data:

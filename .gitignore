@@ -1,0 +1,35 @@
+# Secrets & Terraform state (NEVER commit - -10pt penalty!)
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.tfvars
+!terraform.tfvars.example
+*.tfplan
+tf.plan
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+verify-out/
+
+# Python / App / Tests
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / Editor / Node / Design tool cache
+.DS_Store
+Thumbs.db
+node_modules/
+.idea/
+.vscode/*.log
+.hallmark/
+**/.hallmark/

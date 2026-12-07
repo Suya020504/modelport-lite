@@ -1,0 +1,62 @@
+# ModelPort Lite — Keepalived VRRP template (W03), rendered per edge node by cloud-init:
+#   envsubst < keepalived.conf.tmpl > /etc/keepalived/keepalived.conf
+#
+#   variable            edge-app-1        edge-app-2
+#   ${KA_STATE}         MASTER            BACKUP
+#   ${KA_PRIORITY}      110               100
+#   ${KA_INTERFACE}     ens3              ens3          (check with `ip link`)
+#   ${KA_VRID}          51                51            (must match on both nodes)
+#   ${KA_VIP}           <VIP>/32          <VIP>/32
+#   ${KA_AUTH_PASS}     <=8 chars, from the untracked env file (never commit)
+#   ${KA_SELF_IP}       own private IP    own private IP     (unicast mode only)
+#   ${KA_PEER_IP}       peer private IP   peer private IP    (unicast mode only)
+#
+# Verify:  sudo journalctl -u keepalived -f   |   ip -brief addr show ${KA_INTERFACE}
+# ufw must allow VRRP (IP protocol 112) between the two edge nodes (W07 note).
+
+global_defs {
+    router_id ${KA_ROUTER_ID}
+    enable_script_security
+    # dedicated unprivileged user for health scripts:
+    #   sudo useradd -r -s /usr/sbin/nologin keepalived_script
+    script_user keepalived_script
+}
+
+# Liveness of THIS edge: nginx up AND >=1 gateway healthy.
+# Gateway /healthz has no DB/Redis dependency -> a Redis/DB outage never moves the VIP.
+vrrp_script chk_modelport {
+    script "/usr/bin/curl -sf -m 2 -o /dev/null http://127.0.0.1/healthz"
+    interval 2
+    timeout 3
+    fall 2          # 2 consecutive failures (~4s) -> priority drops by 20
+    rise 2
+    weight -20      # MASTER 110 -> 90 < BACKUP 100  => VIP moves
+}
+
+vrrp_instance VI_MODELPORT {
+    state ${KA_STATE}
+    interface ${KA_INTERFACE}
+    virtual_router_id ${KA_VRID}
+    priority ${KA_PRIORITY}
+    advert_int 1
+
+    authentication {
+        auth_type PASS
+        auth_pass ${KA_AUTH_PASS}
+    }
+
+    virtual_ipaddress {
+        ${KA_VIP}
+    }
+
+    track_script {
+        chk_modelport
+    }
+
+    # ---- Unicast mode (uncomment when multicast 224.0.0.18 is filtered, e.g. on
+    # ---- Shared Network / public clouds — see W03 appendix) --------------------
+    # unicast_src_ip ${KA_SELF_IP}
+    # unicast_peer {
+    #     ${KA_PEER_IP}
+    # }
+}

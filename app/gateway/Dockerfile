@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+# ModelPort Lite AI Gateway — W10 standard: pinned base tag, pinned deps,
+# numeric non-root UID, no secrets in image, curl-free HEALTHCHECK.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /srv
+
+# dependency layer first -> cached when only code changes
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# code is root-owned and read-only for the runtime user
+COPY . ./gateway
+
+USER 10001:10001
+EXPOSE 8000
+
+# /healthz is liveness only (no DB/Redis) -> python:3.12-slim has no curl
+HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=3 \
+  CMD ["python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"]
+
+# single worker: 1 vCPU VMs + consistent Prometheus counters per node
+CMD ["uvicorn", "--factory", "gateway.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]

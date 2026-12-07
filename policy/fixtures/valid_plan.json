@@ -1,0 +1,106 @@
+{
+  "resource_changes": [
+    {
+      "address": "cloudstack_firewall.ingress_admin_ssh",
+      "type": "cloudstack_firewall",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "rule": [
+            {
+              "cidr_list": ["10.8.0.0/24"],
+              "protocol": "tcp",
+              "ports": ["2201-2204"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "cloudstack_port_forward.service_entry",
+      "type": "cloudstack_port_forward",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "forward": [
+            {
+              "protocol": "tcp",
+              "private_port": 443,
+              "public_port": 443
+            },
+            {
+              "protocol": "tcp",
+              "private_port": 3000,
+              "public_port": 3000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "module.edge_app.cloudstack_instance.this[0]",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "expunge": true,
+          "root_disk_size": 20
+        }
+      }
+    },
+    {
+      "address": "module.edge_app.cloudstack_instance.this[1]",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "expunge": true,
+          "root_disk_size": 20
+        }
+      }
+    },
+    {
+      "address": "module.data_core.cloudstack_instance.this[0]",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "expunge": true,
+          "root_disk_size": 20
+        }
+      }
+    },
+    {
+      "address": "module.model_ops.cloudstack_instance.this[0]",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "expunge": true,
+          "root_disk_size": 20
+        }
+      }
+    },
+    {
+      "address": "cloudstack_egress_firewall.egress_restricted",
+      "type": "cloudstack_egress_firewall",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "rule": [
+            {
+              "cidr_list": ["0.0.0.0/0"],
+              "protocol": "tcp",
+              "ports": ["80", "443"]
+            },
+            {
+              "cidr_list": ["0.0.0.0/0"],
+              "protocol": "udp",
+              "ports": ["53"]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

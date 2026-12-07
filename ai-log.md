@@ -1,0 +1,49 @@
+# AI 활용 및 검증 기록 (`ai-log.md`)
+
+> **사전 설계 지침 & AIOps 하네스**: `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `.claude/settings.json` (`deny → ask → allow` 3단계 권한 계층으로 `terraform.tfvars`·`*.tfstate`·`.env`·개인키 접근 원천 차단)
+
+---
+
+## 1. 멀티 AI 역할 분담 (1파일 1AI 원칙)
+
+| AI / 주체 | 담당 영역 | 금지 영역 |
+|---|---|---|
+| **Gemini** *(총괄·IaC·QA)* | 과제 안내서·9개 주차 교안 분석, `SPEC.md`·`CLAUDE.md`·`.claude/settings.json`, `terraform/`, `policy/`(OPA), `.github/workflows/ci.yml`, `scripts/analyze_finops.py`, 교차 리뷰·보고서 검수 | `app/`, `config/`, `tests/` 직접 수정 금지 |
+| **Claude Opus 5.5 (Antigravity)** *(주 구현)* | `app/gateway/`, `app/mock_llm/`, `config/`(Nginx·Keepalived·Prometheus·Grafana), `docker-compose*.yml`, `scripts/backup.sh`·`restore.sh`, `tests/` | `terraform/`, `policy/`, `.github/` 수정 금지 (발견 이슈는 조율자에게 보고) |
+| **Codex / GPT** *(리서치·강의정리·반박)* | 초기 3-AI 기획·현실성 심사, 31편 강의 전사본·학습가이드 작성, 동시성 예산 예약 및 과장 방지 기준 제시 | 코드 직접 수정 금지 |
+| **본인** *(최종 책임·실측)* | 주제·스코프 최종 결정, Solid Cloud VPN 접속 및 실제 배포(`terraform apply/destroy`, `k6`, 장애·보안 재현, 백업/복원), 실측 수치 확인 및 문서·발표 설명 | 실제 키·개인정보 AI 대화 입력 금지 |
+
+---
+
+## 2. AI 결과물 검증 절차
+1. **원문 교차 대조**: AI가 제안한 전략·설정을 과제 안내서 PDF 및 W03~W14 공식 실습 교안과 직접 대조.
+2. **자동 테스트 & 정적 분석**: `python -m pytest -v` (52/52 PASS, 동시 20스레드 예산 불변식 + PII 원문 미저장 포함), `trivy config` (Dockerfile misconfig 0), `gitleaks` (no leaks found), `promtool check/test rules` (18 rules PASS), `nginx -t` (syntax OK), `pglast` (SQL 16문장 파싱 OK), `terraform fmt/validate` + `conftest`(OPA 위반 차단 검증).
+3. **실제 운영 실측 (Solid Cloud 배포 단계)**: 4-VM 배포, `destroy → apply` RTO, k6 개선 전후, S1·S4 재현, PostgreSQL 백업/복원 RPO·RTO 실측.
+
+---
+
+## 3. AI가 틀렸던 사례 분석 (총 4건 포착·교정)
+
+### 사례 #1 — Solid Cloud 콘솔 우회 오판 (기획 심사 단계, 2026-12-07)
+- **맡긴 일**: D-7 일정에서 Solid Cloud Terraform VM 4대 배포가 지연될 때의 비상 대응안 검토.
+- **AI(Claude Code)의 틀린 제안**: *"12/8 밤까지 Terraform이 안 되면 Solid Cloud 웹 콘솔에서 직접 VM을 생성하고, 실패 원인만 보고서에 적어라."*
+- **확인 방법**: 공식 과제 안내서(`기말과제_안내서_수강생용.pdf`) 3쪽·7쪽 채점 규정 원문 대조.
+- **오류 원인 & 조치**: 안내서에 *"콘솔에서 직접 만든 자원은 Terraform 배포로 인정하지 않으며, Terraform 미사용 시 ③ 구축·재현성 12점 전체를 0점 처리"*라고 명시됨. 콘솔 우회안을 즉시 폐기하고, 9주차 공식 CloudStack Provider(`~> 0.5.0`) + `expunge = true` 규격을 선행 확보해 100% Terraform 배포로 고정함.
+
+### 사례 #2 — `cloud-init.tftpl` 내 UFW 문법 오류 및 Keepalived 스크립트 계정 누락 (교차 코드 리뷰, 2026-12-07)
+- **맡긴 일**: Gemini가 Solid Cloud 동-서 방화벽(`securitygroupsenabled=false`)용 `terraform/templates/cloud-init.tftpl` 작성.
+- **AI(Gemini)의 틀린 코드**: `ufw allow from ${subnet_cidr} to any port 80/tcp` 및 `443/tcp`로 작성했고, `keepalived`의 `vrrp_script` 실행 계정(`keepalived_script`) 생성을 누락함.
+- **확인 방법**: Opus 5.5가 `config/keepalived/keepalived.conf.tmpl`과 `cloud-init.tftpl`을 교차 검토하는 과정에서 포착.
+- **오류 원인 & 조치**: UFW에서 `from <CIDR> to any port <N>` 구문을 쓸 때는 `80/tcp`가 아닌 **`port 80 proto tcp`**가 정식 문법이며, `set -euo pipefail`로 인해 부팅 시 방화벽 스크립트가 중단될 치명적 버그였음. `port 80 proto tcp`·`port 443 proto tcp`로 수정하고 `useradd -r -s /usr/sbin/nologin keepalived_script`를 추가함.
+
+### 사례 #3 — `redis-py` 8.x 기본 재시도로 인한 Redis 장애 시 7.6초 지연 (구현·단위 테스트, 2026-12-07)
+- **맡긴 일**: Redis 중단 시 캐시를 우회해 빠르게 200 응답을 유지하는 Graceful Degradation 구현.
+- **AI의 초기 구현 오류**: `redis-py` 기본 클라이언트 설정을 그대로 쓰자 Redis 연결 거부 시 내부 재시도 루프가 돌아 요청당 약 **7.6초** 지연 발생(SLO `p95 ≤ 0.8s` 붕괴).
+- **확인 방법**: 실제 닫힌 포트에 연결하는 `test_real_redis_client_fails_fast_when_redis_is_down` 테스트로 실측.
+- **조치**: `socket_connect_timeout`/`socket_timeout` 단축 + 재시도 비활성화 + 5초 서킷브레이커를 적용해 장애 우회 시간을 **0.25초 이하**로 단축함.
+
+### 사례 #4 — 동시성 테스트 플래키 단정 & Gitleaks 메트릭 문구 오탐 (보안·테스트 검증, 2026-12-07)
+- **맡긴 일**: 20개 동시 요청 예산 초과 방지 테스트와 Gitleaks 시크릿 스캔 실행.
+- **AI의 오류**: ① SQLite busy 대기로 성공 건수가 실행마다 달라지는 불안정한 개수 단정 작성, ② Prometheus 메트릭 help 문구의 키 패턴 예시가 `gitleaks`의 `generic-api-key` 규칙에 오탐 유발.
+- **확인 방법**: `pytest` 반복 실행 및 `gitleaks 8.30.1` 디렉터리 스캔 직접 실행.
+- **조치**: ① 동시성 테스트를 **불변식(`spent + reserved <= monthly_budget_usd`) 검증 + 20스레드 Barrier 결정적 테스트**로 재설계, ② 메트릭 help 문구를 정리하고 테스트용 가짜 키 문자열을 런타임 조립 방식으로 변경해 `gitleaks` **0 findings** 달성.

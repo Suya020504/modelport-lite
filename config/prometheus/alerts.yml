@@ -1,0 +1,157 @@
+# ModelPort Lite — recording rules + alerts (W13 standard: page vs ticket)
+#
+# SLO: availability 99.5% (5xx excluded) and p95 < 0.5s on /v1/* gateway traffic.
+# Error budget = 0.5%  ->  14.4x burn rate threshold = 14.4 * 0.005 = 0.072 (7.2% errors).
+# Windows follow the course lab (15m + 5m, for: 1m) so S1 drills detect within minutes;
+# production practice would be 1h + 5m.
+# 422 (PII) and 429 (budget) are policy outcomes, NOT errors. 5xx (502 both models down,
+# 503 fail-closed DB) ARE errors.
+# Validate: promtool check rules alerts.yml
+groups:
+  - name: modelport-sli-recording
+    interval: 15s
+    rules:
+      - record: modelport:http_requests:rate5m
+        expr: sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[5m]))
+
+      - record: modelport:sli_error_ratio:rate5m
+        expr: |
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[5m]))
+
+      - record: modelport:sli_error_ratio:rate15m
+        expr: |
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[15m]))
+          /
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[15m]))
+
+      - record: modelport:sli_error_ratio:rate1h
+        expr: |
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[1h]))
+          /
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[1h]))
+
+      - record: modelport:sli_availability:ratio_rate5m
+        expr: |
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[5m]))
+
+      - record: modelport:sli_latency_p95:seconds_rate5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="modelport-gateway",path="/v1/chat/completions"}[5m])))
+
+      - record: modelport:cache_hit_ratio:rate5m
+        expr: |
+          sum(rate(modelport_cache_hits_total[5m]))
+          /
+          (sum(rate(modelport_cache_hits_total[5m])) + sum(rate(modelport_cache_misses_total[5m])))
+
+      - record: modelport:fallback_ratio:rate5m
+        expr: |
+          sum(rate(modelport_fallback_total[5m]))
+          /
+          sum(rate(modelport_upstream_requests_total{model="frontier"}[5m]))
+
+  - name: modelport-slo-alerts
+    rules:
+      # ---------------- page: user-facing SLO burn ----------------
+      - alert: ModelPortAvailabilityBurnRateHigh
+        expr: |
+          modelport:sli_error_ratio:rate15m > (14.4 * 0.005)
+          and
+          modelport:sli_error_ratio:rate5m > (14.4 * 0.005)
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "Gateway 5xx burn rate > 14.4x (SLO 99.5%)"
+          description: "5m error ratio={{ $value | humanizePercentage }} (15m window also above 7.2%). Check mock upstreams (fallback), PostgreSQL (fail-closed 503) and gateway nodes."
+
+      - alert: ModelPortGatewayDown
+        expr: up{job="modelport-gateway"} == 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "Gateway {{ $labels.node }} is not scrapable"
+          description: "Nginx passive health check should already route around it; verify Keepalived VIP owner."
+
+      - alert: ModelPortDBFailClosed
+        expr: sum(increase(modelport_db_errors_total{stage=~"auth|reserve"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "PostgreSQL unreachable — gateway is failing closed (503)"
+          description: "No model calls are being made without budget reservation. Check data-core / ufw 5432."
+
+      # ---------------- ticket: degradations ----------------
+      - alert: ModelPortLatencyP95High
+        expr: modelport:sli_latency_p95:seconds_rate5m > 0.5
+        for: 3m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "p95 latency {{ $value | humanizeDuration }} > 500ms for 3m"
+          description: "Compare cache hit ratio and mock-frontier latency (S1 latency injection?)."
+
+      - alert: ModelPortFallbackRateHigh
+        expr: sum(increase(modelport_fallback_total[5m])) > 5
+        for: 2m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "mock-frontier -> mock-sllm fallbacks: {{ $value }} in 5m"
+          description: "Service stays available on the low-cost sLLM; investigate mock-frontier (503 / timeout)."
+
+      - alert: ModelPortRedisDegraded
+        expr: sum(increase(modelport_redis_errors_total[5m])) > 0
+        for: 1m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Redis errors — cache bypassed (graceful degradation)"
+          description: "Requests still succeed but every call is billed; check data-core redis / ufw 6379."
+
+      - alert: ModelPortBudgetNearlyExhausted
+        expr: max by (dept) (modelport_dept_budget_ratio) > 0.9
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Department {{ $labels.dept }} used {{ $value | humanizePercentage }} of its monthly budget"
+
+      # ---------------- security (S4) ----------------
+      - alert: ModelPortPIIBlockSpike
+        expr: sum by (dept) (increase(modelport_pii_blocked_total[5m])) > 10
+        for: 1m
+        labels:
+          severity: page
+          category: security
+        annotations:
+          summary: "PII block spike for dept {{ $labels.dept }} ({{ $value }} in 5m)"
+          description: "Possible data exfiltration attempt or leaked department key. Consider POST /admin/keys/{{ $labels.dept }}/rotate."
+
+      - alert: ModelPortAuthFailureSpike
+        expr: sum(increase(modelport_auth_failures_total[5m])) > 20
+        for: 1m
+        labels:
+          severity: ticket
+          category: security
+        annotations:
+          summary: "{{ $value }} invalid/revoked API key attempts in 5m"
+          description: "Revoked-key replay after rotation or key guessing (S4)."
+
+  - name: infra-alerts
+    rules:
+      # W06 standard
+      - alert: InstanceDown
+        expr: up{job=~"node|postgres|redis|mock-llm"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} target {{ $labels.instance }} is down"

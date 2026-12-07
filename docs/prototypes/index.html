@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ModelPort Lite 기업 AI 게이트웨이 예산 통제, PII 가드레일, 4-VM 장애 대응 운영 콘솔 프로토타입 시안">
+  <title>ModelPort Lite AX 운영 콘솔 프로토타입 시안</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Chivo+Mono:wght@400;500;700&family=Host+Grotesk:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./prototype.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand-group">
+          <a class="brand-mark" href="#view-console" aria-label="ModelPort Lite 홈">ModelPort Lite</a>
+          <span class="brand-meta">AX 운영 콘솔 프로토타입</span>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="프로토타입 화면 전환">
+          <button type="button" class="tab-btn" role="tab" id="tab-console" aria-selected="true" aria-controls="view-console" data-view="console">게이트웨이 검문소</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-finops" aria-selected="false" aria-controls="view-finops" data-view="finops">부서 FinOps 원장</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-infra" aria-selected="false" aria-controls="view-infra" data-view="infra">4-VM 인프라와 대응</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-states" aria-selected="false" aria-controls="view-states" data-view="states">4가지 상태 패턴</button>
+        </nav>
+
+        <div class="variant-group" role="group" aria-label="디자인 시안 선택">
+          <button type="button" class="variant-btn" data-set-variant="graphite" aria-pressed="true">시안 A Graphite</button>
+          <button type="button" class="variant-btn" data-set-variant="paper" aria-pressed="false">시안 B Paper</button>
+          <button type="button" class="variant-btn" data-set-variant="wayfind" aria-pressed="false">시안 C Wayfind</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container workspace">
+      <div class="proto-banner" role="status" aria-live="polite">
+        <div>
+          <strong>로컬 시뮬레이션 프로토타입</strong>
+          <span>네트워크로 실제 전송되지 않으며, 모든 부서 키와 단가는 PRD 합성 모델 값입니다.</span>
+        </div>
+        <div class="proto-meta">
+          <span class="chip chip--cool measured" id="active-node-chip">node edge-app-1 (VIP .100)</span>
+          <span class="chip" id="variant-desc-chip">시안 A Console Graphite</span>
+        </div>
+      </div>
+
+      <!-- VIEW 1: GATEWAY CHECKPOINT CONSOLE -->
+      <section id="view-console" role="tabpanel" aria-labelledby="tab-console" class="stack">
+        <div class="panels">
+          <div class="pipeline-plate">
+            <div class="panel-head">
+              <h1>5단계 검문소 실행 추적</h1>
+              <span class="panel-subtitle measured" id="trace-meta">대기 중 (시나리오 버튼 또는 프롬프트 전송으로 파이프라인 확인)</span>
+            </div>
+            <div class="pipeline-grid" id="pipeline-strip" aria-label="5단계 파이프라인 단계 상태">
+              <div class="stage-cell" data-stage="1" data-state="idle">
+                <div class="stage-top">
+                  <span class="stage-num">01</span>
+                  <span class="chip" data-stage-badge="1">대기</span>
+                </div>
+                <div class="stage-title">SHA-256 키 인증</div>
+                <div class="stage-detail" data-stage-detail="1">활성 부서 키 해시 대조 (401)</div>
+              </div>
+              <div class="stage-cell" data-stage="2" data-state="idle">
+                <div class="stage-top">
+                  <span class="stage-num">02</span>
+                  <span class="chip" data-stage-badge="2">대기</span>
+                </div>
+                <div class="stage-title">PII 정규식 가드레일</div>
+                <div class="stage-detail" data-stage-detail="2">캐시 전 차단, 원문 미저장 (422)</div>
+              </div>
+              <div class="stage-cell" data-stage="3" data-state="idle">
+                <div class="stage-top">
+                  <span class="stage-num">03</span>
+                  <span class="chip" data-stage-badge="3">대기</span>
+                </div>
+                <div class="stage-title">Redis 정확일치 캐시</div>
+                <div class="stage-detail" data-stage-detail="3">부서 격리 HIT 시 모의비용 $0</div>
+              </div>
+              <div class="stage-cell" data-stage="4" data-state="idle">
+                <div class="stage-top">
+                  <span class="stage-num">04</span>
+                  <span class="chip" data-stage-badge="4">대기</span>
+                </div>
+                <div class="stage-title">PostgreSQL 행 잠금 예산</div>
+                <div class="stage-detail" data-stage-detail="4">spent + reserved <= 월 예산 (429)</div>
+              </div>
+              <div class="stage-cell" data-stage="5" data-state="idle">
+                <div class="stage-top">
+                  <span class="stage-num">05</span>
+                  <span class="chip" data-stage-badge="5">대기</span>
+                </div>
+                <div class="stage-title">모델 호출과 폴백 정산</div>
+                <div class="stage-detail" data-stage-detail="5">frontier 503 시 sLLM 1회 폴백</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-strip" aria-label="세션 집계 지표">
+            <div class="kpi-cell">
+              <span class="kpi-label">세션 처리 요청</span>
+              <span class="kpi-value kpi-value--cool" id="kpi-requests">0</span>
+              <span class="kpi-sub">목표 가용성 SLO 99.5%</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">캐시 적중률</span>
+              <span class="kpi-value kpi-value--ok" id="kpi-hitrate">0.0%</span>
+              <span class="kpi-sub" id="kpi-saved">모의 절감 $0.000000</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">PII 차단 건수</span>
+              <span class="kpi-value kpi-value--bad" id="kpi-pii">0</span>
+              <span class="kpi-sub">원문 저장 0건 보장</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">예산 차단 / 폴백</span>
+              <span class="kpi-value" id="kpi-guard">0 / 0</span>
+              <span class="kpi-sub">예산 초과 0건 불변식</span>
+            </div>
+          </div>
+
+          <div class="ops-split">
+            <div class="panel-body stack">
+              <div>
+                <h2>요청 발송과 시나리오 실행</h2>
+                <p class="panel-subtitle">실제 FastAPI 엔드포인트와 동일한 5단계 규칙으로 로컬 시뮬레이션합니다.</p>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label for="dept-select">부서 선택</label>
+                  <select id="dept-select" name="dept" class="control-input">
+                    <option value="mkt">mkt (Marketing, $50.00)</option>
+                    <option value="dev">dev (R&amp;D, $100.00)</option>
+                    <option value="fin">fin (Finance, $30.00)</option>
+                    <option value="hr">hr (HR, $0.01 한도 시험)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="model-select">요청 모델</label>
+                  <select id="model-select" name="model" class="control-input">
+                    <option value="frontier">frontier ($3.00 / 1M)</option>
+                    <option value="sllm">sllm ($0.40 / 1M)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="key-input">부서 합성 키 (X-API-Key)</label>
+                <input id="key-input" name="apikey" type="text" class="control-input control-input--mono" autocomplete="off">
+                <span class="helper-line" id="key-helper">PostgreSQL에는 키 해시만 저장되며 교체 즉시 구 키는 401로 차단됩니다.</span>
+              </div>
+
+              <div class="field">
+                <label for="prompt-input">프롬프트 입력</label>
+                <textarea id="prompt-input" name="prompt" class="control-input">2026년 하반기 사내 AI 활용 교육 커리큘럼 초안을 5줄로 정리해줘</textarea>
+                <span class="helper-line" id="prompt-helper">합성 주민번호나 전화번호를 넣으면 2단계에서 422로 차단됩니다.</span>
+              </div>
+
+              <div class="action-row">
+                <button type="button" class="btn btn--primary" id="btn-send">검문소 요청 실행</button>
+                <button type="button" class="btn" id="btn-reset">시뮬레이션 초기화</button>
+              </div>
+
+              <div>
+                <h3>검증 시나리오 6종</h3>
+                <p class="panel-subtitle">SPEC.md 필수 수락 기준을 클릭 한 번으로 시연합니다.</p>
+              </div>
+
+              <div class="scenario-grid">
+                <button type="button" class="scenario-btn" data-scenario="normal">
+                  <strong>정상 요청 200</strong>
+                  <span>고유 프롬프트 정산과 캐시 적재</span>
+                </button>
+                <button type="button" class="scenario-btn" data-scenario="cache">
+                  <strong>캐시 적중 $0</strong>
+                  <span>동일 질의 2회 전송으로 HIT 확인</span>
+                </button>
+                <button type="button" class="scenario-btn" data-scenario="pii">
+                  <strong>PII 차단 422</strong>
+                  <span>합성 주민번호 감지 및 원문 폐기</span>
+                </button>
+                <button type="button" class="scenario-btn" data-scenario="budget">
+                  <strong>예산 방어 429</strong>
+                  <span>HR 한도 $0.01 동시 30요청 시험</span>
+                </button>
+                <button type="button" class="scenario-btn" data-scenario="fallback">
+                  <strong>자동 폴백 200</strong>
+                  <span>frontier 503 시 sLLM 1회 전환</span>
+                </button>
+                <button type="button" class="scenario-btn" data-scenario="rotate">
+                  <strong>S4 키 교체 401</strong>
+                  <span>유출 키 폐기 후 구 키 즉시 차단</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="panel-body stack">
+              <div class="trail-head">
+                <div>
+                  <h2>부서별 예산 원장 (/admin/summary)</h2>
+                  <p class="panel-subtitle">PostgreSQL 제약과 행 잠금으로 월 한도 초과를 원천 차단합니다.</p>
+                </div>
+                <span class="chip chip--cool measured">policy_ver p1</span>
+              </div>
+
+              <div class="table-wrap">
+                <table class="ledger" id="dept-table">
+                  <thead>
+                    <tr>
+                      <th>부서</th>
+                      <th>월 예산 소진율</th>
+                      <th>사용액 (USD)</th>
+                      <th>요청</th>
+                      <th>적중률</th>
+                      <th>PII</th>
+                      <th>429</th>
+                      <th>폴백</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dept-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="trail-head">
+                <div>
+                  <h2>감사 추적 로그 (append-only)</h2>
+                  <p class="panel-subtitle">원문 프롬프트 컬럼 자체가 없으며 메타데이터와 판정 결과만 누적됩니다.</p>
+                </div>
+                <span class="measured panel-subtitle" id="trail-count">0건 기록</span>
+              </div>
+
+              <div class="trail" id="audit-trail" aria-live="polite">
+                <div class="empty-frame" id="trail-empty">
+                  <strong>기록된 감사 이벤트가 없습니다.</strong>
+                  <p class="panel-subtitle">좌측에서 요청을 실행하거나 시나리오 6종 중 하나를 선택해 5단계 파이프라인과 감사 원장을 확인하세요.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: FINOPS SENSITIVITY & COST LEDGER -->
+      <section id="view-finops" role="tabpanel" aria-labelledby="tab-finops" class="stack" hidden>
+        <div class="panels">
+          <div class="panel-head">
+            <h2>FinOps 비용 절감 민감도 모델 (5,000명, 월 110만 건 가정)</h2>
+            <span class="panel-subtitle">scripts/analyze_finops.py 산출 기준, 실제 상용 청구 금액이 아닌 가정 단가표 모델</span>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <span class="kpi-label">기준 월 API 비용</span>
+              <span class="kpi-value">$3,960.00</span>
+              <span class="kpi-sub">전량 Frontier $3.00/1M 가정</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">캐시 35% + sLLM 15% 총비용</span>
+              <span class="kpi-value kpi-value--cool">$2,367.38</span>
+              <span class="kpi-sub">호출 $2,239.38 + 서버 4대 $128.00</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">인프라 차감 월 순절감</span>
+              <span class="kpi-value kpi-value--ok">$1,592.62</span>
+              <span class="kpi-sub">순절감률 40.2%</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">임직원 1인당 월 비용</span>
+              <span class="kpi-value">$0.473</span>
+              <span class="kpi-sub">평균 1,200 tokens/req 기준</span>
+            </div>
+          </div>
+
+          <div class="panel-body stack">
+            <div class="table-wrap">
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>캐시 적중률</th>
+                    <th>기준 API 비용</th>
+                    <th>최적화 API 비용</th>
+                    <th>4-VM 인프라 고정비</th>
+                    <th>총 월 비용</th>
+                    <th>인프라 차감 순절감</th>
+                    <th>순절감률</th>
+                    <th>1인당 월 비용</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="measured">0%</td>
+                    <td class="measured">$3,960.00</td>
+                    <td class="measured">$3,445.20</td>
+                    <td class="measured">$128.00</td>
+                    <td class="measured">$3,573.20</td>
+                    <td class="measured">$386.80</td>
+                    <td class="measured">9.8%</td>
+                    <td class="measured">$0.715</td>
+                  </tr>
+                  <tr>
+                    <td class="measured">20%</td>
+                    <td class="measured">$3,960.00</td>
+                    <td class="measured">$2,756.16</td>
+                    <td class="measured">$128.00</td>
+                    <td class="measured">$2,884.16</td>
+                    <td class="measured">$1,075.84</td>
+                    <td class="measured">27.2%</td>
+                    <td class="measured">$0.577</td>
+                  </tr>
+                  <tr class="row--highlight">
+                    <td class="measured">35% (기준 목표)</td>
+                    <td class="measured">$3,960.00</td>
+                    <td class="measured">$2,239.38</td>
+                    <td class="measured">$128.00</td>
+                    <td class="measured">$2,367.38</td>
+                    <td class="measured">$1,592.62</td>
+                    <td class="measured">40.2%</td>
+                    <td class="measured">$0.473</td>
+                  </tr>
+                  <tr>
+                    <td class="measured">50%</td>
+                    <td class="measured">$3,960.00</td>
+                    <td class="measured">$1,722.60</td>
+                    <td class="measured">$128.00</td>
+                    <td class="measured">$1,850.60</td>
+                    <td class="measured">$2,109.40</td>
+                    <td class="measured">53.3%</td>
+                    <td class="measured">$0.370</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="panel-subtitle">정직한 범위 선언: 실제 유료 LLM 청구 금액이 아니며, k6 실측 캐시 적중률을 얻은 뒤 동일 손익분기 모델에 대입해 최종 보고서 수치를 확정합니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: 4-VM TOPOLOGY & S1/S4 FAULT DRILL -->
+      <section id="view-infra" role="tabpanel" aria-labelledby="tab-infra" class="stack" hidden>
+        <div class="panels">
+          <div class="panel-head">
+            <h2>Solid Cloud 4-VM 3계층 배치와 S1 / S4 장애 주입 시뮬레이터</h2>
+            <span class="panel-subtitle measured">할당 5 vCPU / 10 GiB (학생 쿼터 6 vCPU / 12 GiB 이내)</span>
+          </div>
+
+          <div class="panel-body action-row">
+            <button type="button" class="btn" id="toggle-edge1">S1: edge-app-1 정지 토글</button>
+            <button type="button" class="btn" id="toggle-frontier">S1: mock-frontier 503 토글</button>
+            <button type="button" class="btn" id="toggle-redis">S1: Redis 중단 토글</button>
+            <button type="button" class="btn" id="toggle-pg">DB Fail-Closed 503 토글</button>
+            <button type="button" class="btn btn--primary" id="restore-all">전체 정상 복구</button>
+          </div>
+
+          <div class="vm-grid" id="vm-grid">
+            <article class="vm-node" id="vm-edge1" data-status="up">
+              <div class="vm-head">
+                <h3>edge-app-1 (Small 1C / 2 GiB)</h3>
+                <span class="chip chip--ok" id="chip-edge1">Master 활성 (.100)</span>
+              </div>
+              <dl class="vm-spec">
+                <dt>사설 IP</dt><dd>192.168.10.10</dd>
+                <dt>실행 스택</dt><dd>Nginx TLS, Keepalived 110, Gateway #1</dd>
+                <dt>ufw 정책</dt><dd>22(라우터), 80/443, 8000(내부), Keepalived 112</dd>
+                <dt>헬스체크</dt><dd>/healthz 독립 (Redis, PostgreSQL 무의존)</dd>
+              </dl>
+            </article>
+
+            <article class="vm-node" id="vm-edge2" data-status="up">
+              <div class="vm-head">
+                <h3>edge-app-2 (Small 1C / 2 GiB)</h3>
+                <span class="chip chip--cool" id="chip-edge2">Backup 대기 (100)</span>
+              </div>
+              <dl class="vm-spec">
+                <dt>사설 IP</dt><dd>192.168.10.11</dd>
+                <dt>실행 스택</dt><dd>Nginx TLS, Keepalived 100, Gateway #2</dd>
+                <dt>ufw 정책</dt><dd>22(라우터), 80/443, 8000(내부), Keepalived 112</dd>
+                <dt>페일오버</dt><dd>edge-1 정지 시 5초 이내 VIP 승격</dd>
+              </dl>
+            </article>
+
+            <article class="vm-node" id="vm-data" data-status="up">
+              <div class="vm-head">
+                <h3>data-core-1 (Small 1C / 2 GiB)</h3>
+                <span class="chip chip--ok" id="chip-data">PG OK / Redis OK</span>
+              </div>
+              <dl class="vm-spec">
+                <dt>사설 IP</dt><dd>192.168.10.20 (외부 포워딩 금지)</dd>
+                <dt>실행 스택</dt><dd>PostgreSQL 16, Redis 7, Exporters</dd>
+                <dt>장애 정책</dt><dd>Redis 다운=우회 200 / PG 다운=차단 503</dd>
+                <dt>백업 표준</dt><dd>.sql.gz + .sha256 + .meta (RPO/RTO)</dd>
+              </dl>
+            </article>
+
+            <article class="vm-node" id="vm-ops" data-status="up">
+              <div class="vm-head">
+                <h3>model-ops-1 (Medium 2C / 4 GiB)</h3>
+                <span class="chip chip--ok" id="chip-ops">Frontier OK / sLLM OK</span>
+              </div>
+              <dl class="vm-spec">
+                <dt>사설 IP</dt><dd>192.168.10.30</dd>
+                <dt>실행 스택</dt><dd>mock-frontier, mock-sllm, Prom, Grafana</dd>
+                <dt>관제 패널</dt><dd>Grafana 32패널, Alert 18규칙</dd>
+                <dt>부하 시험</dt><dd>k6 10-30-60 VU, S4 보안공격 스크립트</dd>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: 4 STATES INSPECTION -->
+      <section id="view-states" role="tabpanel" aria-labelledby="tab-states" class="stack" hidden>
+        <div class="panels">
+          <div class="panel-head">
+            <h2>운영 콘솔 4가지 데이터 상태 규격 (Full / Loading / Empty / Error)</h2>
+            <span class="panel-subtitle">실제 console.html 이식 시 CSP 해시 정책과 장애 시 Fail-Closed 안내를 보장합니다.</span>
+          </div>
+
+          <div class="states-grid">
+            <div class="state-box">
+              <h3>1. 정상 적재 (Full)</h3>
+              <p class="panel-subtitle">관리자 키 인증 후 3초 주기로 /admin/summary를 갱신하고 부서별 소진율을 표시합니다.</p>
+              <div class="trail-item">
+                <div class="trail-head">
+                  <strong class="measured">mkt (Marketing)</strong>
+                  <span class="chip chip--ok measured">2.40% of $50.00</span>
+                </div>
+                <span class="measured panel-subtitle">spent $1.200000 / reserved $0.000000 / hit 38.4%</span>
+              </div>
+            </div>
+
+            <div class="state-box">
+              <h3>2. 조회 중 (Loading Skeleton)</h3>
+              <p class="panel-subtitle">초기 진입 또는 150ms 이상 지연 시 실제 표 행과 동일한 높이의 스켈레톤을 유지합니다.</p>
+              <div class="stack" aria-busy="true">
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line skeleton-line--mid"></div>
+                <div class="skeleton-line skeleton-line--short"></div>
+              </div>
+            </div>
+
+            <div class="state-box">
+              <h3>3. 미인증 또는 빈 상태 (Empty)</h3>
+              <p class="panel-subtitle">관리자 키가 없거나 로그가 비어 있을 때 이유와 다음 행동 1가지를 명확히 안내합니다.</p>
+              <div class="empty-frame">
+                <strong>관리자 요약 데이터가 연결되지 않았습니다.</strong>
+                <p class="panel-subtitle">X-Admin-Key를 입력하면 부서별 예산 소진율과 PII 차단 원장이 표시됩니다.</p>
+              </div>
+            </div>
+
+            <div class="state-box">
+              <h3>4. 장애 차단 (Error Fail-Closed 503)</h3>
+              <p class="panel-subtitle">PostgreSQL 연결 불가 시 무제한 과금을 막기 위해 모든 모델 호출을 503으로 차단합니다.</p>
+              <div class="error-frame" role="alert">
+                <strong class="measured">HTTP 503 store_unavailable</strong>
+                <p class="panel-subtitle">예산 저장소(data-core-1:5432)에 연결할 수 없어 호출을 중단했습니다. /readyz와 PostgreSQL 컨테이너 상태를 확인하세요.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="design-note">
+        <span>ModelPort Lite 프로토타입 시안 (단국대 2026-2 인프라 설계 및 구축)</span>
+        <span class="measured">CSP hash-safe, zero-build single HTML 이식 호환 설계</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var PRICES = { frontier: 3.0 / 1000000, sllm: 0.4 / 1000000 };
+    var MAX_COMPLETION = 256;
+
+    var VARIANT_LABELS = {
+      graphite: "시안 A Console Graphite (다크 관제 계기판)",
+      paper: "시안 B Console Paper (주간 보고서·PDF용)",
+      wayfind: "시안 C Wayfind Board (고대비 관제 전광판)"
+    };
+
+    var PII_RULES = [
+      { type: "rrn", re: /\b\d{6}-[1-4]\d{6}\b/ },
+      { type: "phone", re: /\b01[016789]-?\d{3,4}-?\d{4}\b/ },
+      { type: "email", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/ },
+      { type: "card", re: /\b\d{4}-\d{4}-\d{4}-\d{4}\b/ },
+      { type: "api_key", re: /\b(?:sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|mp_(?:demo|live)_[A-Za-z0-9_]{8,})\b/ }
+    ];
+
+    function initialState() {
+      return {
+        depts: {
+          mkt: { name: "Marketing", budget: 50.0, spent: 0.0, reserved: 0.0, req: 0, hits: 0, saved: 0.0, pii: 0, b429: 0, fb: 0, activeKey: "mp_demo_" + "mkt_0000000001" },
+          dev: { name: "R&D", budget: 100.0, spent: 0.0, reserved: 0.0, req: 0, hits: 0, saved: 0.0, pii: 0, b429: 0, fb: 0, activeKey: "mp_demo_" + "dev_0000000001" },
+          fin: { name: "Finance", budget: 30.0, spent: 0.0, reserved: 0.0, req: 0, hits: 0, saved: 0.0, pii: 0, b429: 0, fb: 0, activeKey: "mp_demo_" + "fin_0000000001" },
+          hr:  { name: "HR (한도 시험)", budget: 0.01, spent: 0.0, reserved: 0.0, req: 0, hits: 0, saved: 0.0, pii: 0, b429: 0, fb: 0, activeKey: "mp_demo_" + "hr_0000000001" }
+        },
+        cache: {},
+        faults: { edge1Down: false, frontier503: false, redisDown: false, pgDown: false },
+        audit: [],
+        seq: 1
+      };
+    }
+
+    var state = initialState();
+    var deptSel = document.getElementById("dept-select");
+    var modelSel = document.getElementById("model-select");
+    var keyInput = document.getElementById("key-input");
+    var promptInput = document.getElementById("prompt-input");
+
+    function syncKeyInput() {
+      keyInput.value = state.depts[deptSel.value].activeKey;
+    }
+
+    function detectPii(text) {
+      var norm = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "");
+      var found = [];
+      PII_RULES.forEach(function (r) {
+        if (r.re.test(norm)) found.push(r.type);
+      });
+      return found;
+    }
+
+    function setStage(idx, st, badgeText, detailText) {
+      var cell = document.querySelector('[data-stage="' + idx + '"]');
+      var badge = document.querySelector('[data-stage-badge="' + idx + '"]');
+      var detail = document.querySelector('[data-stage-detail="' + idx + '"]');
+      if (!cell) return;
+      cell.setAttribute("data-state", st);
+      badge.textContent = badgeText;
+      badge.className = "chip" + (
+        st === "pass" ? " chip--ok" :
+        st === "hit" ? " chip--cool" :
+        st === "block" ? " chip--bad" :
+        (st === "fallback" || st === "bypass") ? " chip--warn" : ""
+      );
+      detail.textContent = detailText;
+    }
+
+    function resetStages() {
+      setStage(1, "idle", "대기", "활성 부서 키 해시 대조 (401)");
+      setStage(2, "idle", "대기", "캐시 전 차단, 원문 미저장 (422)");
+      setStage(3, "idle", "대기", "부서 격리 HIT 시 모의비용 $0");
+      setStage(4, "idle", "대기", "spent + reserved <= 월 예산 (429)");
+      setStage(5, "idle", "대기", "frontier 503 시 sLLM 1회 폴백");
+    }
+
+    function activeNodeName() {
+      return state.faults.edge1Down ? "edge-app-2 (VIP 승격 .100)" : "edge-app-1 (VIP .100)";
+    }
+
+    function appendAudit(entry) {
+      state.audit.unshift(entry);
+      if (state.audit.length > 25) state.audit.pop();
+      renderAudit();
+    }
+
+    function simulateRequest(label, promptText, opts) {
+      opts = opts || {};
+      var key = (opts.key !== undefined ? opts.key : keyInput.value).trim();
+      var model = opts.model || modelSel.value;
+      var rid = "sim-" + String(state.seq++).padStart(4, "0");
+      var node = activeNodeName();
+      resetStages();
+
+      // Step 1: Auth
+      if (state.faults.pgDown) {
+        setStage(1, "block", "503 차단", "PG 장애로 인증 불가 (Fail-Closed)");
+        document.getElementById("trace-meta").textContent = rid + " / HTTP 503 / store_unavailable";
+        appendAudit({ rid: rid, label: label, status: 503, dept: "-", chip: "Fail-Closed 503", kind: "bad", payload: { error: "store_unavailable", stage: "auth", node: node } });
+        renderAll();
+        return 503;
+      }
+
+      var matchedDept = null;
+      Object.keys(state.depts).forEach(function (d) {
+        if (state.depts[d].activeKey === key) matchedDept = d;
+      });
+      if (!matchedDept) {
+        setStage(1, "block", "401 거부", "비활성 또는 미등록 키 해시");
+        document.getElementById("trace-meta").textContent = rid + " / HTTP 401 / unauthorized";
+        appendAudit({ rid: rid, label: label, status: 401, dept: "unknown", chip: "401 거부", kind: "bad", payload: { error: "unauthorized", node: node } });
+        renderAll();
+        return 401;
+      }
+      var dept = state.depts[matchedDept];
+      setStage(1, "pass", "통과 2ms", "부서 " + matchedDept + " 해시 일치");
+
+      // Step 2: PII
+      var piiHits = detectPii(promptText);
+      if (piiHits.length > 0) {
+        dept.pii += 1;
+        setStage(2, "block", "422 차단", "감지: " + piiHits.join(", ") + " (원문 즉시 폐기)");
+        document.getElementById("trace-meta").textContent = rid + " / HTTP 422 / pii_detected (" + piiHits.join(",") + ")";
+        appendAudit({ rid: rid, label: label, status: 422, dept: matchedDept, chip: "PII 차단 " + piiHits.join(","), kind: "bad", payload: { event: "pii_blocked", dept_id: matchedDept, pii_type: piiHits.join(","), raw_prompt_stored: false, node: node } });
+        renderAll();
+        return 422;
+      }
+      setStage(2, "pass", "안전 1ms", "PII 패턴 0건 확인");
+
+      // Step 3: Cache
+      var ckey = "mp:v1:" + matchedDept + ":" + model + ":p1:" + promptText.trim();
+      var estPromptTokens = Math.max(12, Math.ceil(promptText.length / 2));
+      var actualCost = (estPromptTokens + 160) * PRICES[model];
+
+      if (state.faults.redisDown) {
+        setStage(3, "bypass", "우회 4ms", "Redis 중단 (5초 서킷브레이커 BYPASS)");
+      } else if (state.cache[ckey]) {
+        var saved = state.cache[ckey].cost;
+        dept.req += 1;
+        dept.hits += 1;
+        dept.saved += saved;
+        setStage(3, "hit", "HIT 6ms", "부서 격리 적중, 모의비용 $0 (절감 $" + saved.toFixed(6) + ")");
+        setStage(4, "idle", "생략", "캐시 적중으로 예산 차감 없음");
+        setStage(5, "idle", "생략", "업스트림 모델 호출 생략");
+        document.getElementById("trace-meta").textContent = rid + " / HTTP 200 / Cache HIT / $0.000000 / 9ms";
+        appendAudit({ rid: rid, label: label, status: 200, dept: matchedDept, chip: "Cache HIT $0", kind: "cool", payload: { event: "cache_hit", dept_id: matchedDept, model: model, mock_cost_usd: 0, mock_saved_usd: Number(saved.toFixed(6)), node: node } });
+        renderAll();
+        return 200;
+      } else {
+        setStage(3, "pass", "MISS 3ms", "캐시 미적중, 예산 예약 단계 진행");
+      }
+
+      // Step 4: Budget reservation
+      var reserveCost = (estPromptTokens + MAX_COMPLETION) * PRICES[model];
+      if (dept.spent + dept.reserved + reserveCost > dept.budget) {
+        dept.b429 += 1;
+        setStage(4, "block", "429 차단", "잔여 한도 부족 ($" + dept.spent.toFixed(6) + " / $" + dept.budget.toFixed(2) + ")");
+        document.getElementById("trace-meta").textContent = rid + " / HTTP 429 / budget_exceeded";
+        appendAudit({ rid: rid, label: label, status: 429, dept: matchedDept, chip: "예산 초과 429", kind: "warn", payload: { event: "budget_blocked", dept_id: matchedDept, monthly_budget_usd: dept.budget, spent_usd: Number(dept.spent.toFixed(6)), requested_reserve_usd: Number(reserveCost.toFixed(6)), node: node } });
+        renderAll();
+        return 429;
+      }
+      setStage(4, "pass", "예약 5ms", "FOR UPDATE 선점 $" + reserveCost.toFixed(6));
+
+      // Step 5: Upstream + Fallback
+      var usedModel = model;
+      var fallback = false;
+      var latency = model === "frontier" ? 348 : 176;
+      if (model === "frontier" && state.faults.frontier503) {
+        usedModel = "sllm";
+        fallback = true;
+        dept.fb += 1;
+        actualCost = (estPromptTokens + 160) * PRICES.sllm;
+        latency = 224;
+        setStage(5, "fallback", "폴백 224ms", "frontier 503 감지, sLLM 1회 전환 (캐시 미저장)");
+      } else {
+        setStage(5, "pass", "완료 " + latency + "ms", usedModel + " 정산 $" + actualCost.toFixed(6));
+      }
+
+      dept.spent = Math.min(dept.budget, dept.spent + actualCost);
+      dept.req += 1;
+      if (!fallback && !state.faults.redisDown) {
+        state.cache[ckey] = { cost: actualCost };
+      }
+
+      document.getElementById("trace-meta").textContent = rid + " / HTTP 200 / " + usedModel + (fallback ? " (fallback)" : "") + " / $" + actualCost.toFixed(6) + " / " + latency + "ms";
+      appendAudit({
+        rid: rid,
+        label: label,
+        status: 200,
+        dept: matchedDept,
+        chip: fallback ? "폴백 sllm" : (state.faults.redisDown ? "Redis BYPASS" : "200 정산"),
+        kind: fallback ? "warn" : "ok",
+        payload: {
+          event: "completion",
+          dept_id: matchedDept,
+          model_requested: model,
+          model_used: usedModel,
+          fallback: fallback,
+          cache: state.faults.redisDown ? "BYPASS" : "MISS",
+          mock_cost_usd: Number(actualCost.toFixed(6)),
+          latency_ms: latency,
+          node: node
+        }
+      });
+      renderAll();
+      return 200;
+    }
+
+    function renderAll() {
+      var tbody = document.getElementById("dept-tbody");
+      tbody.textContent = "";
+      var totReq = 0, totHits = 0, totSaved = 0, totPii = 0, tot429 = 0, totFb = 0;
+
+      Object.keys(state.depts).forEach(function (id) {
+        var d = state.depts[id];
+        totReq += d.req; totHits += d.hits; totSaved += d.saved; totPii += d.pii; tot429 += d.b429; totFb += d.fb;
+        var ratio = d.budget > 0 ? Math.min(1, d.spent / d.budget) : 0;
+        var hitRate = d.req > 0 ? (d.hits / d.req) * 100 : 0;
+
+        var tr = document.createElement("tr");
+        var tdName = document.createElement("td");
+        tdName.textContent = id + " (" + d.name + ")";
+        tr.appendChild(tdName);
+
+        var tdBar = document.createElement("td");
+        var meter = document.createElement("div");
+        meter.className = "meter";
+        var fill = document.createElement("div");
+        fill.className = "meter-fill" + (ratio > 0.85 ? " meter-fill--hot" : "");
+        fill.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+        meter.appendChild(fill);
+        tdBar.appendChild(meter);
+        var pct = document.createElement("span");
+        pct.className = "measured";
+        pct.textContent = (ratio * 100).toFixed(1) + "% / $" + d.budget.toFixed(2);
+        tdBar.appendChild(pct);
+        tr.appendChild(tdBar);
+
+        [d.spent.toFixed(6), String(d.req), hitRate.toFixed(1) + "%", String(d.pii), String(d.b429), String(d.fb)].forEach(function (val) {
+          var td = document.createElement("td");
+          td.className = "measured";
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("kpi-requests").textContent = String(totReq);
+      document.getElementById("kpi-hitrate").textContent = (totReq > 0 ? (totHits / totReq) * 100 : 0).toFixed(1) + "%";
+      document.getElementById("kpi-saved").textContent = "모의 절감 $" + totSaved.toFixed(6);
+      document.getElementById("kpi-pii").textContent = String(totPii);
+      document.getElementById("kpi-guard").textContent = tot429 + " / " + totFb;
+      document.getElementById("active-node-chip").textContent = "node " + activeNodeName();
+
+      // Update VM topology status indicators
+      var f = state.faults;
+      document.getElementById("vm-edge1").setAttribute("data-status", f.edge1Down ? "down" : "up");
+      document.getElementById("chip-edge1").textContent = f.edge1Down ? "중단됨 (curl 000)" : "Master 활성 (.100)";
+      document.getElementById("chip-edge1").className = "chip " + (f.edge1Down ? "chip--bad" : "chip--ok");
+
+      document.getElementById("chip-edge2").textContent = f.edge1Down ? "Master 승격 (.100)" : "Backup 대기 (100)";
+      document.getElementById("chip-edge2").className = "chip " + (f.edge1Down ? "chip--ok" : "chip--cool");
+
+      document.getElementById("vm-data").setAttribute("data-status", f.pgDown ? "down" : (f.redisDown ? "degraded" : "up"));
+      document.getElementById("chip-data").textContent = (f.pgDown ? "PG DOWN (503)" : "PG OK") + " / " + (f.redisDown ? "Redis BYPASS" : "Redis OK");
+      document.getElementById("chip-data").className = "chip " + (f.pgDown ? "chip--bad" : (f.redisDown ? "chip--warn" : "chip--ok"));
+
+      document.getElementById("vm-ops").setAttribute("data-status", f.frontier503 ? "degraded" : "up");
+      document.getElementById("chip-ops").textContent = f.frontier503 ? "Frontier 503 (sLLM 폴백)" : "Frontier OK / sLLM OK";
+      document.getElementById("chip-ops").className = "chip " + (f.frontier503 ? "chip--warn" : "chip--ok");
+    }
+
+    function renderAudit() {
+      var box = document.getElementById("audit-trail");
+      document.getElementById("trail-count").textContent = state.audit.length + "건 기록";
+      box.textContent = "";
+      if (state.audit.length === 0) {
+        var empty = document.createElement("div");
+        empty.className = "empty-frame";
+        var strong = document.createElement("strong");
+        strong.textContent = "기록된 감사 이벤트가 없습니다.";
+        var p = document.createElement("p");
+        p.className = "panel-subtitle";
+        p.textContent = "좌측에서 요청을 실행하거나 시나리오 6종 중 하나를 선택해 5단계 파이프라인과 감사 원장을 확인하세요.";
+        empty.appendChild(strong);
+        empty.appendChild(p);
+        box.appendChild(empty);
+        return;
+      }
+
+      state.audit.forEach(function (item) {
+        var row = document.createElement("div");
+        row.className = "trail-item";
+        var head = document.createElement("div");
+        head.className = "trail-head";
+
+        var title = document.createElement("strong");
+        title.textContent = item.label;
+
+        var meta = document.createElement("div");
+        meta.className = "trail-meta";
+
+        var ridSpan = document.createElement("span");
+        ridSpan.className = "measured panel-subtitle";
+        ridSpan.textContent = item.rid;
+
+        var chip = document.createElement("span");
+        chip.className = "chip chip--" + item.kind;
+        chip.textContent = item.chip;
+
+        meta.appendChild(ridSpan);
+        meta.appendChild(chip);
+        head.appendChild(title);
+        head.appendChild(meta);
+
+        var pre = document.createElement("pre");
+        pre.className = "trail-json";
+        pre.textContent = JSON.stringify(item.payload, null, 2);
+
+        row.appendChild(head);
+        row.appendChild(pre);
+        box.appendChild(row);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll("[data-view]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = btn.getAttribute("data-view");
+        document.querySelectorAll("[data-view]").forEach(function (b) {
+          b.setAttribute("aria-selected", String(b === btn));
+        });
+        ["console", "finops", "infra", "states"].forEach(function (v) {
+          document.getElementById("view-" + v).hidden = (v !== target);
+        });
+      });
+    });
+
+    // Variant Switcher (A / B / C)
+    document.querySelectorAll("[data-set-variant]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var v = btn.getAttribute("data-set-variant");
+        if (v === "graphite") {
+          document.documentElement.removeAttribute("data-variant");
+        } else {
+          document.documentElement.setAttribute("data-variant", v);
+        }
+        document.querySelectorAll("[data-set-variant]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        document.getElementById("variant-desc-chip").textContent = VARIANT_LABELS[v];
+      });
+    });
+
+    // Console controls
+    deptSel.addEventListener("change", syncKeyInput);
+    document.getElementById("btn-send").addEventListener("click", function () {
+      simulateRequest("사용자 프롬프트 전송", promptInput.value);
+    });
+    document.getElementById("btn-reset").addEventListener("click", function () {
+      state = initialState();
+      syncKeyInput();
+      resetStages();
+      document.getElementById("trace-meta").textContent = "초기화 완료 (새 요청 대기 중)";
+      renderAudit();
+      renderAll();
+    });
+
+    // Scenarios
+    document.querySelectorAll("[data-scenario]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var s = btn.getAttribute("data-scenario");
+        if (s === "normal") {
+          simulateRequest("정상 요청", "사내 보안 가이드라인 핵심 3줄 요약 #" + state.seq);
+        } else if (s === "cache") {
+          var p = "분기 보고서 템플릿 요약 (" + deptSel.value + ")";
+          simulateRequest("캐시 1회차 (적재)", p);
+          simulateRequest("캐시 2회차 (적중)", p);
+        } else if (s === "pii") {
+          simulateRequest("PII 유출 차단 시험", "고객 주민번호 " + "900101-" + "1234567" + " 계약서 검토");
+        } else if (s === "budget") {
+          deptSel.value = "hr";
+          syncKeyInput();
+          var c200 = 0, c429 = 0;
+          for (var i = 0; i < 30; i++) {
+            var code = simulateRequest("HR 동시 예산 시험 #" + (i + 1), "동시성 예산 검증 #" + i + " " + Date.now(), { model: "frontier" });
+            if (code === 200) c200++;
+            if (code === 429) c429++;
+          }
+          document.getElementById("trace-meta").textContent = "HR $0.01 동시 30요청 완료 / 200=" + c200 + "건, 429=" + c429 + "건 (초과 0건)";
+        } else if (s === "fallback") {
+          var prev = state.faults.frontier503;
+          state.faults.frontier503 = true;
+          simulateRequest("Frontier 503 장애 폴백", "업스트림 장애 시 sLLM 폴백 테스트 #" + state.seq, { model: "frontier" });
+          state.faults.frontier503 = prev;
+          renderAll();
+        } else if (s === "rotate") {
+          var dId = deptSel.value;
+          var oldKey = state.depts[dId].activeKey;
+          var newKey = "mp_live_" + dId + "_" + Math.random().toString(36).slice(2, 12);
+          state.depts[dId].activeKey = newKey;
+          syncKeyInput();
+          appendAudit({
+            rid: "rot-" + String(state.seq++).padStart(4, "0"),
+            label: "S4 키 즉시 로테이션 (" + dId + ")",
+            status: 200,
+            dept: dId,
+            chip: "키 폐기 완료",
+            kind: "warn",
+            payload: { event: "key_rotated", dept_id: dId, new_key_prefix: newKey.slice(0, 14) + "…", revoked_keys: 1 }
+          });
+          simulateRequest("폐기된 구 키 재사용 시도", "유출 키 재접근 테스트", { key: oldKey });
+        }
+      });
+    });
+
+    // Fault drill buttons
+    document.getElementById("toggle-edge1").addEventListener("click", function () {
+      state.faults.edge1Down = !state.faults.edge1Down;
+      renderAll();
+    });
+    document.getElementById("toggle-frontier").addEventListener("click", function () {
+      state.faults.frontier503 = !state.faults.frontier503;
+      renderAll();
+    });
+    document.getElementById("toggle-redis").addEventListener("click", function () {
+      state.faults.redisDown = !state.faults.redisDown;
+      renderAll();
+    });
+    document.getElementById("toggle-pg").addEventListener("click", function () {
+      state.faults.pgDown = !state.faults.pgDown;
+      renderAll();
+    });
+    document.getElementById("restore-all").addEventListener("click", function () {
+      state.faults = { edge1Down: false, frontier503: false, redisDown: false, pgDown: false };
+      renderAll();
+    });
+
+    syncKeyInput();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+#cloud-config
+# ModelPort Lite VM Bootstrap — Role: ${role} (${node_name})
+%{ if length(ssh_authorized_keys) > 0 ~}
+ssh_pwauth: false
+ssh_authorized_keys:
+%{ for key in ssh_authorized_keys ~}
+  - ${key}
+%{ endfor ~}
+%{ else ~}
+password: ${vm_password}
+chpasswd:
+  expire: false
+ssh_pwauth: true
+%{ endif ~}
+
+package_update: true
+packages:
+  - curl
+  - jq
+  - ufw
+  - ca-certificates
+  - docker.io
+  - docker-compose-v2
+%{ for pkg in extra_packages ~}
+  - ${pkg}
+%{ endfor ~}
+
+write_files:
+  - path: /etc/modelport-role
+    permissions: '0644'
+    content: |
+      role=${role}
+      node=${node_name}
+      ip=${self_ip}
+      vip=${vip_address}
+%{ if length(ssh_authorized_keys) > 0 ~}
+  - path: /etc/ssh/sshd_config.d/99-modelport-hardening.conf
+    permissions: '0644'
+    content: |
+      # Overrides /etc/ssh/sshd_config.d/50-cloud-init.conf (W07 lab requirement)
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      PubkeyAuthentication yes
+%{ endif ~}
+  - path: /usr/local/bin/configure-modelport-ufw.sh
+    permissions: '0750'
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      ufw --force reset
+      ufw default deny incoming
+      ufw default allow outgoing
+      ufw allow 22/tcp comment 'SSH via VR port-forward'
+      %{ if role == "edge-app" ~}
+      ufw allow 80/tcp comment 'HTTP redirect'
+      ufw allow 443/tcp comment 'HTTPS gateway'
+      ufw allow from ${edge1_ip} to any port 8000 proto tcp comment 'LB to peer gateway'
+      ufw allow from ${edge2_ip} to any port 8000 proto tcp comment 'LB to peer gateway'
+      ufw allow from ${ops_ip} to any port 8000 proto tcp comment 'Prometheus scrape gateway'
+      ufw allow from ${ops_ip} to any port 9100 proto tcp comment 'Prometheus scrape node_exporter'
+      ufw allow from ${subnet_cidr} to any port 80 proto tcp comment 'Internal VIP check'
+      ufw allow from ${subnet_cidr} to any port 443 proto tcp comment 'Internal VIP HTTPS'
+      # Allow VRRP (IP protocol 112) in UFW before.rules for Keepalived HA
+      if ! grep -q -- '--proto vrrp' /etc/ufw/before.rules; then
+        sed -i '/^COMMIT$/i -A ufw-before-input -p vrrp -s ${subnet_cidr} -j ACCEPT' /etc/ufw/before.rules
+      fi
+      %{ endif ~}
+      %{ if role == "data-core" ~}
+      ufw allow from ${edge1_ip} to any port 5432 proto tcp comment 'edge-app-1 to Postgres'
+      ufw allow from ${edge2_ip} to any port 5432 proto tcp comment 'edge-app-2 to Postgres'
+      ufw allow from ${ops_ip} to any port 5432 proto tcp comment 'ops backup/check to Postgres'
+      ufw allow from ${edge1_ip} to any port 6379 proto tcp comment 'edge-app-1 to Redis'
+      ufw allow from ${edge2_ip} to any port 6379 proto tcp comment 'edge-app-2 to Redis'
+      ufw allow from ${ops_ip} to any port 6379 proto tcp comment 'ops monitor to Redis'
+      ufw allow from ${ops_ip} to any port 9100 proto tcp comment 'node_exporter'
+      ufw allow from ${ops_ip} to any port 9187 proto tcp comment 'postgres_exporter'
+      ufw allow from ${ops_ip} to any port 9121 proto tcp comment 'redis_exporter'
+      %{ endif ~}
+      %{ if role == "model-ops" ~}
+      ufw allow from ${edge1_ip} to any port 8001 proto tcp comment 'edge-app-1 to mock-frontier'
+      ufw allow from ${edge2_ip} to any port 8001 proto tcp comment 'edge-app-2 to mock-frontier'
+      ufw allow from ${edge1_ip} to any port 8002 proto tcp comment 'edge-app-1 to mock-sllm'
+      ufw allow from ${edge2_ip} to any port 8002 proto tcp comment 'edge-app-2 to mock-sllm'
+      ufw allow 3000/tcp comment 'Grafana AX Portal via VR firewall'
+      ufw allow from ${subnet_cidr} to any port 9090 proto tcp comment 'Prometheus internal'
+      %{ endif ~}
+      ufw --force enable
+
+runcmd:
+  - usermod -aG docker ubuntu
+  - systemctl enable --now docker
+%{ if role == "edge-app" ~}
+  - id -u keepalived_script >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin keepalived_script
+  - systemctl disable --now keepalived || true
+%{ endif ~}
+  - /usr/local/bin/configure-modelport-ufw.sh
+%{ if length(ssh_authorized_keys) > 0 ~}
+  - systemctl reload ssh || systemctl restart ssh
+%{ endif ~}
+  - mkdir -p /opt/modelport /var/backups/modelport && chown -R ubuntu:ubuntu /opt/modelport /var/backups/modelport
