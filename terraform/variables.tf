@@ -76,9 +76,15 @@ variable "root_disk_size" {
 }
 
 variable "ssh_allowed_cidr" {
-  description = "Allowed source CIDR for SSH/Grafana ingress (DKU OpenVPN subnet 10.8.0.0/24; NEVER 0.0.0.0/0)"
+  description = "Primary DKU OpenVPN client CIDR (10.8.0.0/24; NEVER 0.0.0.0/0)"
   type        = string
   default     = "10.8.0.0/24"
+}
+
+variable "vpn_nat_cidr" {
+  description = "DKU Solid Cloud VPN gateway SNAT subnet (10.0.0.0/24 per W01 lab firewall capture)"
+  type        = string
+  default     = "10.0.0.0/24"
 }
 
 variable "https_allowed_cidr" {

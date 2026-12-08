@@ -1,0 +1,358 @@
+
+          /\      |‾‾| /‾‾/   /‾‾/   
+     /\  /  \     |  |/  /   /  /    
+    /  \/    \    |     (   /   ‾‾\  
+   /          \   |  |\  \ |  (‾)  | 
+  / __________ \  |__| \__\ \_____/ .io
+
+     execution: local
+        script: /scripts/k6_load.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 60 max VUs, 2m20s max duration (incl. graceful stop):
+              * default: Up to 60 looping VUs for 1m50s over 7 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 01/60 VUs, 0 complete and 0 interrupted iterations
+default   [   1% ] 01/60 VUs  0m01.0s/1m50.0s
+
+running (0m02.0s), 02/60 VUs, 1 complete and 0 interrupted iterations
+default   [   2% ] 02/60 VUs  0m02.0s/1m50.0s
+
+running (0m03.0s), 03/60 VUs, 3 complete and 0 interrupted iterations
+default   [   3% ] 03/60 VUs  0m03.0s/1m50.0s
+
+running (0m04.0s), 04/60 VUs, 6 complete and 0 interrupted iterations
+default   [   4% ] 04/60 VUs  0m04.0s/1m50.0s
+
+running (0m05.0s), 05/60 VUs, 9 complete and 0 interrupted iterations
+default   [   5% ] 05/60 VUs  0m05.0s/1m50.0s
+
+running (0m06.0s), 06/60 VUs, 14 complete and 0 interrupted iterations
+default   [   5% ] 06/60 VUs  0m06.0s/1m50.0s
+
+running (0m07.0s), 07/60 VUs, 19 complete and 0 interrupted iterations
+default   [   6% ] 07/60 VUs  0m07.0s/1m50.0s
+
+running (0m08.0s), 08/60 VUs, 26 complete and 0 interrupted iterations
+default   [   7% ] 08/60 VUs  0m08.0s/1m50.0s
+
+running (0m09.0s), 09/60 VUs, 33 complete and 0 interrupted iterations
+default   [   8% ] 09/60 VUs  0m09.0s/1m50.0s
+
+running (0m10.0s), 09/60 VUs, 40 complete and 0 interrupted iterations
+default   [   9% ] 09/60 VUs  0m10.0s/1m50.0s
+
+running (0m11.0s), 10/60 VUs, 48 complete and 0 interrupted iterations
+default   [  10% ] 10/60 VUs  0m11.0s/1m50.0s
+
+running (0m12.0s), 10/60 VUs, 57 complete and 0 interrupted iterations
+default   [  11% ] 10/60 VUs  0m12.0s/1m50.0s
+
+running (0m13.0s), 10/60 VUs, 68 complete and 0 interrupted iterations
+default   [  12% ] 10/60 VUs  0m13.0s/1m50.0s
+
+running (0m14.0s), 10/60 VUs, 76 complete and 0 interrupted iterations
+default   [  13% ] 10/60 VUs  0m14.0s/1m50.0s
+
+running (0m15.0s), 10/60 VUs, 83 complete and 0 interrupted iterations
+default   [  14% ] 10/60 VUs  0m15.0s/1m50.0s
+
+running (0m16.0s), 10/60 VUs, 94 complete and 0 interrupted iterations
+default   [  15% ] 10/60 VUs  0m16.0s/1m50.0s
+
+running (0m17.0s), 10/60 VUs, 101 complete and 0 interrupted iterations
+default   [  15% ] 10/60 VUs  0m17.0s/1m50.0s
+
+running (0m18.0s), 10/60 VUs, 110 complete and 0 interrupted iterations
+default   [  16% ] 10/60 VUs  0m18.0s/1m50.0s
+
+running (0m19.0s), 10/60 VUs, 120 complete and 0 interrupted iterations
+default   [  17% ] 10/60 VUs  0m19.0s/1m50.0s
+
+running (0m20.0s), 10/60 VUs, 128 complete and 0 interrupted iterations
+default   [  18% ] 10/60 VUs  0m20.0s/1m50.0s
+
+running (0m21.0s), 10/60 VUs, 136 complete and 0 interrupted iterations
+default   [  19% ] 10/60 VUs  0m21.0s/1m50.0s
+
+running (0m22.0s), 10/60 VUs, 145 complete and 0 interrupted iterations
+default   [  20% ] 10/60 VUs  0m22.0s/1m50.0s
+
+running (0m23.0s), 10/60 VUs, 152 complete and 0 interrupted iterations
+default   [  21% ] 10/60 VUs  0m23.0s/1m50.0s
+
+running (0m24.0s), 10/60 VUs, 163 complete and 0 interrupted iterations
+default   [  22% ] 10/60 VUs  0m24.0s/1m50.0s
+
+running (0m25.0s), 10/60 VUs, 170 complete and 0 interrupted iterations
+default   [  23% ] 10/60 VUs  0m25.0s/1m50.0s
+
+running (0m26.0s), 10/60 VUs, 180 complete and 0 interrupted iterations
+default   [  24% ] 10/60 VUs  0m26.0s/1m50.0s
+
+running (0m27.0s), 10/60 VUs, 190 complete and 0 interrupted iterations
+default   [  25% ] 10/60 VUs  0m27.0s/1m50.0s
+
+running (0m28.0s), 10/60 VUs, 197 complete and 0 interrupted iterations
+default   [  25% ] 10/60 VUs  0m28.0s/1m50.0s
+
+running (0m29.0s), 10/60 VUs, 207 complete and 0 interrupted iterations
+default   [  26% ] 10/60 VUs  0m29.0s/1m50.0s
+
+running (0m30.0s), 10/60 VUs, 214 complete and 0 interrupted iterations
+default   [  27% ] 10/60 VUs  0m30.0s/1m50.0s
+
+running (0m31.0s), 11/60 VUs, 224 complete and 0 interrupted iterations
+default   [  28% ] 11/60 VUs  0m31.0s/1m50.0s
+
+running (0m32.0s), 13/60 VUs, 233 complete and 0 interrupted iterations
+default   [  29% ] 13/60 VUs  0m32.0s/1m50.0s
+
+running (0m33.0s), 15/60 VUs, 246 complete and 0 interrupted iterations
+default   [  30% ] 15/60 VUs  0m33.0s/1m50.0s
+
+running (0m34.0s), 17/60 VUs, 259 complete and 0 interrupted iterations
+default   [  31% ] 17/60 VUs  0m34.0s/1m50.0s
+
+running (0m35.0s), 19/60 VUs, 275 complete and 0 interrupted iterations
+default   [  32% ] 19/60 VUs  0m35.0s/1m50.0s
+
+running (0m36.0s), 21/60 VUs, 291 complete and 0 interrupted iterations
+default   [  33% ] 21/60 VUs  0m36.0s/1m50.0s
+
+running (0m37.0s), 23/60 VUs, 311 complete and 0 interrupted iterations
+default   [  34% ] 23/60 VUs  0m37.0s/1m50.0s
+
+running (0m38.0s), 25/60 VUs, 332 complete and 0 interrupted iterations
+default   [  35% ] 25/60 VUs  0m38.0s/1m50.0s
+
+running (0m39.0s), 27/60 VUs, 354 complete and 0 interrupted iterations
+default   [  35% ] 27/60 VUs  0m39.0s/1m50.0s
+
+running (0m40.0s), 29/60 VUs, 375 complete and 0 interrupted iterations
+default   [  36% ] 29/60 VUs  0m40.0s/1m50.0s
+
+running (0m41.0s), 30/60 VUs, 401 complete and 0 interrupted iterations
+default   [  37% ] 30/60 VUs  0m41.0s/1m50.0s
+
+running (0m42.0s), 30/60 VUs, 428 complete and 0 interrupted iterations
+default   [  38% ] 30/60 VUs  0m42.0s/1m50.0s
+
+running (0m43.0s), 30/60 VUs, 456 complete and 0 interrupted iterations
+default   [  39% ] 30/60 VUs  0m43.0s/1m50.0s
+
+running (0m44.0s), 30/60 VUs, 485 complete and 0 interrupted iterations
+default   [  40% ] 30/60 VUs  0m44.0s/1m50.0s
+
+running (0m45.0s), 30/60 VUs, 510 complete and 0 interrupted iterations
+default   [  41% ] 30/60 VUs  0m45.0s/1m50.0s
+
+running (0m46.0s), 30/60 VUs, 538 complete and 0 interrupted iterations
+default   [  42% ] 30/60 VUs  0m46.0s/1m50.0s
+
+running (0m47.0s), 30/60 VUs, 563 complete and 0 interrupted iterations
+default   [  43% ] 30/60 VUs  0m47.0s/1m50.0s
+
+running (0m48.0s), 30/60 VUs, 591 complete and 0 interrupted iterations
+default   [  44% ] 30/60 VUs  0m48.0s/1m50.0s
+
+running (0m49.0s), 30/60 VUs, 618 complete and 0 interrupted iterations
+default   [  45% ] 30/60 VUs  0m49.0s/1m50.0s
+
+running (0m50.0s), 30/60 VUs, 644 complete and 0 interrupted iterations
+default   [  45% ] 30/60 VUs  0m50.0s/1m50.0s
+
+running (0m51.0s), 30/60 VUs, 670 complete and 0 interrupted iterations
+default   [  46% ] 30/60 VUs  0m51.0s/1m50.0s
+
+running (0m52.0s), 30/60 VUs, 698 complete and 0 interrupted iterations
+default   [  47% ] 30/60 VUs  0m52.0s/1m50.0s
+
+running (0m53.0s), 30/60 VUs, 725 complete and 0 interrupted iterations
+default   [  48% ] 30/60 VUs  0m53.0s/1m50.0s
+
+running (0m54.0s), 30/60 VUs, 753 complete and 0 interrupted iterations
+default   [  49% ] 30/60 VUs  0m54.0s/1m50.0s
+
+running (0m55.0s), 30/60 VUs, 778 complete and 0 interrupted iterations
+default   [  50% ] 30/60 VUs  0m55.0s/1m50.0s
+
+running (0m56.0s), 30/60 VUs, 805 complete and 0 interrupted iterations
+default   [  51% ] 30/60 VUs  0m56.0s/1m50.0s
+
+running (0m57.0s), 30/60 VUs, 832 complete and 0 interrupted iterations
+default   [  52% ] 30/60 VUs  0m57.0s/1m50.0s
+
+running (0m58.0s), 30/60 VUs, 856 complete and 0 interrupted iterations
+default   [  53% ] 30/60 VUs  0m58.0s/1m50.0s
+
+running (0m59.0s), 30/60 VUs, 886 complete and 0 interrupted iterations
+default   [  54% ] 30/60 VUs  0m59.0s/1m50.0s
+
+running (1m00.0s), 30/60 VUs, 911 complete and 0 interrupted iterations
+default   [  55% ] 30/60 VUs  1m00.0s/1m50.0s
+
+running (1m01.0s), 32/60 VUs, 939 complete and 0 interrupted iterations
+default   [  55% ] 32/60 VUs  1m01.0s/1m50.0s
+
+running (1m02.0s), 35/60 VUs, 971 complete and 0 interrupted iterations
+default   [  56% ] 35/60 VUs  1m02.0s/1m50.0s
+
+running (1m03.0s), 38/60 VUs, 998 complete and 0 interrupted iterations
+default   [  57% ] 38/60 VUs  1m03.0s/1m50.0s
+
+running (1m04.0s), 41/60 VUs, 1031 complete and 0 interrupted iterations
+default   [  58% ] 41/60 VUs  1m04.0s/1m50.0s
+
+running (1m05.0s), 44/60 VUs, 1065 complete and 0 interrupted iterations
+default   [  59% ] 44/60 VUs  1m05.0s/1m50.0s
+
+running (1m06.0s), 47/60 VUs, 1103 complete and 0 interrupted iterations
+default   [  60% ] 47/60 VUs  1m06.0s/1m50.0s
+
+running (1m07.0s), 50/60 VUs, 1147 complete and 0 interrupted iterations
+default   [  61% ] 50/60 VUs  1m07.0s/1m50.0s
+
+running (1m08.0s), 53/60 VUs, 1191 complete and 0 interrupted iterations
+default   [  62% ] 53/60 VUs  1m08.0s/1m50.0s
+
+running (1m09.0s), 56/60 VUs, 1234 complete and 0 interrupted iterations
+default   [  63% ] 56/60 VUs  1m09.0s/1m50.0s
+
+running (1m10.0s), 59/60 VUs, 1286 complete and 0 interrupted iterations
+default   [  64% ] 59/60 VUs  1m10.0s/1m50.0s
+
+running (1m11.0s), 60/60 VUs, 1339 complete and 0 interrupted iterations
+default   [  65% ] 60/60 VUs  1m11.0s/1m50.0s
+
+running (1m12.0s), 60/60 VUs, 1392 complete and 0 interrupted iterations
+default   [  65% ] 60/60 VUs  1m12.0s/1m50.0s
+
+running (1m13.0s), 60/60 VUs, 1446 complete and 0 interrupted iterations
+default   [  66% ] 60/60 VUs  1m13.0s/1m50.0s
+
+running (1m14.0s), 60/60 VUs, 1500 complete and 0 interrupted iterations
+default   [  67% ] 60/60 VUs  1m14.0s/1m50.0s
+
+running (1m15.0s), 60/60 VUs, 1551 complete and 0 interrupted iterations
+default   [  68% ] 60/60 VUs  1m15.0s/1m50.0s
+
+running (1m16.0s), 60/60 VUs, 1606 complete and 0 interrupted iterations
+default   [  69% ] 60/60 VUs  1m16.0s/1m50.0s
+
+running (1m17.0s), 60/60 VUs, 1656 complete and 0 interrupted iterations
+default   [  70% ] 60/60 VUs  1m17.0s/1m50.0s
+
+running (1m18.0s), 60/60 VUs, 1709 complete and 0 interrupted iterations
+default   [  71% ] 60/60 VUs  1m18.0s/1m50.0s
+
+running (1m19.0s), 60/60 VUs, 1764 complete and 0 interrupted iterations
+default   [  72% ] 60/60 VUs  1m19.0s/1m50.0s
+
+running (1m20.0s), 60/60 VUs, 1813 complete and 0 interrupted iterations
+default   [  73% ] 60/60 VUs  1m20.0s/1m50.0s
+
+running (1m21.0s), 60/60 VUs, 1864 complete and 0 interrupted iterations
+default   [  74% ] 60/60 VUs  1m21.0s/1m50.0s
+
+running (1m22.0s), 60/60 VUs, 1920 complete and 0 interrupted iterations
+default   [  75% ] 60/60 VUs  1m22.0s/1m50.0s
+
+running (1m23.0s), 60/60 VUs, 1971 complete and 0 interrupted iterations
+default   [  75% ] 60/60 VUs  1m23.0s/1m50.0s
+
+running (1m24.0s), 60/60 VUs, 2024 complete and 0 interrupted iterations
+default   [  76% ] 60/60 VUs  1m24.0s/1m50.0s
+
+running (1m25.0s), 60/60 VUs, 2077 complete and 0 interrupted iterations
+default   [  77% ] 60/60 VUs  1m25.0s/1m50.0s
+
+running (1m26.0s), 60/60 VUs, 2134 complete and 0 interrupted iterations
+default   [  78% ] 60/60 VUs  1m26.0s/1m50.0s
+
+running (1m27.0s), 60/60 VUs, 2189 complete and 0 interrupted iterations
+default   [  79% ] 60/60 VUs  1m27.0s/1m50.0s
+
+running (1m28.0s), 60/60 VUs, 2238 complete and 0 interrupted iterations
+default   [  80% ] 60/60 VUs  1m28.0s/1m50.0s
+
+running (1m29.0s), 60/60 VUs, 2291 complete and 0 interrupted iterations
+default   [  81% ] 60/60 VUs  1m29.0s/1m50.0s
+
+running (1m30.0s), 60/60 VUs, 2339 complete and 0 interrupted iterations
+default   [  82% ] 60/60 VUs  1m30.0s/1m50.0s
+
+running (1m31.0s), 60/60 VUs, 2395 complete and 0 interrupted iterations
+default   [  83% ] 60/60 VUs  1m31.0s/1m50.0s
+
+running (1m32.0s), 60/60 VUs, 2442 complete and 0 interrupted iterations
+default   [  84% ] 60/60 VUs  1m32.0s/1m50.0s
+
+running (1m33.0s), 60/60 VUs, 2500 complete and 0 interrupted iterations
+default   [  85% ] 60/60 VUs  1m33.0s/1m50.0s
+
+running (1m34.0s), 60/60 VUs, 2555 complete and 0 interrupted iterations
+default   [  85% ] 60/60 VUs  1m34.0s/1m50.0s
+
+running (1m35.0s), 60/60 VUs, 2610 complete and 0 interrupted iterations
+default   [  86% ] 60/60 VUs  1m35.0s/1m50.0s
+
+running (1m36.0s), 60/60 VUs, 2664 complete and 0 interrupted iterations
+default   [  87% ] 60/60 VUs  1m36.0s/1m50.0s
+
+running (1m37.0s), 60/60 VUs, 2717 complete and 0 interrupted iterations
+default   [  88% ] 60/60 VUs  1m37.0s/1m50.0s
+
+running (1m38.0s), 60/60 VUs, 2775 complete and 0 interrupted iterations
+default   [  89% ] 60/60 VUs  1m38.0s/1m50.0s
+
+running (1m39.0s), 60/60 VUs, 2823 complete and 0 interrupted iterations
+default   [  90% ] 60/60 VUs  1m39.0s/1m50.0s
+
+running (1m40.0s), 60/60 VUs, 2875 complete and 0 interrupted iterations
+default   [  91% ] 60/60 VUs  1m40.0s/1m50.0s
+
+running (1m41.0s), 57/60 VUs, 2926 complete and 0 interrupted iterations
+default   [  92% ] 57/60 VUs  1m41.0s/1m50.0s
+
+running (1m42.0s), 52/60 VUs, 2983 complete and 0 interrupted iterations
+default   [  93% ] 52/60 VUs  1m42.0s/1m50.0s
+
+running (1m43.0s), 47/60 VUs, 3029 complete and 0 interrupted iterations
+default   [  94% ] 47/60 VUs  1m43.0s/1m50.0s
+
+running (1m44.0s), 39/60 VUs, 3071 complete and 0 interrupted iterations
+default   [  95% ] 39/60 VUs  1m44.0s/1m50.0s
+
+running (1m45.0s), 35/60 VUs, 3100 complete and 0 interrupted iterations
+default   [  95% ] 35/60 VUs  1m45.0s/1m50.0s
+
+running (1m46.0s), 28/60 VUs, 3133 complete and 0 interrupted iterations
+default   [  96% ] 28/60 VUs  1m46.0s/1m50.0s
+
+running (1m47.0s), 24/60 VUs, 3158 complete and 0 interrupted iterations
+default   [  97% ] 24/60 VUs  1m47.0s/1m50.0s
+
+running (1m48.0s), 16/60 VUs, 3179 complete and 0 interrupted iterations
+default   [  98% ] 16/60 VUs  1m48.0s/1m50.0s
+
+running (1m49.0s), 11/60 VUs, 3193 complete and 0 interrupted iterations
+default   [  99% ] 11/60 VUs  1m49.0s/1m50.0s
+
+running (1m50.0s), 04/60 VUs, 3204 complete and 0 interrupted iterations
+default   [ 100% ] 04/60 VUs  1m50.0s/1m50.0s
+
+=== ModelPort Lite k6 summary ===
+target            : https://192.168.10.100  mode=full  model=frontier  repeat_ratio=0.35
+requests          : 3208  (28.94 req/s)
+latency ms        : avg 379.48  p90 419.42  p95 424.87  p99 439.00  max 493.93
+failed (non-200)  : 0.00 %
+cache hit rate    : 0.00 %
+fallbacks         : 0
+429 / 5xx         : 0 / 0
+mock cost/request : avg $0.000238
+thresholds        : checks=PASS  http_req_duration{expected_response:true}=PASS  http_req_failed=PASS
+
+running (1m50.9s), 00/60 VUs, 3208 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/60 VUs  1m50s

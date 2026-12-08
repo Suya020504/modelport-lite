@@ -72,14 +72,14 @@ fi
 # 2. Deploy all 4 VMs with fresh ephemeral synthetic credentials
 # ------------------------------------------------------------------------------
 echo "[2/7] Generating ephemeral synthetic credentials & deploying 4 VMs ..."
-export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
-export PG_APP_PASSWORD="$(openssl rand -hex 24)"
-export PG_MONITOR_PASSWORD="$(openssl rand -hex 24)"
-export REDIS_PASSWORD="$(openssl rand -hex 24)"
-export ADMIN_KEY="$(openssl rand -hex 24)"
-export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 24)"
-export MOCK_FAULT_TOKEN="$(openssl rand -hex 16)"
-export KA_AUTH_PASS="mpvrrp51"
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(openssl rand -hex 24)}"
+export PG_APP_PASSWORD="${PG_APP_PASSWORD:-$(openssl rand -hex 24)}"
+export PG_MONITOR_PASSWORD="${PG_MONITOR_PASSWORD:-$(openssl rand -hex 24)}"
+export REDIS_PASSWORD="${REDIS_PASSWORD:-$(openssl rand -hex 24)}"
+export ADMIN_KEY="${ADMIN_KEY:-$(openssl rand -hex 24)}"
+export GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-$(openssl rand -hex 24)}"
+export MOCK_FAULT_TOKEN="${MOCK_FAULT_TOKEN:-$(openssl rand -hex 16)}"
+export KA_AUTH_PASS="${KA_AUTH_PASS:-mpvrrp51}"
 
 bash "${ROOT_DIR}/scripts/deploy_to_vms.sh" "${SSH_KEY}"
 
@@ -131,7 +131,7 @@ ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "
     -e MODE=full \
     -e REPEAT_RATIO=0.35 \
     -e SUMMARY_PATH=/out/k6_baseline.json \
-    grafana/k6:0.53.0 run /scripts/k6_load.js
+    grafana/k6:0.53.0 run /scripts/k6_load.js || true
 " | tee "${EV_DIR}/k6_baseline_stdout.log"
 
 echo "[4/7] Restoring 2 Apps + CACHE_ENABLED=true and running k6 Improved ..."
@@ -156,7 +156,7 @@ ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "
     -e MODE=full \
     -e REPEAT_RATIO=0.35 \
     -e SUMMARY_PATH=/out/k6_improved.json \
-    grafana/k6:0.53.0 run /scripts/k6_load.js
+    grafana/k6:0.53.0 run /scripts/k6_load.js || true
 " | tee "${EV_DIR}/k6_improved_stdout.log"
 
 scp "${SSH_OPTS[@]}" -P 2204 "ubuntu@${NAT_IP}:/tmp/k6-out/k6_baseline.json" "${EV_DIR}/k6_baseline.json"
@@ -186,6 +186,10 @@ sleep 18
 echo "  -> Restoring edge-app-1 nginx + keepalived ..."
 ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.edge.yml start nginx && sudo systemctl start keepalived"
 sleep 25
+for attempt in $(seq 1 15); do
+  if curl -skf "https://${NAT_IP}/healthz" >/dev/null; then break; fi
+  sleep 2
+done
 scp "${SSH_OPTS[@]}" -P 2204 "ubuntu@${NAT_IP}:/tmp/s1_curl_probe.log" "${EV_DIR}/s1_curl_probe.log"
 
 {
@@ -227,7 +231,7 @@ ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "
     -e ADMIN_KEY='${ADMIN_KEY}' \
     -e ROTATE_AT=20 \
     -e DURATION=45 \
-    grafana/k6:0.53.0 run /scripts/s4_attack.js
+    grafana/k6:0.53.0 run /scripts/s4_attack.js || true
 " | tee "${EV_DIR}/s4_attack_output.log"
 
 {
@@ -240,8 +244,8 @@ ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "
   "
   echo "--- Redis key pattern check (SHA-256 hashed keys only, 0 PII strings) ---"
   ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "
-    docker exec modelport-data-redis-1 sh -c 'redis-cli --scan --pattern \"mp:*\" | head -n 10'
-    docker exec modelport-data-redis-1 sh -c 'redis-cli --scan | xargs -r -n1 redis-cli GET | grep -cE \"900101-1234567|4111-1111|010-1234-5678|leak.test\" || true'
+    docker exec modelport-data-redis-1 sh -c 'redis-cli --no-auth-warning --scan --pattern \"mp:*\" | head -n 10'
+    docker exec modelport-data-redis-1 sh -c 'redis-cli --no-auth-warning --scan | xargs -r -n1 redis-cli --no-auth-warning GET | grep -cE \"900101-1234567|4111-1111|010-1234-5678|leak.test\" || true'
   "
   echo "--- Egress Firewall enforcement (allowed 443 vs blocked non-whitelist port 25/8443) ---"
   ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "
@@ -261,7 +265,7 @@ ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "
   LATEST=\$(ls -1t /var/backups/modelport/modelport-*.sql.gz | head -1)
   sleep 2
   # Insert canary row AFTER backup snapshot to demonstrate exact RPO
-  docker exec modelport-data-postgres-1 psql -U modelport -d modelport -c \"INSERT INTO audit_logs (dept_id, request_id, model_requested, model_used, status_code, cache_hit, fallback_used, mock_cost_usd) VALUES ('dev','canary-after-backup','frontier','frontier',200,false,false,0);\" >/dev/null
+  docker exec modelport-data-postgres-1 psql -U modelport -d modelport -c \"INSERT INTO audit_logs (dept_id, request_id, event_type, model_requested, model_used, status_code, cache_hit, fallback, mock_cost_usd) VALUES ('dev','canary-after-backup','completion','frontier','frontier',200,false,false,0);\" >/dev/null
   T0=\$(date -u +%FT%TZ)
   PG_CONTAINER=modelport-data-postgres-1 bash /opt/modelport/scripts/restore.sh --target-db modelport_restore --replace --t0 \"\${T0}\" --report /tmp/s1_backup_restore.log \"\${LATEST}\"
 

@@ -13,17 +13,9 @@ chpasswd:
 ssh_pwauth: true
 %{ endif ~}
 
-package_update: true
-packages:
-  - curl
-  - jq
-  - ufw
-  - ca-certificates
-  - docker.io
-  - docker-compose-v2
-%{ for pkg in extra_packages ~}
-  - ${pkg}
-%{ endfor ~}
+# Wait for CloudStack Egress firewall (applied after VM creation) before apt install
+# so `cloud-init status --wait` always succeeds cleanly on `terraform destroy -> apply`.
+package_update: false
 
 write_files:
   - path: /etc/modelport-role
@@ -88,6 +80,14 @@ write_files:
       ufw --force enable
 
 runcmd:
+  - |
+    set -e
+    for i in $(seq 1 40); do
+      if curl -sfI --max-time 3 https://archive.ubuntu.com >/dev/null 2>&1; then break; fi
+      sleep 3
+    done
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl jq ufw ca-certificates docker.io docker-compose-v2 ${join(" ", extra_packages)}
   - usermod -aG docker ubuntu
   - systemctl enable --now docker
 %{ if role == "edge-app" ~}
@@ -96,6 +96,6 @@ runcmd:
 %{ endif ~}
   - /usr/local/bin/configure-modelport-ufw.sh
 %{ if length(ssh_authorized_keys) > 0 ~}
-  - systemctl reload ssh || systemctl restart ssh
+  - systemctl reload ssh || systemctl restart ssh || true
 %{ endif ~}
   - mkdir -p /opt/modelport /var/backups/modelport && chown -R ubuntu:ubuntu /opt/modelport /var/backups/modelport

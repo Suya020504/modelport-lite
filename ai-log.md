@@ -22,7 +22,7 @@
 
 ---
 
-## 3. AI가 틀렸던 사례 분석 (총 6건 포착·교정)
+## 3. AI가 틀렸던 사례 분석 (총 8건 포착·교정)
 
 ### 사례 #1 — Solid Cloud 콘솔 우회 오판 (기획 심사 단계, 2026-12-07)
 - **맡긴 일**: D-7 일정에서 Solid Cloud Terraform VM 4대 배포가 지연될 때의 비상 대응안 검토.
@@ -59,3 +59,16 @@
 - **AI의 오류**: AWS Security Group 관성으로 `cidr_list = ["0.0.0.0/0"]`를 넣고, 첫 VM 생성(Virtual Router 구현) 전에 네트워크 직후 병렬 생성되도록 두어 실배포 시 `CloudStack API error 530: Failed to create firewall rule` 발생.
 - **확인 방법**: Solid Cloud 실환경 `terraform apply` 로그 및 CloudStack Egress 규칙 상태 diff 확인.
 - **조치**: CloudStack Egress `cidr_list`는 목적지가 아니라 **내부 출발지 게스트 대역(`var.network_cidr` = `192.168.10.0/24`)**이어야 하며 VR 구현 후 생성되도록 `depends_on = [module.edge_app, module.data_core, module.model_ops]`를 추가해 6초 만에 10/10 리소스 생성 완료.
+
+
+### 사례 #7 — Solid Cloud OpenVPN 게이트웨이 SNAT(`10.0.0.10`) 미고려로 인한 Ingress SSH 타임아웃 (실환경 접속, 2026-12-08)
+- **맡긴 일**: `terraform/network.tf`의 `cloudstack_firewall`에 최소 권한 VPN 대역 인바운드 규칙 작성.
+- **AI의 오류**: 교안 본문의 클라이언트 IP 표기(`10.8.0.0/24`)만 반영해 `cidr_list = ["10.8.0.0/24"]`로 제한했으나, 실제 DKU OpenVPN 연결(`10.8.0.9`) 후 `10.0.1.95:2201` SSH가 전량 타임아웃됨.
+- **확인 방법**: `ping 10.0.0.1`(14ms 응답) vs `tracert 10.0.1.95` 진단, W01 교안 25쪽 실제 방화벽 캡처(`10.0.0.0/24`) 교차 대조 및 접속 성공 후 VM 내 `echo $SSH_CLIENT` 실측(`10.0.0.10` 확인).
+- **조치**: DKU OpenVPN 서버(`10.8.0.1`)가 클라이언트 트래픽을 **`10.0.0.10`(`10.0.0.0/24`)**으로 SNAT 전달함을 규명하고, `vpn_nat_cidr = "10.0.0.0/24"`를 추가해 `["10.8.0.0/24", "10.0.0.0/24"]`(여전히 `0.0.0.0/0` 미개방, OPA `R1` 통과)로 수정해 4-VM 전체 Ed25519 무비밀번호 SSH 접속 확보.
+
+### 사례 #8 — CloudStack Egress `cloud-init` 경합 · 템플릿 공백 제거(`~}`) 버그 · Docker 29.1.3 병렬 빌드 충돌 (실배포·재현 테스트, 2026-12-08)
+- **맡긴 일**: `cloud-init.tftpl` 패키지 자동 설치, `deploy_to_vms.sh`의 `model-ops-1` 배포 및 `destroy → apply` 완전 재현 테스트.
+- **AI의 오류**: ① `cloud-init`의 `packages:`가 Terraform `cloudstack_egress_firewall` 적용 5초 전에 실행되어 `model-ops-1`에서 `apt-get` 실패, ② 수정 중 넣은 `%{ endfor ~}`가 다음 줄 개행을 제거해 `usermod -aG`가 `apt-get install` 인자로 붙는 버그 발생, ③ `docker-compose.ops.yml`의 `mock-frontier`·`mock-sllm`이 동일 이미지 태그(`modelport/mock-llm:1.0.0`)를 병렬 빌드하면서 Docker 29.1.3 containerd 스토어에서 `ERROR: image already exists` 충돌 발생.
+- **확인 방법**: `model-ops-1`/`edge-app-1` `/var/log/cloud-init-output.log` 및 `run_solidcloud_all.sh`·`destroy → apply` 실측 로그 분석.
+- **조치**: ① `cloud-init.tftpl`에 Egress 개방 대기 루프(`curl -sfI https://archive.ubuntu.com`) + `${join(" ", extra_packages)}` 적용, ② `deploy_to_vms.sh`에서 공유 이미지 1회 선빌드(`build mock-frontier && up -d --no-build`)로 교정해 **4/4 VM `cloud-init status: done` + `destroy → apply → /readyz 200` Cold RTO `506초(8분 26초)`** 100% 재현 성공.

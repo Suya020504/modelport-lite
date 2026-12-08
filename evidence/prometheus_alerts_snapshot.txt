@@ -1,0 +1,11 @@
+# ModelPort Lite Prometheus Alert Rules Live Snapshot
+InstanceDown: state=inactive active_alerts=0
+ModelPortAvailabilityBurnRateHigh: state=inactive active_alerts=0
+ModelPortGatewayDown: state=inactive active_alerts=0
+ModelPortDBFailClosed: state=inactive active_alerts=0
+ModelPortLatencyP95High: state=inactive active_alerts=0
+ModelPortFallbackRateHigh: state=inactive active_alerts=0
+ModelPortRedisDegraded: state=firing active_alerts=1
+ModelPortBudgetNearlyExhausted: state=inactive active_alerts=0
+ModelPortPIIBlockSpike: state=firing active_alerts=1
+ModelPortAuthFailureSpike: state=firing active_alerts=1

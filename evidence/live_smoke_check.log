@@ -1,0 +1,26 @@
+# ModelPort Lite Live Smoke & Readiness Check
+captured_utc=2026-12-08T15:34:29Z
+edge-app-1 /healthz: {"status":"ok","node":"edge-app-2","version":"1.0.0"}
+edge-app-1 /readyz:  {"status":"ready","node":"edge-app-1","checks":{"postgres":"ok","redis":"ok"}}
+edge-app-2 /healthz: {"status":"ok","node":"edge-app-1","version":"1.0.0"}
+edge-app-2 /readyz:  {"status":"ready","node":"edge-app-2","checks":{"postgres":"ok","redis":"ok"}}
+grafana /api/health: {
+  "database": "ok",
+  "version": "11.2.0",
+  "commit": "2a88694fd3ced0335bf3726cc5d0adc2d1858855"
+}
+--- Keepalived VIP owner check ---
+    inet 192.168.10.100/32 scope global ens3
+{"status":"ok","node":"edge-app-1","version":"1.0.0"}
+--- Prometheus active targets ---
+mock-llm:http://mock-frontier:8001/metrics -> up
+mock-llm:http://mock-sllm:8002/metrics -> up
+modelport-gateway:http://edge-app-1:8000/metrics -> up
+modelport-gateway:http://edge-app-2:8000/metrics -> up
+node:http://edge-app-1:9100/metrics -> up
+node:http://edge-app-2:9100/metrics -> up
+node:http://data-core:9100/metrics -> up
+node:http://model-ops:9100/metrics -> up
+postgres:http://data-core:9187/metrics -> up
+prometheus:http://localhost:9090/metrics -> up
+redis:http://data-core:9121/metrics -> up

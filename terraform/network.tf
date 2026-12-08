@@ -38,12 +38,12 @@ data "cloudstack_ipaddress" "source_nat" {
   ]
 }
 
-# North-South Ingress Firewall (least privilege: VPN CIDR only, zero DB/Redis exposure)
+# North-South Ingress Firewall (least privilege: VPN + VPN-NAT CIDRs only, zero DB/Redis exposure)
 resource "cloudstack_firewall" "ingress_admin_ssh" {
   ip_address_id = data.cloudstack_ipaddress.source_nat.id
 
   rule {
-    cidr_list = [var.ssh_allowed_cidr]
+    cidr_list = distinct([var.ssh_allowed_cidr, var.vpn_nat_cidr])
     protocol  = "tcp"
     ports     = ["2201-2204"]
   }
@@ -53,7 +53,7 @@ resource "cloudstack_firewall" "ingress_https_portal" {
   ip_address_id = data.cloudstack_ipaddress.source_nat.id
 
   rule {
-    cidr_list = [var.https_allowed_cidr]
+    cidr_list = distinct([var.https_allowed_cidr, var.vpn_nat_cidr])
     protocol  = "tcp"
     ports     = ["443", "8443", "3000"]
   }

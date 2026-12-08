@@ -51,7 +51,7 @@ sync_and_env() {
   echo "--- Syncing ${node_name} (port ${port}) ---"
   ssh "${SSH_OPTS[@]}" -p "${port}" "ubuntu@${NAT_IP}" "cloud-init status --wait >/dev/null || true; mkdir -p /opt/modelport"
   scp "${SSH_OPTS[@]}" -P "${port}" "${TAR_FILE}" "ubuntu@${NAT_IP}:/tmp/modelport.tar.gz"
-  ssh "${SSH_OPTS[@]}" -p "${port}" "ubuntu@${NAT_IP}" "tar -xzf /tmp/modelport.tar.gz -C /opt/modelport && rm -f /tmp/modelport.tar.gz"
+  ssh "${SSH_OPTS[@]}" -p "${port}" "ubuntu@${NAT_IP}" "tar -xzf /tmp/modelport.tar.gz -C /opt/modelport && rm -f /tmp/modelport.tar.gz && find /opt/modelport -type f \( -name '*.sh' -o -name '*.sql' -o -name '*.conf' -o -name '*.tmpl' -o -name '*.yml' \) -exec sed -i 's/\r$//' {} + && find /opt/modelport -type f -name '*.sh' -exec chmod +x {} +"
 
   ssh "${SSH_OPTS[@]}" -p "${port}" "ubuntu@${NAT_IP}" "umask 077 && cat > /opt/modelport/.env && chmod 600 /opt/modelport/.env" <<EOF
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -76,9 +76,9 @@ EOF
 sync_and_env 2203 "data-core-1"
 ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.data.yml up -d"
 
-# 2. Model & Ops (VM4 - port 2204)
+# 2. Model & Ops (VM4 - port 2204) — build shared mock-llm image once to avoid Docker 29 parallel-tag race
 sync_and_env 2204 "model-ops-1"
-ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.ops.yml up -d --build"
+ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.ops.yml build mock-frontier && docker compose -f docker-compose.ops.yml up -d --no-build"
 
 # 3. Edge App 1 & 2 (VM1 - 2201, VM2 - 2202)
 for pair in "2201:edge-app-1:${EDGE1_IP}:${EDGE2_IP}:MASTER:110" "2202:edge-app-2:${EDGE2_IP}:${EDGE1_IP}:BACKUP:100"; do
