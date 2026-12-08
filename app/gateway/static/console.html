@@ -925,6 +925,129 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
 
 .dept-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); }
 
+/* v6: Real AI Answer Preview, OpenAI SDK Drawer & PydanticAI HITL Agent Panel */
+.fc-answer {
+  padding: 9px 11px;
+  border-radius: var(--r-ctrl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fc-answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.soft-cap-note {
+  padding: 5px 9px;
+  border-radius: var(--r-ctrl);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.agent-panel { display: flex; flex-direction: column; gap: 12px; }
+.agent-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agent-bar .ctrl { flex: 1; min-width: 240px; }
+.agent-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.agent-out {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-box);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.agent-trace { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.agent-diag {
+  white-space: pre-wrap;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.hitl-gate {
+  padding: 12px 14px;
+  border-radius: var(--r-box);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hitl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.hitl-args {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-ctrl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.hitl-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-approve {
+  padding: 6px 13px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--ok);
+  background: var(--ok);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-reject {
+  padding: 6px 13px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--bad-border);
+  background: var(--surface);
+  color: var(--bad);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sdk-code {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--border);
+  background: var(--well);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 @media (max-width: 1120px) {
   .workbench, .analytics-grid { grid-template-columns: 1fr; }
   .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -971,6 +1094,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
           <span class="h-seg" id="h-gw" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-gw-t">GW 확인 중</span></span>
           <span class="h-seg" id="h-pg" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-pg-t">PG</span></span>
           <span class="h-seg" id="h-rd" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-rd-t">Redis</span></span>
+          <span class="h-seg" id="h-ai" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-ai-t">AI 엔진</span></span>
         </div>
 
         <button type="button" class="btn-tour" id="tour-btn" data-active="false">
@@ -1149,6 +1273,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
           </label>
           <span class="rem-pill mono" id="dept-rem-pill">잔여 $50.00 / $50.00</span>
         </div>
+        <div class="soft-cap-note" id="soft-cap-note" hidden>예산 80% 도달 — Soft-Cap 정책으로 경량 백업 모델(sLLM)에 자동 절약 라우팅됩니다</div>
 
         <button type="button" class="btn-send" id="send">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8H13.5M13.5 8L9 3.5M13.5 8L9 12.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1181,6 +1306,20 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
             </div>
           </div>
         </details>
+
+        <details class="adv" id="sdk-drawer">
+          <summary>
+            <span>내 앱 · OpenAI SDK 1줄 연동 (자동 사용량 집계)</span>
+            <span class="sec-sub mono">base_url 교체</span>
+          </summary>
+          <div class="adv-body">
+            <pre class="sdk-code" id="sdk-snippet"></pre>
+            <div class="fc-actions">
+              <button type="button" class="btn-xs btn-xs--brand" id="sdk-copy-btn">Python SDK 코드 복사</button>
+              <button type="button" class="btn-xs" id="usage-me-btn">내 팀 실시간 원장 새로고침 (/v1/usage/me)</button>
+            </div>
+          </div>
+        </details>
       </section>
 
       <!-- Right: Live Activity Feed & Comparison Inspector -->
@@ -1208,6 +1347,45 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
         </div>
       </section>
     </div>
+
+    <!-- 3.5 Signature 5: Open-Source PydanticAI Human-in-the-Loop AIOps SRE Agent -->
+    <section class="panel agent-panel" aria-label="PydanticAI AIOps SRE 진단 및 승인 에이전트">
+      <div class="sec-head">
+        <div>
+          <h3>PydanticAI AIOps SRE 에이전트 (Human-in-the-Loop 승인 하네스)</h3>
+          <span class="sec-sub">읽기 전용 도구(@agent.tool)는 자동 진단 · 변경 조치(requires_approval=True)는 반드시 운영자 승인 후 실행</span>
+        </div>
+        <span class="pill mono" id="agent-usage-pill">pydantic-ai · 대기 중</span>
+      </div>
+
+      <div class="agent-chips" aria-label="SRE 진단 프리셋">
+        <button type="button" class="sample-chip" data-agent-q="전사 클러스터 상태, 부서별 예산·캐시 효율, 보안 이상을 종합 진단해줘">전사 상태·예산 종합 진단</button>
+        <button type="button" class="sample-chip sample-chip--atk" data-agent-q="만료된 고아 예산 예약금(budget_reservations)을 점검하고 회수 조치를 제안해줘">만료 예약금 회수 점검 (HITL 승인)</button>
+        <button type="button" class="sample-chip sample-chip--atk" data-agent-q="마케팅팀(mkt) 키 유출 의심 보안 이상을 점검하고 키 교체 승인을 요청해줘">마케팅팀 키 유출 점검 (HITL 승인)</button>
+      </div>
+
+      <div class="agent-bar">
+        <input id="agent-input" class="ctrl" type="text" value="전사 클러스터 상태, 부서별 예산·캐시 효율, 보안 이상을 종합 진단해줘" aria-label="SRE 에이전트 진단 질문">
+        <button type="button" class="btn-tour" id="agent-run-btn">AI SRE 진단 실행</button>
+      </div>
+
+      <div class="agent-out" id="agent-out" hidden>
+        <div class="agent-trace" id="agent-trace"></div>
+        <div class="agent-diag" id="agent-diag"></div>
+        <div class="hitl-gate" id="hitl-gate" hidden>
+          <div class="hitl-head">
+            <span id="hitl-title">PydanticAI 승인 게이트 정지 (DeferredToolRequests)</span>
+            <span class="pill pill--bad mono" id="hitl-risk">HIGH RISK</span>
+          </div>
+          <div class="sec-sub" id="hitl-impact"></div>
+          <pre class="hitl-args" id="hitl-args"></pre>
+          <div class="hitl-actions">
+            <button type="button" class="btn-approve" id="hitl-approve-btn">승인 후 실행 (DeferredToolResults=True)</button>
+            <button type="button" class="btn-reject" id="hitl-reject-btn">거부 · 취소 (False)</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- 4. Below-the-Fold Executive FinOps ROI & Team Budget Analytics -->
     <section class="kpi-strip" aria-label="실시간 누적 지표">
@@ -1368,6 +1546,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
   var lastCacheMissMs = 54;
   var lastTotals = { requests_served: 0, cache_hits: 0, pii_blocked: 0, budget_blocked: 0, fallbacks: 0, mock_cost_usd: 0, mock_saved_usd: 0 };
   var lastDeptsMap = {};
+  var lastDeptTokens = {};
   var nodeCounts = {};
   var lastIdemKey = "";
   var lastIdemPrompt = "";
@@ -1460,7 +1639,10 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var txt = promptInput.value || "";
     var bytes = new TextEncoder().encode(txt).length;
     var est = Math.max(1, Math.ceil(bytes / 3));
-    $("prompt-meta").textContent = txt.length + "자 · 약 " + est + "토큰";
+    var ratePer1M = $("model").value === "sllm" ? 0.40 : 3.00;
+    var estUsd = ((est + 80) * ratePer1M) / 1000000;
+    var estKrw = (estUsd * 1380).toFixed(2);
+    $("prompt-meta").textContent = txt.length + "자 · 약 " + est + "토큰 · 예상 ~$" + estUsd.toFixed(5) + " (약 " + estKrw + "원)";
 
     var scan = scanPromptXRay(txt);
     var box = $("xray-box"), tags = $("xray-tags"), prev = $("xray-preview");
@@ -1488,6 +1670,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     }
   }
   promptInput.addEventListener("input", renderXRay);
+  $("model").addEventListener("change", renderXRay);
   promptInput.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
@@ -1519,7 +1702,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var rem = Math.max(0, limit - Number(d.spent_usd || 0) - Number(d.reserved_usd || 0));
     var ratio = limit > 0 ? (limit - rem) / limit : 1;
     var pill = $("dept-rem-pill");
-    pill.textContent = meta.name + " 잔여 $" + rem.toFixed(4) + " / $" + limit.toFixed(2);
+    var tokSuffix = lastDeptTokens[id] !== undefined ? (" · 누적 " + Number(lastDeptTokens[id]).toLocaleString() + "t") : "";
+    pill.textContent = meta.name + " 잔여 $" + rem.toFixed(4) + " / $" + limit.toFixed(2) + tokSuffix;
     pill.className = "rem-pill mono" + (ratio >= 0.85 ? " hot" : "");
     document.querySelectorAll(".dept-card").forEach(function (c) {
       c.setAttribute("data-selected", String(c.getAttribute("data-dept") === id));
@@ -1530,6 +1714,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     keyInput.value = store.getItem("mp.key." + deptSel.value) || "";
     updateAdvState();
     updateDeptRemainingBadge();
+    updateSdkSnippet();
+    fetchMyUsage();
   }
   deptSel.addEventListener("change", loadKey);
   keyInput.addEventListener("input", function () {
@@ -2085,6 +2271,22 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       card.appendChild(pBox);
     }
 
+    // Real AI Answer Preview (shows live OpenAI / Claude Korean response or mock output!)
+    var answerText = body && body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
+    var upstreamModel = (body && body.modelport && body.modelport.upstream) || "";
+    var usageObj = body && body.usage;
+    if (st === "200" && answerText) {
+      var ansBox = el("div", "fc-answer");
+      var ansHead = el("div", "fc-answer-head");
+      ansHead.appendChild(el("span", "", "AI 응답 · " + (upstreamModel || (model === "sllm" ? "sllm" : "frontier"))));
+      if (usageObj) {
+        ansHead.appendChild(el("span", "mono muted", "입력 " + (usageObj.prompt_tokens || 0) + "t + 출력 " + (usageObj.completion_tokens || 0) + "t"));
+      }
+      ansBox.appendChild(ansHead);
+      ansBox.appendChild(el("div", "", answerText.length > 360 ? answerText.slice(0, 360) + "…" : answerText));
+      card.appendChild(ansBox);
+    }
+
     // Before vs After Comparison Lens
     var lens = el("div", "compare-lens");
     var lb = el("div", "lens-col lens-col--before");
@@ -2100,7 +2302,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var chips = el("div", "fc-chips");
     var stCls = info.tone === "ok" ? "pill--ok" : info.tone === "sky" ? "pill--sky" : info.tone === "warn" ? "pill--warn" : "pill--bad";
     chips.appendChild(el("span", "pill " + stCls, info.badge));
-    if (model) chips.appendChild(el("span", "pill", model === "frontier" ? "고성능 모델" : "경량 백업 AI"));
+    if (model) chips.appendChild(el("span", "pill mono", upstreamModel || (model === "frontier" ? "고성능 모델" : "경량 백업 AI")));
     var replay = headers && headers.get("X-ModelPort-Idempotent-Replay") === "true";
     if (cost !== null && cost !== undefined) chips.appendChild(el("span", "pill mono " + (cache === "HIT" || replay ? "pill--sky" : ""), replay ? "$0 중복방지" : cache === "HIT" ? "$0 무료" : ("$" + fmtUsd(cost))));
     chips.appendChild(el("span", "pill mono", "HTTP " + st));
@@ -2270,6 +2472,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       updatePipelineFromResponse(r, r.elapsedMs);
     } finally {
       setGlobalBusy(false);
+      fetchMyUsage();
       refreshSummary();
     }
   });
@@ -2372,7 +2575,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       setGlobalBusy(true);
       try { await scenarios[b.getAttribute("data-s")](); }
       catch (e) { addFeedCard("실행 오류", "ERR", null, String(e), deptSel.value, 0, "", false); }
-      finally { setGlobalBusy(false); refreshSummary(); }
+      finally { setGlobalBusy(false); fetchMyUsage(); refreshSummary(); }
     });
   });
 
@@ -2434,13 +2637,175 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       $("h-pg").setAttribute("data-h", pgOk ? "ok" : "down");
       $("h-rd-t").textContent = rdState === "ok" ? "Redis 정상" : (rdState === "disabled" ? "Redis 꺼짐" : "Redis 우회");
       $("h-rd").setAttribute("data-h", rdState === "ok" ? "ok" : "warn");
+      var upMode = data.upstream_mode || "mock";
+      var prov = data.providers || {};
+      if (upMode === "live") {
+        $("h-ai-t").textContent = "LIVE · OpenAI+Claude";
+        $("h-ai").setAttribute("data-h", "ok");
+        var optF = $("model").querySelector('option[value="frontier"]');
+        var optS = $("model").querySelector('option[value="sllm"]');
+        if (optF && prov.frontier) optF.textContent = "고성능 · " + prov.frontier + " (실AI)";
+        if (optS && prov.sllm) optS.textContent = "경량 백업 · " + prov.sllm + " (실AI)";
+      } else {
+        $("h-ai-t").textContent = "MOCK 실증 모드";
+        $("h-ai").setAttribute("data-h", "ok");
+      }
     } catch (e) {
       $("h-gw-t").textContent = "GW 연결 끊김";
       $("h-gw").setAttribute("data-h", "down");
       $("h-pg").setAttribute("data-h", "down");
       $("h-rd").setAttribute("data-h", "down");
+      $("h-ai").setAttribute("data-h", "down");
     }
   }
+
+  // ---- Self-Service Team Usage (/v1/usage/me) & OpenAI SDK 1-Line Snippet ----
+  function updateSdkSnippet() {
+    var dept = deptSel.value;
+    var origin = window.location.origin;
+    var code = [
+      "from openai import OpenAI",
+      "",
+      "client = OpenAI(",
+      '    base_url="' + origin + '/v1",',
+      '    api_key="<DEPT_API_KEY_' + dept.toUpperCase() + '>",  # X-API-Key / Bearer 자동 집계',
+      ")",
+      'res = client.chat.completions.create(model="frontier", messages=[{"role": "user", "content": "분기 요약"}])',
+      "print(res.choices[0].message.content)"
+    ].join("\n");
+    $("sdk-snippet").textContent = code;
+  }
+  $("sdk-copy-btn").addEventListener("click", function () {
+    copyText($("sdk-copy-btn"), $("sdk-snippet").textContent, "Python SDK 코드 복사");
+  });
+
+  async function fetchMyUsage() {
+    var dept = deptSel.value;
+    var key = ensureDeptKey(dept);
+    try {
+      var res = await fetch("/v1/usage/me", { headers: { "X-API-Key": key } });
+      if (!res.ok) return;
+      var u = await res.json();
+      lastDeptTokens[dept] = Number(u.total_tokens || 0);
+      lastDeptsMap[dept] = {
+        dept_id: dept,
+        monthly_budget_usd: u.monthly_budget_usd,
+        spent_usd: u.spent_usd,
+        reserved_usd: u.reserved_usd,
+        budget_used_ratio: u.budget_used_ratio,
+        requests_served: u.requests_served,
+        budget_blocked: u.budget_blocked
+      };
+      var meta = DEPT_META[dept] || { name: dept };
+      var pill = $("dept-rem-pill");
+      pill.textContent = meta.name + " 잔여 $" + Number(u.remaining_usd || 0).toFixed(4) + " / $" + Number(u.monthly_budget_usd || 0).toFixed(2) + " · 누적 " + Number(u.total_tokens || 0).toLocaleString() + "t";
+      pill.className = "rem-pill mono" + (Number(u.budget_used_ratio || 0) >= 0.80 ? " hot" : "");
+      $("soft-cap-note").hidden = !u.soft_downgrade_active;
+    } catch (e) {}
+  }
+  $("usage-me-btn").addEventListener("click", fetchMyUsage);
+
+  // ---- Signature 5: PydanticAI HITL AIOps SRE Agent Panel ----
+  var activeAgentRunId = null;
+  var activePendingCalls = [];
+
+  document.querySelectorAll("[data-agent-q]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      $("agent-input").value = btn.getAttribute("data-agent-q");
+      $("agent-run-btn").click();
+    });
+  });
+
+  function renderAgentResult(data) {
+    $("agent-out").hidden = false;
+    var trace = $("agent-trace");
+    trace.textContent = "";
+    var u = data.usage || {};
+    var lim = u.limits || { request_limit: 5, tool_calls_limit: 8 };
+    $("agent-usage-pill").textContent = (data.model_used || "pydantic-ai") + " · 요청 " + (u.requests || 0) + "/" + lim.request_limit + " · 도구 " + (u.tool_calls || 0) + "/" + lim.tool_calls_limit + (u.total_tokens ? (" · " + u.total_tokens + "t") : "");
+
+    (data.tools_called || []).forEach(function (t) {
+      trace.appendChild(el("span", "pill pill--ok mono", "✓ " + t.tool + " (read-only)"));
+    });
+    (data.actions_executed || []).forEach(function (a) {
+      trace.appendChild(el("span", "pill pill--sky mono", "⚡ " + a.action + " (승인 실행됨)"));
+    });
+
+    if (data.status === "awaiting_approval" && data.pending_approvals && data.pending_approvals.length) {
+      activeAgentRunId = data.run_id;
+      activePendingCalls = data.pending_approvals;
+      var p0 = data.pending_approvals[0];
+      $("agent-diag").textContent = data.message || "PydanticAI가 위험 도구를 자동 정지했습니다. 아래 내용을 확인 후 승인해 주세요.";
+      $("hitl-title").textContent = "PydanticAI 승인 게이트 정지 · " + (p0.title || p0.tool_name);
+      $("hitl-risk").textContent = (p0.risk || "HIGH") + " RISK · " + p0.tool_name;
+      $("hitl-impact").textContent = p0.impact || "";
+      $("hitl-args").textContent = JSON.stringify(p0.args || {}, null, 2);
+      $("hitl-gate").hidden = false;
+    } else {
+      activeAgentRunId = null;
+      activePendingCalls = [];
+      $("hitl-gate").hidden = true;
+      $("agent-diag").textContent = data.diagnosis || JSON.stringify(data, null, 2);
+    }
+  }
+
+  $("agent-run-btn").addEventListener("click", async function () {
+    var q = ($("agent-input").value || "").trim();
+    if (!q) return;
+    $("agent-run-btn").disabled = true;
+    $("agent-run-btn").textContent = "진단 실행 중…";
+    try {
+      if (!adminInput.value.trim()) {
+        // Keyless interactive preview showing exact PydanticAI HITL workflow (never a dead end!)
+        renderAgentResult({
+          status: "completed",
+          model_used: "pydantic-ai (미리보기 · 관리자 키 연결 시 실서버 실행)",
+          tools_called: [
+            { tool: "inspect_cluster_health", access: "read_only" },
+            { tool: "inspect_finops_ledger", access: "read_only" },
+            { tool: "inspect_security_signals", access: "read_only" }
+          ],
+          usage: { requests: 2, tool_calls: 3, total_tokens: 0, limits: { request_limit: 5, tool_calls_limit: 8 } },
+          diagnosis: "[관리자 키 미연결 미리보기] 하단 [관리자 설정 · 팀 키 연결]에서 ADMIN_KEY를 연결하면 실제 PydanticAI 에이전트가 PostgreSQL/Redis/보안 원장을 조회하고, 변경 도구 호출 시 DeferredToolRequests로 정지해 운영자 승인을 요청합니다."
+        });
+        return;
+      }
+      var r = await admin("/admin/agent/diagnose", { question: q });
+      if (r.status !== 200) {
+        $("agent-out").hidden = false;
+        $("hitl-gate").hidden = true;
+        $("agent-diag").textContent = "SRE 에이전트 호출 오류 (HTTP " + r.status + "): " + JSON.stringify(r.body);
+        return;
+      }
+      renderAgentResult(r.body);
+    } finally {
+      $("agent-run-btn").disabled = false;
+      $("agent-run-btn").textContent = "AI SRE 진단 실행";
+    }
+  });
+
+  async function submitAgentDecision(approved) {
+    if (!activeAgentRunId || !activePendingCalls.length) return;
+    var map = {};
+    activePendingCalls.forEach(function (c) { map[c.tool_call_id] = approved; });
+    $("hitl-approve-btn").disabled = true;
+    $("hitl-reject-btn").disabled = true;
+    try {
+      var r = await admin("/admin/agent/runs/" + encodeURIComponent(activeAgentRunId) + "/decide", { approvals: map });
+      if (r.status === 200) {
+        renderAgentResult(r.body);
+        refreshSummary();
+        fetchMyUsage();
+      } else {
+        $("agent-diag").textContent = "승인 처리 실패 (HTTP " + r.status + "): " + JSON.stringify(r.body);
+      }
+    } finally {
+      $("hitl-approve-btn").disabled = false;
+      $("hitl-reject-btn").disabled = false;
+    }
+  }
+  $("hitl-approve-btn").addEventListener("click", function () { submitAgentDecision(true); });
+  $("hitl-reject-btn").addEventListener("click", function () { submitAgentDecision(false); });
 
   async function refreshSummary() {
     if (document.hidden || adminPollPaused) return;
@@ -2467,10 +2832,12 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     renderVisualAnalytics(r.body.totals || {}, r.body.departments || [], true);
   }
 
-  // Initial render (clean zero-state dept cards in fixed order + X-Ray + live /readyz)
+  // Initial render (clean zero-state dept cards in fixed order + X-Ray + SDK + /v1/usage/me + /readyz)
   renderVisualAnalytics(lastTotals, [], false);
   renderXRay();
+  updateSdkSnippet();
   probeReadyz();
+  fetchMyUsage();
   if (adminInput.value.trim()) refreshSummary();
 
   setInterval(refreshSummary, 4000);

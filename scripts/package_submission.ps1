@@ -82,7 +82,7 @@ try {
   $StagedFiles = Get-ChildItem -Path $StageRoot -Recurse -File -Force
   $ForbiddenHits = @()
   $SecretPatternHits = @()
-  $SecretRegex = '(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:cloudstack_)?api_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|(?:cloudstack_)?secret_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|PG_PASSWORD\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ADMIN_KEY\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})'
+  $SecretRegex = '(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:cloudstack_)?api_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|(?:cloudstack_)?secret_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|PG_PASSWORD\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ADMIN_KEY\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|sk-proj-[A-Za-z0-9_\-]{20,}|sk-ant-[A-Za-z0-9_\-]{20,}|OPENAI_API_KEY\s*=\s*sk-[A-Za-z0-9_\-]{16,}|ANTHROPIC_API_KEY\s*=\s*sk-ant-[A-Za-z0-9_\-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})'
   $SafePlaceholderRegex = '(?i)(REPLACE_WITH|CHANGE_ME|YOUR_|PLACEHOLDER|DUMMY|SYNTHETIC|TEST[-_]|DEMO[-_]|EXAMPLE|FAKE|SAMPLE)'
 
   foreach ($sf in $StagedFiles) {

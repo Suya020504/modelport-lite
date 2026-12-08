@@ -7,10 +7,13 @@ There are no secret defaults in code (W07 fail-fast rule).
 
 from __future__ import annotations
 
+import logging
 import os
 import socket
 from dataclasses import dataclass, field
 from decimal import Decimal
+
+log = logging.getLogger("modelport.config")
 
 # Mock pricing table (explicitly SYNTHETIC — SPEC.md 3, Step 4).
 # USD per 1M tokens.
@@ -66,10 +69,20 @@ class Settings:
     redis_timeout_s: float = 0.25
     redis_breaker_s: float = 5.0
 
-    # Upstream mock models
+    # Upstream models ("mock" = deterministic 0-cost default; "live" = OpenAI frontier + Anthropic sLLM)
+    upstream_mode: str = "mock"
     mock_frontier_url: str = "http://mock-frontier:8001"
     mock_sllm_url: str = "http://mock-sllm:8002"
     mock_fault_token: str | None = None
+    openai_api_key: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o-mini"
+    anthropic_api_key: str | None = None
+    anthropic_base_url: str = "https://api.anthropic.com"
+    anthropic_model: str = "claude-haiku-5-5"
+    # PydanticAI AIOps SRE agent model: "deterministic" (0-key FunctionModel) | "auto" | "openai:..." | "anthropic:..."
+    agent_model: str = "deterministic"
+
     frontier_timeout_s: float = 1.5
     sllm_timeout_s: float = 3.0
     max_completion_tokens: int = 256
@@ -89,6 +102,39 @@ class Settings:
     def price_per_token(self, model: str) -> Decimal:
         return self.prices_per_1m[model] / Decimal(1_000_000)
 
+    def calculate_cost_usd(
+        self,
+        model_tier: str,
+        upstream_name: str,
+        prompt_tokens: int,
+        completion_tokens: int,
+    ) -> tuple[Decimal, str]:
+        """Return (cost_usd, pricing_source). Uses open-source genai-prices in live mode when available."""
+        if self.upstream_mode == "live":
+            try:
+                from genai_prices import Usage, calc_price
+
+                provider = "openai" if model_tier == "frontier" else "anthropic"
+                calc = calc_price(
+                    Usage(input_tokens=prompt_tokens, output_tokens=completion_tokens),
+                    model_ref=upstream_name,
+                    provider_id=provider,
+                )
+                if calc.total_price is not None and calc.total_price >= 0:
+                    return Decimal(str(calc.total_price)), "genai-prices"
+            except Exception:  # noqa: BLE001 - fall back smoothly to tier table for newer/custom models
+                pass
+        total_tokens = prompt_tokens + completion_tokens
+        return Decimal(total_tokens) * self.price_per_token(model_tier), "tier-table"
+
+    def active_provider_labels(self) -> dict[str, str]:
+        if self.upstream_mode == "live":
+            return {
+                "frontier": f"openai:{self.openai_model}" if self.openai_api_key else "mock-frontier",
+                "sllm": f"anthropic:{self.anthropic_model}" if self.anthropic_api_key else "mock-sllm",
+            }
+        return {"frontier": "mock-frontier", "sllm": "mock-sllm"}
+
     @classmethod
     def from_env(cls) -> "Settings":
         backend = os.getenv("STORE_BACKEND", "postgres").strip().lower()
@@ -101,6 +147,11 @@ class Settings:
             prices["frontier"] = Decimal(os.environ["PRICE_FRONTIER_PER_1M"])
         if os.getenv("PRICE_SLLM_PER_1M"):
             prices["sllm"] = Decimal(os.environ["PRICE_SLLM_PER_1M"])
+        upstream_mode = os.getenv("UPSTREAM_MODE", "mock").strip().lower()
+        if upstream_mode not in {"mock", "live"}:
+            upstream_mode = "mock"
+        default_timeout = 15.0 if upstream_mode == "live" else 1.5
+        default_sllm_timeout = 15.0 if upstream_mode == "live" else 3.0
         return cls(
             node_name=os.getenv("NODE_NAME") or socket.gethostname(),
             policy_ver=os.getenv("POLICY_VER", "p1"),
@@ -122,11 +173,19 @@ class Settings:
             redis_db=_env_int("REDIS_DB", 0),
             redis_timeout_s=_env_float("REDIS_TIMEOUT_S", 0.25),
             redis_breaker_s=_env_float("REDIS_BREAKER_S", 5.0),
+            upstream_mode=upstream_mode,
             mock_frontier_url=os.getenv("MOCK_FRONTIER_URL", "http://mock-frontier:8001"),
             mock_sllm_url=os.getenv("MOCK_SLLM_URL", "http://mock-sllm:8002"),
             mock_fault_token=os.getenv("MOCK_FAULT_TOKEN") or None,
-            frontier_timeout_s=_env_float("FRONTIER_TIMEOUT_S", 1.5),
-            sllm_timeout_s=_env_float("SLLM_TIMEOUT_S", 3.0),
+            openai_api_key=os.getenv("OPENAI_API_KEY") or None,
+            openai_base_url=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+            openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
+            anthropic_base_url=os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com"),
+            anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5"),
+            agent_model=os.getenv("AGENT_MODEL", "deterministic").strip(),
+            frontier_timeout_s=_env_float("FRONTIER_TIMEOUT_S", default_timeout),
+            sllm_timeout_s=_env_float("SLLM_TIMEOUT_S", default_sllm_timeout),
             max_completion_tokens=_env_int("MAX_COMPLETION_TOKENS", 256),
             max_prompt_chars=_env_int("MAX_PROMPT_CHARS", 8000),
             soft_budget_downgrade=_env_bool("SOFT_BUDGET_DOWNGRADE", False),

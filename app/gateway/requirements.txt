@@ -7,3 +7,4 @@ redis==8.2.0
 psycopg[binary]==3.3.9
 psycopg-pool==3.3.3
 prometheus-client==0.26.0
+pydantic-ai-slim[openai,anthropic]==2.79.0

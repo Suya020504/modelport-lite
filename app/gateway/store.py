@@ -200,6 +200,8 @@ class Store(Protocol):
     def get_budget(self, dept_id: str) -> DeptBudget: ...
     def budgets(self) -> list[DeptBudget]: ...
     def summary(self) -> list[dict]: ...
+    def dept_usage(self, dept_id: str, recent_limit: int = 10) -> dict: ...
+    def security_snapshot(self) -> dict: ...
     def ping(self) -> bool: ...
     def close(self) -> None: ...
 
@@ -595,6 +597,97 @@ class PostgresStore:
         with self._tx() as conn:
             rows = conn.execute(SUMMARY_SQL).fetchall()
         return _summary_rows(rows)
+
+    def dept_usage(self, dept_id: str, recent_limit: int = 10) -> dict:
+        b = self.get_budget(dept_id)
+        with self._tx() as conn:
+            agg = conn.execute(
+                "SELECT "
+                "COALESCE(SUM(CASE WHEN event_type IN ('completion', 'cache_hit') THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type = 'cache_hit' THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type = 'pii_blocked' THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type = 'budget_blocked' THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN fallback THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(prompt_tokens), 0), COALESCE(SUM(completion_tokens), 0), "
+                "COALESCE(SUM(mock_cost_usd), 0), COALESCE(SUM(saved_usd), 0) "
+                "FROM audit_logs WHERE dept_id = %s",
+                (dept_id,),
+            ).fetchone()
+            recent_rows = conn.execute(
+                "SELECT ts, event_type, model_used, cache_hit, fallback, pii_type, "
+                "prompt_tokens, completion_tokens, mock_cost_usd, saved_usd, status_code, latency_ms "
+                "FROM audit_logs WHERE dept_id = %s ORDER BY id DESC LIMIT %s",
+                (dept_id, recent_limit),
+            ).fetchall()
+            name_row = conn.execute(
+                "SELECT display_name FROM departments WHERE dept_id = %s", (dept_id,)
+            ).fetchone()
+        served, hits = int(agg[0]), int(agg[1])
+        remaining = max(Decimal(0), b.monthly_budget_usd - b.spent_usd - b.reserved_usd)
+        return {
+            "dept_id": dept_id,
+            "display_name": name_row[0] if name_row else dept_id,
+            "budget_month": b.budget_month,
+            "monthly_budget_usd": float(b.monthly_budget_usd),
+            "spent_usd": float(b.spent_usd),
+            "reserved_usd": float(b.reserved_usd),
+            "remaining_usd": float(money(remaining)),
+            "budget_used_ratio": round(b.ratio, 6),
+            "requests_served": served,
+            "cache_hits": hits,
+            "cache_hit_rate": round(hits / served, 4) if served else 0.0,
+            "pii_blocked": int(agg[2]),
+            "budget_blocked": int(agg[3]),
+            "fallbacks": int(agg[4]),
+            "total_prompt_tokens": int(agg[5]),
+            "total_completion_tokens": int(agg[6]),
+            "total_tokens": int(agg[5]) + int(agg[6]),
+            "mock_cost_usd": float(money(agg[7])),
+            "mock_saved_usd": float(money(agg[8])),
+            "recent_events": [
+                {
+                    "ts": str(r[0]),
+                    "event_type": r[1],
+                    "model_used": r[2],
+                    "cache_hit": bool(r[3]),
+                    "fallback": bool(r[4]),
+                    "pii_type": r[5],
+                    "prompt_tokens": int(r[6]),
+                    "completion_tokens": int(r[7]),
+                    "cost_usd": float(money(r[8])),
+                    "saved_usd": float(money(r[9])),
+                    "status_code": int(r[10]),
+                    "latency_ms": int(r[11]),
+                }
+                for r in recent_rows
+            ],
+        }
+
+    def security_snapshot(self) -> dict:
+        now = self._clock()
+        with self._tx() as conn:
+            pii_rows = conn.execute(
+                "SELECT dept_id, COUNT(*) FROM audit_logs WHERE event_type = 'pii_blocked' GROUP BY dept_id"
+            ).fetchall()
+            active_res = conn.execute(
+                "SELECT COUNT(*), COALESCE(SUM(amount_usd), 0) FROM budget_reservations WHERE expires_at > %s",
+                (now,),
+            ).fetchone()
+            expired_res = conn.execute(
+                "SELECT COUNT(*), COALESCE(SUM(amount_usd), 0) FROM budget_reservations WHERE expires_at <= %s",
+                (now,),
+            ).fetchone()
+            rotations = conn.execute(
+                "SELECT dept_id, COUNT(*) FROM audit_logs WHERE event_type = 'key_rotated' GROUP BY dept_id"
+            ).fetchall()
+        return {
+            "pii_blocked_by_dept": {r[0]: int(r[1]) for r in pii_rows},
+            "key_rotations_by_dept": {r[0]: int(r[1]) for r in rotations},
+            "active_reservations_count": int(active_res[0]),
+            "active_reservations_usd": float(money(active_res[1])),
+            "expired_reservations_count": int(expired_res[0]),
+            "expired_reservations_usd": float(money(expired_res[1])),
+        }
 
     def ping(self) -> bool:
         try:
@@ -1045,6 +1138,97 @@ class SQLiteStore:
         with self._tx(write=False) as conn:
             rows = conn.execute(SUMMARY_SQL).fetchall()
         return _summary_rows(rows)
+
+    def dept_usage(self, dept_id: str, recent_limit: int = 10) -> dict:
+        b = self.get_budget(dept_id)
+        with self._tx(write=False) as conn:
+            agg = conn.execute(
+                "SELECT "
+                "COALESCE(SUM(CASE WHEN event_type IN ('completion', 'cache_hit') THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type = 'cache_hit' THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type = 'pii_blocked' THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type = 'budget_blocked' THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN fallback THEN 1 ELSE 0 END), 0), "
+                "COALESCE(SUM(prompt_tokens), 0), COALESCE(SUM(completion_tokens), 0), "
+                "COALESCE(SUM(CAST(mock_cost_usd AS REAL)), 0), COALESCE(SUM(CAST(saved_usd AS REAL)), 0) "
+                "FROM audit_logs WHERE dept_id = ?",
+                (dept_id,),
+            ).fetchone()
+            recent_rows = conn.execute(
+                "SELECT ts, event_type, model_used, cache_hit, fallback, pii_type, "
+                "prompt_tokens, completion_tokens, mock_cost_usd, saved_usd, status_code, latency_ms "
+                "FROM audit_logs WHERE dept_id = ? ORDER BY id DESC LIMIT ?",
+                (dept_id, recent_limit),
+            ).fetchall()
+            name_row = conn.execute(
+                "SELECT display_name FROM departments WHERE dept_id = ?", (dept_id,)
+            ).fetchone()
+        served, hits = int(agg[0]), int(agg[1])
+        remaining = max(Decimal(0), b.monthly_budget_usd - b.spent_usd - b.reserved_usd)
+        return {
+            "dept_id": dept_id,
+            "display_name": name_row[0] if name_row else dept_id,
+            "budget_month": b.budget_month,
+            "monthly_budget_usd": float(b.monthly_budget_usd),
+            "spent_usd": float(b.spent_usd),
+            "reserved_usd": float(b.reserved_usd),
+            "remaining_usd": float(money(remaining)),
+            "budget_used_ratio": round(b.ratio, 6),
+            "requests_served": served,
+            "cache_hits": hits,
+            "cache_hit_rate": round(hits / served, 4) if served else 0.0,
+            "pii_blocked": int(agg[2]),
+            "budget_blocked": int(agg[3]),
+            "fallbacks": int(agg[4]),
+            "total_prompt_tokens": int(agg[5]),
+            "total_completion_tokens": int(agg[6]),
+            "total_tokens": int(agg[5]) + int(agg[6]),
+            "mock_cost_usd": float(money(agg[7])),
+            "mock_saved_usd": float(money(agg[8])),
+            "recent_events": [
+                {
+                    "ts": str(r[0]),
+                    "event_type": r[1],
+                    "model_used": r[2],
+                    "cache_hit": bool(r[3]),
+                    "fallback": bool(r[4]),
+                    "pii_type": r[5],
+                    "prompt_tokens": int(r[6]),
+                    "completion_tokens": int(r[7]),
+                    "cost_usd": float(money(r[8])),
+                    "saved_usd": float(money(r[9])),
+                    "status_code": int(r[10]),
+                    "latency_ms": int(r[11]),
+                }
+                for r in recent_rows
+            ],
+        }
+
+    def security_snapshot(self) -> dict:
+        now_s = _iso(self._clock())
+        with self._tx(write=False) as conn:
+            pii_rows = conn.execute(
+                "SELECT dept_id, COUNT(*) FROM audit_logs WHERE event_type = 'pii_blocked' GROUP BY dept_id"
+            ).fetchall()
+            active_res = conn.execute(
+                "SELECT COUNT(*), COALESCE(SUM(CAST(amount_usd AS REAL)), 0) FROM budget_reservations WHERE expires_at > ?",
+                (now_s,),
+            ).fetchone()
+            expired_res = conn.execute(
+                "SELECT COUNT(*), COALESCE(SUM(CAST(amount_usd AS REAL)), 0) FROM budget_reservations WHERE expires_at <= ?",
+                (now_s,),
+            ).fetchone()
+            rotations = conn.execute(
+                "SELECT dept_id, COUNT(*) FROM audit_logs WHERE event_type = 'key_rotated' GROUP BY dept_id"
+            ).fetchall()
+        return {
+            "pii_blocked_by_dept": {r[0]: int(r[1]) for r in pii_rows},
+            "key_rotations_by_dept": {r[0]: int(r[1]) for r in rotations},
+            "active_reservations_count": int(active_res[0]),
+            "active_reservations_usd": float(money(active_res[1])),
+            "expired_reservations_count": int(expired_res[0]),
+            "expired_reservations_usd": float(money(expired_res[1])),
+        }
 
     def audit_rows(self) -> list[dict]:
         """Test helper: every audit row as a dict."""

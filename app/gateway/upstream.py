@@ -1,13 +1,18 @@
-"""Step 5 — upstream mock model call with a single automatic fallback.
+"""Step 5 — Multi-vendor upstream LLM adapter with single automatic failover.
 
-frontier request:
-    call mock-frontier (timeout = FRONTIER_TIMEOUT_S, default 1.5s)
-    on 503 / any 5xx / timeout / connection error -> retry ONCE on mock-sllm
-sllm request:
-    call mock-sllm only (no further fallback)
+Benchmarked against LiteLLM / Portkey provider-adapter patterns while keeping
+the gateway hot path ultra-slim (direct httpx.AsyncClient, zero heavy proxy overhead).
 
-The deadline is enforced twice: by the httpx timeout and by asyncio.wait_for
-(total wall-clock budget, so a slow-drip upstream cannot hold the request).
+Modes:
+* ``upstream_mode="mock"`` (default — 0 API keys, 100% deterministic CI/k6/S1):
+    frontier -> mock-frontier (:8001)  |  sllm -> mock-sllm (:8002)
+* ``upstream_mode="live"`` (real multi-vendor AI failover via untracked local `.env`):
+    frontier -> OpenAI-compatible `/chat/completions` (OpenAI gpt-4o-mini / Ollama / vLLM)
+    sllm     -> Anthropic Messages API `/v1/messages` (Claude claude-haiku-5-5)
+    On OpenAI 5xx / timeout / injected S1 fault -> single automatic cross-vendor
+    failover to Anthropic Claude (`X-ModelPort-Fallback: true`)!
+
+The deadline is enforced twice: by httpx timeout and asyncio.wait_for.
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ class UpstreamFailed(Exception):
 @dataclass
 class UpstreamResult:
     model_used: str  # "frontier" | "sllm"
-    upstream_name: str  # e.g. "mock-frontier"
+    upstream_name: str  # e.g. "mock-frontier" | "gpt-4o-mini" | "claude-haiku-5-5"
     completion: str
     prompt_tokens: int
     completion_tokens: int
@@ -54,10 +59,28 @@ class UpstreamClient:
         transport: httpx.AsyncBaseTransport | None = None,
         observer=None,
         fault_token: str | None = None,
+        *,
+        upstream_mode: str = "mock",
+        openai_api_key: str | None = None,
+        openai_base_url: str = "https://api.openai.com/v1",
+        openai_model: str = "gpt-4o-mini",
+        anthropic_api_key: str | None = None,
+        anthropic_base_url: str = "https://api.anthropic.com",
+        anthropic_model: str = "claude-haiku-5-5",
     ):
         self._fault_token = fault_token
+        self.upstream_mode = upstream_mode
         self.urls = {"frontier": frontier_url.rstrip("/"), "sllm": sllm_url.rstrip("/")}
         self.timeouts = {"frontier": frontier_timeout_s, "sllm": sllm_timeout_s}
+        self._openai_api_key = openai_api_key
+        self._openai_base_url = openai_base_url.rstrip("/")
+        self._openai_model = openai_model
+        self._anthropic_api_key = anthropic_api_key
+        self._anthropic_base_url = anthropic_base_url.rstrip("/")
+        self._anthropic_model = anthropic_model
+        # In-memory fault injection state for live mode S1 drills (never touches vendor servers)
+        self._live_fault_503: dict[str, bool] = {"frontier": False, "sllm": False}
+
         self._client = httpx.AsyncClient(
             transport=transport,
             limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
@@ -65,7 +88,143 @@ class UpstreamClient:
         # observer(model, outcome, seconds) -> metrics hook
         self._observer = observer or (lambda *_: None)
 
-    async def _call(self, model: str, prompt: str, max_tokens: int, request_id: str) -> UpstreamResult:
+    def _uses_live_provider(self, model: str) -> str | None:
+        if self.upstream_mode != "live":
+            return None
+        if model == "frontier" and self._openai_api_key:
+            return "openai"
+        if model == "sllm" and self._anthropic_api_key:
+            return "anthropic"
+        # Graceful fallback if only one vendor key is present
+        if model == "frontier" and self._anthropic_api_key:
+            return "anthropic"
+        if model == "sllm" and self._openai_api_key:
+            return "openai"
+        return None
+
+    async def _call_openai(self, model: str, prompt: str, max_tokens: int, request_id: str) -> UpstreamResult:
+        timeout = self.timeouts[model]
+        t0 = time.perf_counter()
+        if self._live_fault_503.get(model):
+            self._observer(model, "http_503", 0.001)
+            raise _Retryable("http_503")
+        try:
+            resp = await asyncio.wait_for(
+                self._client.post(
+                    f"{self._openai_base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self._openai_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": self._openai_model,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "당신은 기업용 AI 게이트웨이 ModelPort Lite에 연결된 친절하고 간결한 업무 어시스턴트입니다. 한국어로 핵심만 명확히 답하세요.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        "max_tokens": max_tokens,
+                    },
+                    timeout=httpx.Timeout(timeout, connect=min(timeout, 5.0)),
+                ),
+                timeout=timeout,
+            )
+        except (asyncio.TimeoutError, httpx.TimeoutException):
+            self._observer(model, "timeout", time.perf_counter() - t0)
+            raise _Retryable("timeout") from None
+        except httpx.TransportError as exc:
+            self._observer(model, "connect_error", time.perf_counter() - t0)
+            raise _Retryable(type(exc).__name__) from None
+        elapsed = time.perf_counter() - t0
+        if resp.status_code != 200:
+            self._observer(model, f"http_{resp.status_code}", elapsed)
+            raise _Retryable(f"http_{resp.status_code}")
+        try:
+            data = resp.json()
+            text = str(data["choices"][0]["message"]["content"]).strip()
+            usage = data.get("usage") or {}
+            p_tok = int(usage.get("prompt_tokens") or max(1, len(prompt) // 4))
+            c_tok = int(usage.get("completion_tokens") or max(1, len(text) // 4))
+            model_id = str(data.get("model") or self._openai_model)
+            result = UpstreamResult(
+                model_used=model,
+                upstream_name=model_id,
+                completion=text,
+                prompt_tokens=p_tok,
+                completion_tokens=c_tok,
+                fallback=False,
+                latency_s=elapsed,
+            )
+        except (ValueError, KeyError, IndexError, TypeError):
+            self._observer(model, "bad_response", elapsed)
+            raise _Retryable("bad_response") from None
+        self._observer(model, "ok", elapsed)
+        return result
+
+    async def _call_anthropic(self, model: str, prompt: str, max_tokens: int, request_id: str) -> UpstreamResult:
+        timeout = self.timeouts[model]
+        t0 = time.perf_counter()
+        if self._live_fault_503.get(model):
+            self._observer(model, "http_503", 0.001)
+            raise _Retryable("http_503")
+        try:
+            resp = await asyncio.wait_for(
+                self._client.post(
+                    f"{self._anthropic_base_url}/v1/messages",
+                    headers={
+                        "x-api-key": str(self._anthropic_api_key),
+                        "anthropic-version": "2023-06-01",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": self._anthropic_model,
+                        "max_tokens": max_tokens,
+                        "system": "당신은 기업용 AI 게이트웨이 ModelPort Lite의 경량 백업(sLLM) 어시스턴트입니다. 한국어로 간결하고 정확하게 핵심만 답하세요.",
+                        "messages": [{"role": "user", "content": prompt}],
+                    },
+                    timeout=httpx.Timeout(timeout, connect=min(timeout, 5.0)),
+                ),
+                timeout=timeout,
+            )
+        except (asyncio.TimeoutError, httpx.TimeoutException):
+            self._observer(model, "timeout", time.perf_counter() - t0)
+            raise _Retryable("timeout") from None
+        except httpx.TransportError as exc:
+            self._observer(model, "connect_error", time.perf_counter() - t0)
+            raise _Retryable(type(exc).__name__) from None
+        elapsed = time.perf_counter() - t0
+        if resp.status_code != 200:
+            self._observer(model, f"http_{resp.status_code}", elapsed)
+            raise _Retryable(f"http_{resp.status_code}")
+        try:
+            data = resp.json()
+            blocks = data.get("content") or []
+            parts = [str(b.get("text", "")) for b in blocks if isinstance(b, dict) and b.get("type") == "text"]
+            text = "\n".join(p for p in parts if p).strip()
+            if not text:
+                raise ValueError("empty anthropic completion")
+            usage = data.get("usage") or {}
+            p_tok = int(usage.get("input_tokens") or max(1, len(prompt) // 4))
+            c_tok = int(usage.get("output_tokens") or max(1, len(text) // 4))
+            model_id = str(data.get("model") or self._anthropic_model)
+            result = UpstreamResult(
+                model_used=model,
+                upstream_name=model_id,
+                completion=text,
+                prompt_tokens=p_tok,
+                completion_tokens=c_tok,
+                fallback=False,
+                latency_s=elapsed,
+            )
+        except (ValueError, KeyError, IndexError, TypeError):
+            self._observer(model, "bad_response", elapsed)
+            raise _Retryable("bad_response") from None
+        self._observer(model, "ok", elapsed)
+        return result
+
+    async def _call_mock(self, model: str, prompt: str, max_tokens: int, request_id: str) -> UpstreamResult:
         timeout = self.timeouts[model]
         t0 = time.perf_counter()
         try:
@@ -85,7 +244,7 @@ class UpstreamClient:
             self._observer(model, "connect_error", time.perf_counter() - t0)
             raise _Retryable(type(exc).__name__) from None
         elapsed = time.perf_counter() - t0
-        if resp.status_code != 200:  # 503 (spec) and any other 5xx/unexpected status
+        if resp.status_code != 200:
             self._observer(model, f"http_{resp.status_code}", elapsed)
             raise _Retryable(f"http_{resp.status_code}")
         try:
@@ -104,6 +263,14 @@ class UpstreamClient:
             raise _Retryable("bad_response") from None
         self._observer(model, "ok", elapsed)
         return result
+
+    async def _call(self, model: str, prompt: str, max_tokens: int, request_id: str) -> UpstreamResult:
+        provider = self._uses_live_provider(model)
+        if provider == "openai":
+            return await self._call_openai(model, prompt, max_tokens, request_id)
+        if provider == "anthropic":
+            return await self._call_anthropic(model, prompt, max_tokens, request_id)
+        return await self._call_mock(model, prompt, max_tokens, request_id)
 
     async def complete(self, model: str, prompt: str, max_tokens: int, request_id: str) -> UpstreamResult:
         attempts: list[str] = []
@@ -124,11 +291,20 @@ class UpstreamClient:
         result.fallback_reason = primary_reason
         return result
 
+    def fault_status(self) -> dict[str, bool]:
+        return dict(self._live_fault_503)
+
     async def set_fault(self, target: str, payload: dict) -> dict:
+        if self._uses_live_provider(target) is not None:
+            if "force_503" in payload:
+                self._live_fault_503[target] = bool(payload["force_503"])
+            return {
+                "mode": "live",
+                "target": target,
+                "force_503": self._live_fault_503.get(target, False),
+            }
         headers = {"X-Fault-Token": self._fault_token} if self._fault_token else {}
-        resp = await self._client.post(
-            f"{self.urls[target]}/admin/fault", json=payload, headers=headers, timeout=3.0
-        )
+        resp = await self._client.post(f"{self.urls[target]}/admin/fault", json=payload, headers=headers, timeout=2.0)
         resp.raise_for_status()
         return resp.json()
 

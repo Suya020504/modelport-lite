@@ -15,6 +15,11 @@ All third-party open-source packages, container images, Terraform providers, and
 | psycopg[binary] | 3.3.9 | LGPL-3.0-only | https://github.com/psycopg/psycopg | PostgreSQL driver (dynamic import) |
 | psycopg-pool | 3.3.3 | LGPL-3.0-only | https://github.com/psycopg/psycopg | PostgreSQL connection pool |
 | prometheus-client | 0.26.0 | Apache-2.0 | https://github.com/prometheus/client_python | Prometheus `/metrics` exposition |
+| pydantic-ai-slim | 2.79.0 | MIT | https://github.com/pydantic/pydantic-ai | HITL AIOps SRE Agent harness (`DeferredToolRequests`, `UsageLimits`, `FunctionModel`) |
+| pydantic-graph | 2.79.0 | MIT | https://github.com/pydantic/pydantic-ai | Typed agent state-machine execution engine |
+| genai-prices | 0.3.0 | MIT | https://github.com/pydantic/genai-prices | Open-source real LLM input/output token pricing catalog |
+| openai | 3.66.0 | Apache-2.0 | https://github.com/openai/openai-python | Optional OpenAI provider transport for PydanticAI live mode |
+| anthropic | 2.18.0 | MIT | https://github.com/anthropics/anthropic-sdk-python | Optional Anthropic provider transport for PydanticAI live mode |
 | anyio | 4.13.0 | MIT | https://github.com/agronholm/anyio | Async testing support (dev/test only) |
 | pytest | 9.2.0 | MIT | https://github.com/pytest-dev/pytest | Unit & concurrency test runner (dev/test only) |
 | fakeredis | 2.41.0 | BSD-3-Clause | https://github.com/cunla/fakeredis-py | In-memory Redis test double (dev/test only) |

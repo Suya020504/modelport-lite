@@ -26,6 +26,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.routing import Match
 
 from . import __version__
+from .agent import SREAgentController, SREAgentDeps
 from .cache import CacheUnavailable, RedisCache, cache_key
 from .config import SUPPORTED_MODELS, Settings
 from .demo_seed import hash_key, key_prefix
@@ -52,6 +53,17 @@ _CONSOLE_PATH = Path(__file__).parent / "static" / "console.html"
 def estimate_prompt_tokens(prompt: str) -> int:
     """Conservative estimate (>= mock tokenizer's ceil(chars/4)) used for the reservation."""
     return max(1, math.ceil(len(prompt.encode("utf-8")) / 3))
+
+
+def _extract_api_key(request: Request) -> str:
+    """Accept both `X-API-Key` and OpenAI SDK standard `Authorization: Bearer <key>`."""
+    key = request.headers.get("x-api-key", "").strip()
+    if key:
+        return key
+    auth = request.headers.get("authorization", "").strip()
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return ""
 
 
 def _extract_prompt(payload: object) -> tuple[str | None, str | None]:
@@ -127,7 +139,15 @@ def create_app(
         observer=metrics.observe_upstream,
         fault_token=settings.mock_fault_token,
         transport=upstream_transport,
+        upstream_mode=settings.upstream_mode,
+        openai_api_key=settings.openai_api_key,
+        openai_base_url=settings.openai_base_url,
+        openai_model=settings.openai_model,
+        anthropic_api_key=settings.anthropic_api_key,
+        anthropic_base_url=settings.anthropic_base_url,
+        anthropic_model=settings.anthropic_model,
     )
+    agent_controller = SREAgentController(settings)
     console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>ModelPort</h1>"
     console_csp = _csp_for(console_html)
 
@@ -150,6 +170,7 @@ def create_app(
     app.state.cache = cache
     app.state.metrics = metrics
     app.state.upstream = upstream
+    app.state.agent_controller = agent_controller
 
     # ------------------------------------------------------------------
     # middleware: server-owned request_id, golden-signal metrics, safe log
@@ -204,6 +225,9 @@ def create_app(
             {
                 "status": "ready" if ok else "degraded",
                 "node": settings.node_name,
+                "upstream_mode": settings.upstream_mode,
+                "providers": settings.active_provider_labels(),
+                "agent_harness": "pydantic-ai",
                 "checks": {
                     "postgres": "ok" if pg_ok else "down",
                     "redis": "disabled" if not settings.cache_enabled else ("ok" if redis_ok else "down"),
@@ -242,7 +266,7 @@ def create_app(
             return int((time.perf_counter() - t0) * 1000)
 
         # ---- Step 1: department API key auth (SHA-256 lookup) ----------
-        api_key = request.headers.get("x-api-key", "")
+        api_key = _extract_api_key(request)
         if not api_key or len(api_key) > 256:
             metrics.auth_failures.inc()
             return _error(401, "unauthorized", "Missing or invalid API key.", rid)
@@ -465,7 +489,10 @@ def create_app(
         if result.fallback:
             metrics.fallback.labels(dept=dept).inc()
         completion_tokens = min(result.completion_tokens, settings.max_completion_tokens)
-        raw_actual_usd = money((result.prompt_tokens + completion_tokens) * settings.price_per_token(result.model_used))
+        raw_calc_usd, pricing_source = settings.calculate_cost_usd(
+            result.model_used, result.upstream_name, result.prompt_tokens, completion_tokens
+        )
+        raw_actual_usd = money(raw_calc_usd)
         actual_usd = raw_actual_usd
         if actual_usd > reserve_usd:
             overrun = raw_actual_usd - reserve_usd
@@ -476,8 +503,10 @@ def create_app(
         # Compute FinOps savings when policy-routed to sLLM instead of frontier
         saved_usd = Decimal(0)
         if policy_route == "soft_budget_sllm":
-            frontier_equiv = money((result.prompt_tokens + completion_tokens) * settings.price_per_token("frontier"))
-            saved_usd = max(Decimal(0), frontier_equiv - actual_usd)
+            frontier_equiv, _ = settings.calculate_cost_usd(
+                "frontier", settings.openai_model, result.prompt_tokens, completion_tokens
+            )
+            saved_usd = max(Decimal(0), money(frontier_equiv) - actual_usd)
             metrics.mock_saved.labels(dept=dept).inc(float(saved_usd))
 
         record = AuditRecord(rid, dept, "completion", 200, model_requested=model, model_used=result.model_used,
@@ -538,6 +567,63 @@ def create_app(
                 metrics.db_errors.labels(stage="idempotency_save").inc()
 
         return resp
+
+    # ------------------------------------------------------------------
+    # Self-service department usage & OpenAI-compatible model catalog
+    # ------------------------------------------------------------------
+    @app.get("/v1/models")
+    async def list_models():
+        labels = settings.active_provider_labels()
+        return {
+            "object": "list",
+            "upstream_mode": settings.upstream_mode,
+            "data": [
+                {
+                    "id": "frontier",
+                    "object": "model",
+                    "owned_by": "modelport-lite",
+                    "provider_model": labels["frontier"],
+                    "price_per_1m_usd": float(settings.prices_per_1m["frontier"]),
+                },
+                {
+                    "id": "sllm",
+                    "object": "model",
+                    "owned_by": "modelport-lite",
+                    "provider_model": labels["sllm"],
+                    "price_per_1m_usd": float(settings.prices_per_1m["sllm"]),
+                },
+            ],
+        }
+
+    @app.get("/v1/usage/me")
+    async def usage_me(request: Request):
+        """Self-service department usage & budget ledger (X-API-Key / Bearer only, tenant-isolated)."""
+        rid = request.state.request_id
+        raw_key = _extract_api_key(request)
+        if not raw_key or len(raw_key) > 256:
+            metrics.auth_failures.inc()
+            return _error(401, "unauthorized", "Missing or invalid API key.", rid)
+        try:
+            dept = await run_in_threadpool(store.authenticate, hash_key(raw_key))
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="auth").inc()
+            return _error(503, "store_unavailable", "Key store unavailable (fail-closed).", rid)
+        if dept is None:
+            metrics.auth_failures.inc()
+            return _error(401, "unauthorized", "Missing or invalid API key.", rid)
+        try:
+            usage = await run_in_threadpool(store.dept_usage, dept, 10)
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="usage").inc()
+            return _error(503, "store_unavailable", "Usage store unavailable.", rid)
+        usage["upstream_mode"] = settings.upstream_mode
+        usage["providers"] = settings.active_provider_labels()
+        usage["soft_budget_downgrade"] = settings.soft_budget_downgrade
+        usage["soft_budget_ratio"] = settings.soft_budget_ratio
+        usage["soft_downgrade_active"] = bool(
+            settings.soft_budget_downgrade and usage["budget_used_ratio"] >= settings.soft_budget_ratio
+        )
+        return usage
 
     # ------------------------------------------------------------------
     # admin (X-Admin-Key)
@@ -671,6 +757,61 @@ def create_app(
         except Exception as exc:  # noqa: BLE001 - surfaced as 502 to the operator
             return _error(502, "upstream_unavailable", f"Could not reach mock-{target}: {type(exc).__name__}", rid)
         return {"target": target, "state": state}
+
+    @app.post("/admin/agent/diagnose")
+    async def admin_agent_diagnose(request: Request):
+        """Run the PydanticAI HITL AIOps SRE triage agent (read-only tools + approval gate)."""
+        if (denied := admin_denied(request)) is not None:
+            return denied
+        rid = request.state.request_id
+        question = "전사 클러스터 상태, 부서별 예산·캐시 효율, 보안 이상을 종합 진단하고 필요한 조치를 제안해 주세요."
+        raw = await request.body()
+        if raw:
+            try:
+                body = json.loads(raw)
+                if isinstance(body, dict) and isinstance(body.get("question"), str) and body["question"].strip():
+                    question = body["question"].strip()[:1000]
+            except ValueError:
+                return _error(400, "invalid_request", "Body must be JSON.", rid)
+        deps = SREAgentDeps(
+            store=store,
+            cache=cache,
+            upstream=upstream,
+            metrics=metrics,
+            settings=settings,
+            node_name=settings.node_name,
+        )
+        try:
+            return await agent_controller.diagnose(question, deps)
+        except StoreUnavailable:
+            return _error(503, "store_unavailable", "Store unavailable during SRE diagnosis.", rid)
+
+    @app.post("/admin/agent/runs/{run_id}/decide")
+    async def admin_agent_decide(run_id: str, request: Request):
+        """Approve or reject DeferredToolRequests from a paused PydanticAI SRE agent run."""
+        if (denied := admin_denied(request)) is not None:
+            return denied
+        rid = request.state.request_id
+        try:
+            body = json.loads(await request.body())
+        except ValueError:
+            return _error(
+                400, "invalid_request", 'Body must be JSON: {"approvals": {"<tool_call_id>": true|false}}.', rid
+            )
+        if not isinstance(body, dict) or not isinstance(body.get("approvals"), dict):
+            return _error(400, "invalid_request", "Field 'approvals' must be an object mapping tool_call_id -> boolean.", rid)
+        deps = SREAgentDeps(
+            store=store,
+            cache=cache,
+            upstream=upstream,
+            metrics=metrics,
+            settings=settings,
+            node_name=settings.node_name,
+        )
+        out = await agent_controller.decide(run_id, body["approvals"], deps)
+        if out is None:
+            return _error(404, "unknown_agent_run", "Agent run not found or expired.", rid)
+        return out
 
     return app
 

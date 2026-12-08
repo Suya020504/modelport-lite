@@ -87,3 +87,24 @@
   | Base64/Hex 인코딩 유출, 한글 자연어 문맥 기밀("김부장 연봉 1억 2천") | **현재 비범위(한계 명시)** | 상용 확장 시 Stage 2.5 Presidio/KoNER 추가 |
 - **되돌림 기준**: 규제 산업(금융·의료) 실서비스 적용 시, 현재의 결정적 스캐너를 **Fast-Path 1차 필터(`< 3ms`)**로 유지한 채 2차 계층에 경량 한국어 NER/DLP 마이크로서비스를 직렬(고위험 부서) 또는 비동기 감사(저위험 부서)로 결합한다.
 - **검증 근거**: `app/gateway/pii.py`, `tests/unit/test_pii.py`, `tests/unit/test_redteam_hardening.py`.
+
+
+---
+
+## ADR-006: 오픈소스 에이전트 하네스(`PydanticAI`) & LiteLLM/Portkey 벤치마킹 멀티 프로바이더 어댑터
+
+- **상태**: Accepted (v6 업그레이드 반영 완료)
+- **맥락**: AI 게이트웨이에 "실제 LLM(OpenAI/Anthropic) 크로스벤더 폴백"과 "W14 AIOps 읽기/승인 분리 진단 에이전트"를 결합하되, 4-VM(2 GiB Small VM) 메모리 제약과 0-키 CI/과제 재현성을 훼손하지 않아야 한다.
+- **결정**:
+  1. **에이전트 하네스 — `pydantic-ai-slim[openai,anthropic]==2.79.0` (MIT)**:
+     - 읽기 전용 관측 도구(`inspect_cluster_health`, `inspect_finops_ledger`, `inspect_security_signals`)는 자율 실행(`@agent.tool`), 변경 도구(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)는 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**로 선언해 프롬프트 인젝션으로도 승인 우회가 불가능한 **`DeferredToolRequests` / `DeferredToolResults`** HITL 게이트를 구성했다.
+     - **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`**로 에이전트 무한루프를 하드 제한했다.
+     - `AGENT_MODEL=deterministic`(기본값, CI/평가자 0키)에서는 PydanticAI 공식 **`FunctionModel`**이 동일한 `Agent`·도구·승인 게이트를 $0로 실행하며, `AGENT_MODEL=auto` + `.env` 키 주입 시 즉시 실 OpenAI/Anthropic LLM으로 전환된다.
+  2. **게이트웨이 핫패스 — LiteLLM/Portkey 패턴 벤치마킹 경량 멀티 프로바이더 어댑터**:
+     - `UPSTREAM_MODE=mock`(기본값, k6/S1/CI 재현)과 `UPSTREAM_MODE=live`(OpenAI `frontier` → 장애/80% Soft-Cap 시 Anthropic Claude `sllm` 크로스벤더 자동 폴백)를 `httpx.AsyncClient` 직접 어댑터로 구현해 핫패스 메모리·CPU 오버헤드를 최소화했다.
+     - 실 LLM 모드에서는 `pydantic-ai-slim` 동반 오픈소스 **`genai-prices`**로 모델별 입력/출력 분리 실단가를 정산하고, `GET /v1/usage/me`와 `Authorization: Bearer` 인증으로 공식 OpenAI Python SDK(`base_url` 1줄 교체)의 팀별 셀프 사용량 집계를 지원한다.
+- **기각한 대안**:
+  - **풀 `litellm` 프록시 내장**: 200MB+ 메모리 오버헤드로 2 GiB Small VM에 부담을 주고, 직접 설계·검증한 5단계 동시성 예산/PII 파이프라인을 불투명하게 대체함.
+  - **LangGraph / CrewAI**: 30개 이상 무거운 의존성 대비 단일 트리아지·승인 하네스에 과설계(Over-engineering).
+- **되돌림 기준**: 100개 이상의 상용/사내 LLM 프로바이더 라우팅과 다중 에이전트 워크플로우가 필요해지는 5만 명 규모 확장 시, LiteLLM Proxy + Temporal/Pydantic-Graph 영속 체크포인트 DB로 분리 확장한다.
+- **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `tests/unit/test_agent_and_usage.py` (5/5 PASS), 실 OpenAI `gpt-4o-mini` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI 툴콜 실증 완료.
