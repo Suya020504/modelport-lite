@@ -266,7 +266,7 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 
 ![DevSecOps CI/CD 및 AIOps 흐름](diagrams/devsecops-cicd.svg)
 
-실제 Public GitHub 저장소 최신 CI 실행(**Run `#48127937637`**, 증빙 로그 `evidence/ci_opa_devsecops.txt`)에서 모든 차단형 보안·품질·동시성 게이트가 녹색 통과했다.
+실제 Public GitHub 저장소 최신 CI 실행(**Run `#48130467548`**, 증빙 로그 `evidence/ci_opa_devsecops.txt`)에서 모든 차단형 보안·품질·동시성 게이트가 녹색 통과했다.
 
 | CI 잡 / 보안 게이트 | 도구 및 버전 | 실행 결과 |
 |---|---|---|
@@ -395,7 +395,7 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 | 합성 PII 7종 패턴 차단율 & 원문 저장 | `0%` (업스트림 그대로 전달) | **`100%` (PII `200` 통과 0건, DB `422` 206건 메타만 저장, Redis 원문 `0건`)** | `s4_attack_output.log` · `s4_db_zero_raw_prompt.log` |
 | 유출 키 폐기·교체 소요 시간 | 수동 환경변수 교체·재기동 | **`/rotate` 호출 `< 1초` 내 구 키 `355/355` 전량 `401` (`s4_revoked_key_accepted=0`)** | `evidence/s4_attack_output.log` |
 | 무작위 키 추측 차단 & 경보 탐지 | 탐지 불가 | **`100%` `401` 차단**, `ModelPortPIIBlockSpike(page)` · `AuthFailureSpike(ticket)` **`firing`** | `prometheus_alerts_snapshot.txt` · Grafana 캡처 |
-| 비인가 Egress & IaC 정책 위반 차단 | `protocol=all` 허용 시 반출 가능 | **HTTPS 443 허용 / TCP 25 실차단(`BLOCKED_OK`) + OPA 화이트리스트 `R1~R5` CI 5/5 차단** | `s4_db_zero_raw_prompt.log` · CI `#48127937637` |
+| 비인가 Egress & IaC 정책 위반 차단 | `protocol=all` 허용 시 반출 가능 | **HTTPS 443 허용 / TCP 25 실차단(`BLOCKED_OK`) + OPA 화이트리스트 `R1~R5` CI 5/5 차단** | `s4_db_zero_raw_prompt.log` · CI `#48130467548` |
 | 감사 원장 위변조 방지 | 일반 계정(`DELETE` 가능) | **`modelport_app` append-only (`INSERT/SELECT`만 허용)** | `app/gateway/sql/02-app-role.sh` |
 
 - **S4 실측 타임라인 요약 (`2026-12-08 UTC / 12-09 KST`)**: `15:39:44Z(T+00s)` `s4_attack.js` 884요청 공격 개시 → `15:39:45Z(T+01s)` PII 5종 패턴 `422` 선행 차단(원문 미에코 100%) → **`15:40:04Z(T+20s)` `/admin/keys/mkt/rotate` 실행(`200`)** → **`15:40:05Z(T+21s)` `< 1초` 만에 구 키 `355/355` 전량 `401` 차단** *(유예구간 `[20s, 23s]`의 PII 12건도 1단계 `401`로 즉시 차단되어 `200` 통과 0건)* → `15:40:29Z(T+45s)` Prometheus `ModelPortPIIBlockSpike`/`AuthFailureSpike` `firing` 확인 → `15:40:35Z` DB `audit_logs` `422` 206건(원문 컬럼 부재), Redis PII 원문 `0건`, Egress TCP 25 차단 확인.

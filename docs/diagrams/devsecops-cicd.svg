@@ -49,7 +49,7 @@
   <text x="300" y="202" class="mono">✓ Promtool Alert Rules (18 rules)</text>
   <text x="300" y="220" class="mono">✓ Pytest Unit &amp; Hardening (65/65)</text>
   <text x="300" y="238" class="mono">✓ Real PG16 modelport_app RBAC (2/2)</text>
-  <text x="300" y="276" class="sub">실제 성공 런: Actions #48127937637</text>
+  <text x="300" y="276" class="sub">실제 성공 런: Actions #48130467548</text>
 
   <!-- Arrow 2->3 -->
   <line x1="570" y1="190" x2="604" y2="190" class="arr"/>

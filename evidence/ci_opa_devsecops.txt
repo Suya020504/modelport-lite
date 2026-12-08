@@ -1,16 +1,16 @@
 
-✓ main DevSecOps CI (Terraform · OPA · Trivy · Promtool · Gitleaks · Pytest · PG16) · 48127937637
-Triggered via push less than a minute ago
+✓ main DevSecOps CI (Terraform · OPA · Trivy · Promtool · Gitleaks · Pytest · PG16) · 48130467548
+Triggered via push about 1 minute ago
 
 JOBS
-✓ ModelPort Lite Unit & Hardening Tests (SQLite) in 23s (ID 147695954390)
-✓ Real PostgreSQL 16 FOR UPDATE Concurrency & Rollover Tests in 26s (ID 147695954848)
-✓ Terraform · TFLint · Trivy (Blocking) · OPA · Promtool in 19s (ID 147695955121)
-✓ Gitleaks Secret Scan in 7s (ID 147695959064)
+✓ Gitleaks Secret Scan in 8s (ID 147704961188)
+✓ Real PostgreSQL 16 FOR UPDATE Concurrency & Rollover Tests in 29s (ID 147704961461)
+✓ Terraform · TFLint · Trivy (Blocking) · OPA · Promtool in 37s (ID 147704961744)
+✓ ModelPort Lite Unit & Hardening Tests (SQLite) in 17s (ID 147704961888)
 
 ANNOTATIONS
-! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-ModelPort Lite Unit & Hardening Tests (SQLite): .github#2
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, gitleaks/gitleaks-action@v2. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Gitleaks Secret Scan: .github#2
 
 ! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 Real PostgreSQL 16 FOR UPDATE Concurrency & Rollover Tests: .github#2
@@ -18,12 +18,25 @@ Real PostgreSQL 16 FOR UPDATE Concurrency & Rollover Tests: .github#2
 ! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809, actions/checkout@v4, hashicorp/setup-terraform@v3, terraform-linters/setup-tflint@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 Terraform · TFLint · Trivy (Blocking) · OPA · Promtool: .github#2
 
-! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, gitleaks/gitleaks-action@v2. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-Gitleaks Secret Scan: .github#2
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+ModelPort Lite Unit & Hardening Tests (SQLite): .github#2
 
 
 ARTIFACTS
 gitleaks-results.sarif
 
 For more information about a job, try: gh run view --job=<job-id>
-View this run on GitHub: https://github.com/Suya020504/modelport-lite/actions/runs/48127937637
+View this run on GitHub: https://github.com/Suya020504/modelport-lite/actions/runs/48130467548
+
+=== OPA Conftest & Promtool Verification Extract (Run #48130467548 / Job 147704961744) ===
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.1492166Z ^[[36;1m  echo "OK: OPA successfully blocked intentional policy violations."^[[0m
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.5897629Z ^[[32m8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions^[[0m
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6126935Z ^[[31mFAIL^[[0m - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R1]: Firewall cloudstack_firewall.bad_ssh exposes ingress to 0.0.0.0/0 (ports: ["2201-2204"]). Restrict to VPN CIDRs.
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6130803Z ^[[31mFAIL^[[0m - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R2]: Port forward cloudstack_port_forward.bad_db exposes unapproved private port 5432 (allowed: 22, 443, 3000).
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6133845Z ^[[31mFAIL^[[0m - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R3a]: Instance module.data_core.cloudstack_instance.this[0] must set expunge = true to release Solid Cloud quota cleanly.
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6137150Z ^[[31mFAIL^[[0m - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R3b]: Instance module.data_core.cloudstack_instance.this[0] root_disk_size (100 GB) exceeds 40 GB cap.
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6140030Z ^[[31mFAIL^[[0m - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R5a]: Egress firewall cloudstack_egress_firewall.bad_egress allows protocol 'all'. Restrict to explicit ports (80, 443, 53).
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6142415Z ^[[31m8 tests, 3 passed, 0 warnings, 5 failures, 0 exceptions^[[0m
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Install Conftest (v0.56.0) & verify OPA whitelist policies	2026-12-08T18:28:19.6149540Z OK: OPA successfully blocked intentional policy violations.
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Prometheus alert rules syntax & unit tests (promtool v2.55.1)	2026-12-08T18:28:21.2142105Z Checking config/prometheus/alerts.yml
+Terraform · TFLint · Trivy (Blocking) · OPA · Promtool	Prometheus alert rules syntax & unit tests (promtool v2.55.1)	2026-12-08T18:28:21.2157471Z   SUCCESS: 18 rules found

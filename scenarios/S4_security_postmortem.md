@@ -44,7 +44,7 @@
 - **잘된 점**:
   - PII 검사를 캐시 조회보다 앞단계에 고정하고 `audit_logs` 테이블에서 프롬프트 원문 컬럼 자체를 제거해 **DB·Redis·로그 원문 저장 0건**을 실증함.
   - `POST /admin/keys/mkt/rotate` 실행 후 **`< 1초` 내에** `edge-app-1`/`edge-app-2` 양 노드 모두에서 유출 구 키가 즉시 `401`로 차단되었고(`s4_revoked_key_accepted=0`), 타 부서(`dev`/`fin`) 서비스에는 영향이 없었음.
-  - 4-VM `network_mode: host` + `ufw` + CloudStack Egress 화이트리스트(TCP 25 실차단) + GitHub Actions `OPA Conftest` 화이트리스트 `R1~R5` 5/5 위반 차단(CI `#48127937637`)으로 인프라·코드 양면 방어를 완성함.
+  - 4-VM `network_mode: host` + `ufw` + CloudStack Egress 화이트리스트(TCP 25 실차단) + GitHub Actions `OPA Conftest` 화이트리스트 `R1~R5` 5/5 위반 차단(CI `#48130467548`)으로 인프라·코드 양면 방어를 완성함.
 - **아쉬운 점 (현실적 한계 & 레드팀 사후 근본원인 교정 완료)**:
   - **S4 `card 140건` 오탐 근본원인 규명 및 교정**: 실측 로그 `s4_db_zero_raw_prompt.log`의 `card 140건`은 `s4_attack.js` 정상 요청 페이로드에 포함된 `Math.random()` 16자리 소수점(`0.1234567890123456`)이 구버전 무경계 `\d{16}` 정규식에 매칭된 오탐이었음을 레드팀 감사에서 규명했다. 이를 근본 해결하기 위해 `app/gateway/pii.py`에 **Luhn 체크섬 + 소수점/연속숫자 배제(`(?<![\d.])`)**를 적용하고 `s4_attack.js`도 영숫자 토큰(`.toString(36)`)으로 수정해 단위 테스트(`test_redteam_hardening.py`)로 오탐 0건을 재검증했다.
   - **`s4_attack.js` 3초 유예구간 오집계 교정**: 로테이션 직후 `[20s, 23s]` 사이 이미 1단계 `401`로 차단된 PII 요청 12건을 스크립트가 오집계한 문제를 `ROTATE_AT` 즉시 기준으로 수정 완료했다(실측 당시에도 HTTP 전수 대조 및 DB/Redis 덤프로 PII `200` 통과 0건 검증됨).
@@ -60,7 +60,7 @@
 | 합성 PII 7종 패턴 차단율 & 원문 저장 | `0%` (업스트림 그대로 전달) | **`100%` (`200` 통과 0건, DB `422` 206건, Redis 원문 0건)** | `pytest` 18종 + `s4_attack_output.log` + `s4_db_zero_raw_prompt.log` |
 | 유출 키 무효화 소요 시간 | 수동 환경변수 교체·재기동 | **`/rotate` 호출 `< 1초` 내 구 키 `355/355` 전량 `401`** | `s4_attack_output.log` (`s4_revoked_key_accepted=0`) |
 | 무작위 키 추측 차단 & 경보 탐지 | 탐지 불가 | **`100%` `401` 차단**, `ModelPortPIIBlockSpike`/`AuthFailureSpike` **`firing`** | `prometheus_alerts_snapshot.txt` + `grafana_ax_portal_security.png` |
-| 비인가 Egress & IaC 정책 위반 차단 | `protocol=all` 허용 시 반출 가능 | **HTTPS 443 허용 / TCP 25 실차단 + OPA 화이트리스트 `R1~R5` CI 5/5 차단** | `s4_db_zero_raw_prompt.log` + CI `#48127937637` |
+| 비인가 Egress & IaC 정책 위반 차단 | `protocol=all` 허용 시 반출 가능 | **HTTPS 443 허용 / TCP 25 실차단 + OPA 화이트리스트 `R1~R5` CI 5/5 차단** | `s4_db_zero_raw_prompt.log` + CI `#48130467548` |
 | 감사 원장 위변조 방지 | 일반 DB 계정(`DELETE` 가능) | **`modelport_app` append-only (`INSERT/SELECT`만 허용)** | `app/gateway/sql/02-app-role.sh` |
 
 ---
@@ -70,13 +70,13 @@
 | 우선순위 | 조치 항목 | 완료 기준 | 상태 |
 |---|---|---|---|
 | **P0** | 배포 직후 모든 데모 키(`/admin/keys/{dept}/rotate`) 즉시 교체 런북 고정 | 구 `mp_demo_*` 키 전량 `401` | **완료 (실측 355/355 `401`)** |
-| **P0** | GitHub Actions CI에 `Gitleaks + Blocking Trivy(exit-code:1) + OPA 화이트리스트 + Promtool` 필수 게이트 유지 | Push/PR마다 4개 잡 전량 녹색 | **완료 (CI `#48127937637`)** |
+| **P0** | GitHub Actions CI에 `Gitleaks + Blocking Trivy(exit-code:1) + OPA 화이트리스트 + Promtool` 필수 게이트 유지 | Push/PR마다 4개 잡 전량 녹색 | **완료 (CI `#48130467548`)** |
 | **P1** | `pii.py` Luhn·소수점 오탐 배제 및 `s4_attack.js` `ROTATE_AT`·영숫자 페이로드 교정 | 소수점 오탐 0건 + 로테이션 직후 `401` 정확 집계 | **완료 (`test_redteam_hardening.py`)** |
 
 ---
 
 ## 7. 증빙 자료 목록
-- GitHub Actions CI 녹색 증빙: `https://github.com/Suya020504/modelport-lite/actions/runs/48127937637` (`Gitleaks 0 leaks` · `Blocking Trivy` · `OPA 화이트리스트 5/5 차단` · `Promtool` · `Real PG16 Concurrency PASS`)
+- GitHub Actions CI 녹색 증빙: `https://github.com/Suya020504/modelport-lite/actions/runs/48130467548` (`Gitleaks 0 leaks` · `Blocking Trivy` · `OPA 화이트리스트 5/5 차단` · `Promtool` · `Real PG16 Concurrency PASS`)
 - `evidence/s4_attack_output.log` — `s4_attack.js` 884요청 실행, `T+20s` 키 로테이션, 구 키 `355/355` `401` 거부 로그
 - `evidence/s4_db_zero_raw_prompt.log` — PostgreSQL `audit_logs` 스키마·206건 PII 요약, Redis PII 원문 `0건`, Egress TCP 25 차단 로그
 - `evidence/grafana_ax_portal_security.png` · `evidence/prometheus_alerts_snapshot.txt` — Grafana PII/401 급증 그래프 및 `ModelPortPIIBlockSpike`/`ModelPortAuthFailureSpike` `firing` 스냅샷
