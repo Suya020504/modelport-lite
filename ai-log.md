@@ -72,3 +72,9 @@
 - **AI의 오류**: ① `cloud-init`의 `packages:`가 Terraform `cloudstack_egress_firewall` 적용 5초 전에 실행되어 `model-ops-1`에서 `apt-get` 실패, ② 수정 중 넣은 `%{ endfor ~}`가 다음 줄 개행을 제거해 `usermod -aG`가 `apt-get install` 인자로 붙는 버그 발생, ③ `docker-compose.ops.yml`의 `mock-frontier`·`mock-sllm`이 동일 이미지 태그(`modelport/mock-llm:1.0.0`)를 병렬 빌드하면서 Docker 29.1.3 containerd 스토어에서 `ERROR: image already exists` 충돌 발생.
 - **확인 방법**: `model-ops-1`/`edge-app-1` `/var/log/cloud-init-output.log` 및 `run_solidcloud_all.sh`·`destroy → apply` 실측 로그 분석.
 - **조치**: ① `cloud-init.tftpl`에 Egress 개방 대기 루프(`curl -sfI https://archive.ubuntu.com`) + `${join(" ", extra_packages)}` 적용, ② `deploy_to_vms.sh`에서 공유 이미지 1회 선빌드(`build mock-frontier && up -d --no-build`)로 교정해 **4/4 VM `cloud-init status: done` + `destroy → apply → /readyz 200` Cold RTO `506초(8분 26초)`** 100% 재현 성공.
+
+### 사례 #9 — Stitch MCP 2단계 대시보드 리디자인 시 외부 CDN·라이트모드 대비 보정 (UI/보안, 2026-12-09)
+- **맡긴 일**: Google Stitch MCP(`projects/5501225918268660253`)에 `DESIGN.md` 디자인 시스템을 업로드해 1차→2차 반복 디벨롭으로 `app/gateway/static/console.html` AX 운영 콘솔 고도화.
+- **AI의 오류**: ① Stitch 생성 원시 HTML이 `cdn.tailwindcss.com` 및 외부 웹폰트 CDN 링크를 포함해 ModelPort Lite의 엄격한 해시 기반 CSP(`default-src 'none'`, 외부 CDN 0건)와 충돌함, ② 2차 시안의 `Paper 보고서용` 라이트 모드에서 `hr` 초과 경고 행과 시나리오 타일이 어두운 회색 배경으로 겹쳐 대비가 저하됨.
+- **확인 방법**: Chrome Playwright 실렌더링으로 Dark/Paper 2종 전체 화면 육안 검수 + DOM 내 `[style]` 속성 전수 검사(`0건`) + `pytest` CSP 테스트(`52/52`) 실행.
+- **조치**: 외부 CDN·Tailwind 의존성을 100% 제거한 단일 파일 순수 CSS/JS로 이식하고, Paper 모드의 경고 행·시나리오 타일 표면 토큰(`--mp-crimson-row`, `--mp-surface-2`)을 재보정해 **인라인 `style` 0건 · CSP 위반 0건 · 5단계 동적 연결선 · 로그 필터링 · 4대 아키텍처 불변식 카드**까지 실동작 검증 완료.
