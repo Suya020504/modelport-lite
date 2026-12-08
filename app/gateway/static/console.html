@@ -205,9 +205,18 @@ th {
 }
 td { padding: var(--space-xs) var(--space-xs); border-bottom: 1px solid var(--color-rule); text-align: right; }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
-.bar { width: 96px; height: 5px; background: var(--color-paper-3); border-radius: var(--radius-chip); overflow: hidden; margin-left: auto; margin-bottom: var(--space-3xs); }
-.bar i { display: block; width: 100%; height: 100%; background: var(--color-cool); transform-origin: left center; transform: scaleX(0); transition: transform var(--dur-short) var(--ease-out); }
-.bar i.hot { background: var(--color-bad); }
+.budget-meter {
+  display: block; width: 96px; height: 6px; margin-left: auto; margin-bottom: var(--space-3xs);
+  border: 0; border-radius: var(--radius-chip); overflow: hidden;
+  appearance: none; -webkit-appearance: none;
+  background: var(--color-paper-3); color: var(--color-cool);
+}
+.budget-meter::-webkit-progress-bar { background: var(--color-paper-3); border-radius: var(--radius-chip); }
+.budget-meter::-webkit-progress-value { background: var(--color-cool); border-radius: var(--radius-chip); }
+.budget-meter::-moz-progress-bar { background: var(--color-cool); border-radius: var(--radius-chip); }
+.budget-meter.hot { color: var(--color-bad); }
+.budget-meter.hot::-webkit-progress-value { background: var(--color-bad); }
+.budget-meter.hot::-moz-progress-bar { background: var(--color-bad); }
 
 .trail {
   display: flex; flex-direction: column; gap: var(--space-xs);
@@ -641,10 +650,11 @@ pre {
     r.body.departments.forEach(function (d) {
       var tr = el("tr"), ratio = Math.min(1, Math.max(0, d.budget_used_ratio || 0)), pct = ratio * 100;
       tr.appendChild(el("td", "", d.dept_id));
-      var td = el("td"), bar = el("div", "bar"), fill = el("i", pct > 90 ? "hot" : "");
-      fill.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
-      bar.appendChild(fill);
-      td.appendChild(bar);
+      var td = el("td"), meter = el("progress", "budget-meter" + (pct > 90 ? " hot" : ""));
+      meter.max = 100;
+      meter.value = Number(pct.toFixed(2));
+      meter.setAttribute("aria-label", d.dept_id + " 예산 소진율 " + pct.toFixed(2) + "%");
+      td.appendChild(meter);
       td.appendChild(el("span", "measured sub", pct.toFixed(2) + "% / $" + d.monthly_budget_usd));
       tr.appendChild(td);
       [d.spent_usd.toFixed(6), d.reserved_usd.toFixed(6), d.requests_served, (d.cache_hit_rate * 100).toFixed(1) + "%",

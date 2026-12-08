@@ -28,9 +28,9 @@ All third-party open-source packages, container images, Terraform providers, and
 | Redis | `redis:7-alpine` | RSALv2 / SSPLv1 | https://redis.io/ | Exact-match prompt cache |
 | Nginx | `nginx:1.27-alpine` | 2-clause BSD | https://nginx.org/ | TLS termination & reverse-proxy load balancer |
 | Keepalived | Ubuntu 24.04 pkg | GPL-2.0-or-later | https://www.keepalived.org/ | VRRP VIP failover (unmodified OS package) |
-| Prometheus | `prom/prometheus:v2.55.1` | Apache-2.0 | https://prometheus.io/ | Time-series scraping & burn-rate alerts |
-| Grafana | `grafana/grafana:11.3.1` | AGPL-3.0-only | https://grafana.com/ | AX Operations Portal dashboard (unmodified official image) |
-| Node / Postgres / Redis Exporters | Official Prometheus exporters | Apache-2.0 / MIT | https://github.com/prometheus | Host, DB, and Redis metric collection |
+| Prometheus | `prom/prometheus:v2.54.1` | Apache-2.0 | https://prometheus.io/ | Time-series scraping & burn-rate alerts |
+| Grafana | `grafana/grafana:11.2.0` | AGPL-3.0-only | https://grafana.com/ | AX Operations Portal dashboard (unmodified official image) |
+| Node / Postgres / Redis Exporters | `node-exporter:v1.8.2`, `postgres-exporter:v0.15.0`, `redis_exporter:v1.62.0` | Apache-2.0 / MIT | https://github.com/prometheus | Host, DB, and Redis metric collection |
 
 ## 3. IaC, Policy, Load Testing & Security Tooling
 

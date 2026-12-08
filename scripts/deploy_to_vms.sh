@@ -42,7 +42,7 @@ echo "=== Solid Cloud NAT IP: ${NAT_IP} | VIP=${VIP_IP} | EDGE=${EDGE1_IP},${EDG
 TAR_FILE="$(mktemp /tmp/modelport-deploy-XXXXXX.tar.gz)"
 trap 'rm -f "${TAR_FILE}"' EXIT
 tar -czf "${TAR_FILE}" -C "${ROOT_DIR}" \
-  app config docker-compose.edge.yml docker-compose.data.yml docker-compose.ops.yml scripts
+  app config docker-compose.edge.yml docker-compose.data.yml docker-compose.ops.yml scripts tests/load
 
 sync_and_env() {
   local port="$1"

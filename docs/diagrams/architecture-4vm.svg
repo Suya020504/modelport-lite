@@ -120,8 +120,8 @@
 
   <!-- VM4 Model & Ops -->
   <rect x="574" y="454" width="494" height="176" class="node-ops"/>
-  <text x="594" y="480" class="h2">Tier 3 · VM4 · model-ops-1 (모의 모델 · 관측 · 부하)</text>
-  <text x="920" y="480" class="mono">Medium (2C / 4 GiB)</text>
+  <text x="594" y="480" class="h2">Tier 3 · VM4 · model-ops-1 (모델 · 관측)</text>
+  <text x="926" y="480" class="mono">Medium (2C / 4 GiB)</text>
   <text x="594" y="500" class="mono">192.168.10.30 — Grafana :3000만 VPN 경유 공개</text>
   <text x="594" y="524" class="txt">• mock-frontier (:8001, $3.00/1M, 350ms) + /admin/fault (S1 503 주입)</text>
   <text x="594" y="544" class="txt">• mock-sllm (:8002, $0.40/1M, 180ms) — Frontier 장애 시 1회 자동 폴백</text>

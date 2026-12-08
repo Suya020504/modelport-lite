@@ -30,10 +30,11 @@
 
 | 항목 | 상태 | 검증 결과 |
 |---|---|---|
-| GitHub Actions DevSecOps CI | ✅ 통과 | [Run #47880868651](https://github.com/Suya020504/modelport-lite/actions/runs/47880868651) — `Gitleaks` (**0 leaks**), `Terraform fmt/validate`, `TFLint`, `Trivy v0.35.0`, **OPA Conftest** (`valid` 6/6 통과 + `violation` 5/5 차단), `pytest` (**52/52 PASS**) |
-| 단위·동시성·보안 테스트 | ✅ 통과 | `python -m pytest -v` → **52 passed / 0 failed** (20스레드 예산 불변식, PII 7종 원문 미저장, 폴백, 키 로테이션, 엄격한 CSP 콘솔 포함) |
-| 정적 분석 & 로컬 사전 검증 | ✅ 통과 | `trivy config app/` (**0 misconfigs**), `promtool` (**18 alert rules PASS**), `nginx -t` (**syntax OK**), `pglast` (**SQL 16문장 OK**), `sloplint` (**0 FAIL**) |
-| Solid Cloud 4-VM 실측 | ⏳ 진행 예정 | `terraform apply` → `destroy → apply` RTO, k6 부하(캐시 OFF vs ON), S1(장애)·S4(보안사고), `pg_dump` 복원 RPO·RTO 실측 후 수치 갱신 |
+| GitHub Actions DevSecOps CI | ✅ 통과 | [Run #47882152244](https://github.com/Suya020504/modelport-lite/actions/runs/47882152244) — `Gitleaks` (**0 leaks**), `Terraform fmt/validate`, `TFLint`, `Trivy v0.35.0`, **OPA Conftest** (`valid` 6/6 통과 + `violation` 5/5 차단), `pytest` (**52/52 PASS**) |
+| 단위·동시성·보안 테스트 | ✅ 통과 | `python -m pytest -v` → **52 passed / 0 failed** (20스레드 예산 불변식, PII 7종 원문 미저장, 폴백, 키 로테이션, 엄격한 CSP 콘솔 인라인 `style` 0건 포함) |
+| 정적 분석 · 콘솔 실증 · 보고서 | ✅ 완료 | `trivy config app/` (**0 misconfigs**), `promtool` (**18 rules PASS**), `nginx -t` (**OK**), `pglast` (**SQL 16문장 OK**), `sloplint` (**0 FAIL**), 8장 [`docs/REPORT.md`](docs/REPORT.md) & [`docs/REPORT.pdf`](docs/REPORT.pdf) 생성 |
+| Solid Cloud 4-VM IaC 배포 | ✅ 프로비저닝 완료 | `terraform apply` **10/10 리소스 실생성** (`mp-32227609-net`, NAT `10.0.1.95`, 4-VM `5 vCPU / 10 GiB`, VPN Ingress · Whitelist Egress) |
+| Solid Cloud 라이브 실측 | ⏳ OpenVPN 연결 후 실행 | `./scripts/run_solidcloud_all.sh` 일괄 실행(k6 OFF vs ON, S1 1초 `curl`, S4 공격/로테이션, `pg_dump` RPO/RTO) + `destroy → apply` RTO 실측 후 최종 수치 반영 |
 
 ---
 
@@ -78,9 +79,9 @@ modelport-lite/
 ├─ app/                         # FastAPI Gateway (5단계 파이프라인 + 콘솔) & Mock LLM 2종
 ├─ config/                      # Nginx(TLS/LB) · Keepalived · Prometheus 알림 · Grafana AX 포털
 ├─ docker-compose*.yml          # 로컬 통합 + VM별(edge/data/ops) host-network Compose
-├─ scripts/                     # backup.sh · restore.sh (RPO/RTO) · analyze_finops.py
+├─ scripts/                     # deploy_to_vms.sh · run_solidcloud_all.sh · backup/restore.sh · build_report_pdf.py · package_submission.ps1
 ├─ tests/                       # pytest 52건 · promtool 알림 테스트 · k6 부하 & S4 공격 스크립트
-├─ docs/                        # REPORT.md · REPORT.pdf · finops_analysis.md
-├─ scenarios/                   # S1(장애) · S4(보안사고) 타임라인·포스트모템 (실측 후 작성)
-└─ evidence/                    # 마스킹된 증빙 캡처 (실측 후 작성)
+├─ docs/                        # REPORT.md · REPORT.pdf (17p) · finops_analysis.md · diagrams/ · prototypes/
+├─ scenarios/                   # S1(장애) · S4(보안사고) W14 7섹션·원인 3분류 포스트모템
+└─ evidence/                    # 마스킹된 콘솔 캡처 · CI/OPA 로그 · Solid Cloud 실측 증빙
 ```
