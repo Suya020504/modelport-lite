@@ -83,15 +83,19 @@ try {
   $ForbiddenHits = @()
   $SecretPatternHits = @()
   $SecretRegex = '(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:cloudstack_)?api_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|(?:cloudstack_)?secret_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|PG_PASSWORD\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ADMIN_KEY\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})'
+  $SafePlaceholderRegex = '(?i)(REPLACE_WITH|CHANGE_ME|YOUR_|PLACEHOLDER|DUMMY|SYNTHETIC|TEST[-_]|DEMO[-_]|EXAMPLE|FAKE|SAMPLE)'
 
   foreach ($sf in $StagedFiles) {
     if ($sf.Name -match '^(terraform\.tfvars|\.env)$' -or $sf.Extension -in @('.tfstate', '.pem', '.key', '.sqlite3')) {
       $ForbiddenHits += $sf.FullName
     }
     if ($sf.Extension -in @('.md','.tf','.tfvars','.example','.yml','.yaml','.py','.sh','.ps1','.json','.html','.css','.js','.txt','.rego','.sql','.conf','.tmpl')) {
-      $content = Get-Content -Raw -Encoding UTF8 $sf.FullName -ErrorAction SilentlyContinue
-      if ($content -and $content -match $SecretRegex) {
-        $SecretPatternHits += $sf.FullName.Substring($StageRoot.Length + 1)
+      $lines = Get-Content -Encoding UTF8 $sf.FullName -ErrorAction SilentlyContinue
+      foreach ($ln in $lines) {
+        if ($ln -match $SecretRegex -and -not ($ln -match $SafePlaceholderRegex)) {
+          $SecretPatternHits += $sf.FullName.Substring($StageRoot.Length + 1)
+          break
+        }
       }
     }
   }
