@@ -49,8 +49,10 @@
   - Keepalived VRRP + Nginx 패시브 헬스체크로 `edge-app-1` 중단 시 **2초 만에** `edge-app-2`로 자동 전환됨(목표 `<= 5s` 초과 달성).
   - W14 표준 외부 1초 `curl` 프로브(`scripts/verify_s1_curl_probe.sh`)로 Prometheus 5xx 메트릭에 잡히지 않는 `curl 000` 1초 연결 실패 구간을 정확히 실측함.
   - PostgreSQL 백업·복원(`RPO 2s / RTO 2s`)과 덤프 변조 차단(`exit 2`)까지 실환경에서 100% 검증함.
-- **아쉬운 점 (잔여 SPOF 명시)**:
+- **아쉬운 점 (잔여 SPOF 및 레드팀 보완 사항 명시)**:
   - 학생 쿼터(`6 vCPU / 12 GiB`) 제약으로 PostgreSQL(`data-core-1`)은 단일 노드 구성이며, DB 장애 시 Fail-Closed(`503`)로 무제한 과금은 차단하지만 Patroni 기반 자동 승격은 상용 확장 로드맵(7장)으로 분리함.
+  - Solid Cloud 2.0 단일 Source NAT IP는 외부 `443`을 `edge-app-1`에만 정적 포워딩할 수 있으므로 Keepalived VIP(`.100`) `2초` 자동 전환은 내부망 기준 실측이며, 외부 경로는 `443`/`8443`으로 분리함(상용 전환 시 ALB/NLB 대체, `docs/ADR.md` ADR-004).
+  - **레드팀 후속 강화(코드 반영 완료)**: ① Keepalived `chk_modelport`가 로컬 Nginx와 로컬 Gateway(`127.0.0.1:8000/healthz`)를 모두 점검하도록 보강, ② `run_solidcloud_all.sh`의 S1 장애 주입이 `docker-compose.edge.yml` 전체(Nginx + Gateway)를 중지하도록 보강, ③ `deploy_to_vms.sh`에 `/etc/cron.d/modelport-backup`(15분 주기 설계 RPO `<= 15분`, 카나리 실측 `2초`) 자동 설치 추가.
 
 ---
 
@@ -62,7 +64,7 @@
 | `mock-frontier 503` 구간 요청 성공률 | `0%` (전량 `502/503`) | **`100%`** (`sllm` 자동 폴백, 단가 `$0.000237 → $0.0000212`) | 업무 중단 0건 + 비용 91% 절감 |
 | Redis 중단 시 응답 상태 · 지연 | `~7.6s` 지연(기본 재시도) | **`200 OK` (`Cache: BYPASS`)**, 로컬 Fail-Fast `<= 0.25s` | 캐시 장애 시 무중단 유지 |
 | DB 장애 시 미청구 모델 호출 건수 | — | **`0건`** (Fail-Closed `503`) | 예산 초과 원천 차단 |
-| DB 백업·복원 정합성 (W14) | 수동 복원 | **RPO `2s` · RTO `2s`** · 해시 3/3 `OK` · 변조 **`exit 2`** | 7,100행 무손실 검증 |
+| DB 백업·복원 정합성 (W14) | 수동 복원 | **설계 크론 RPO `<= 15m` / 카나리 실측 RPO `2s` · RTO `2s`** · 해시 3/3 `OK` · 변조 **`exit 2`** | 7,100행 무손실 검증 |
 
 ---
 

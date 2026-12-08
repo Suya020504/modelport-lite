@@ -11,21 +11,21 @@
 
 | 항목 | 내용 |
 |---|---|
-| **프로젝트 한 줄 정의** | 전사 생성형 AI 도입 시 발생하는 **예산 폭주(FinOps)·개인정보(PII) 유출·서버/모델 장애**를 5단계 검문소 AI Gateway와 Grafana 32패널 AX 운영 포털로 통제하고, Solid Cloud 4-VM 3계층 IaC 환경에서 정량 실증하는 플랫폼 |
+| **프로젝트 한 줄 정의** | 전사 생성형 AI 도입 시 발생하는 **예산 폭주(FinOps)·개인정보(PII) 유출·서버/모델 장애**를 5단계 검문소 AI Gateway와 Grafana 5섹션 27지표 패널(총 32블록) AX 운영 포털로 통제하고, Solid Cloud 4-VM 3계층 IaC 환경에서 정량 실증하는 플랫폼 |
 | **인프라 규모** | 4-VM 3계층 (`Small × 3 + Medium × 1 = 5 vCPU / 10 GiB`), 격리 네트워크 `192.168.10.0/24`, Virtual Router Source NAT `10.0.1.95`, Keepalived VIP `192.168.10.100` |
 | **핵심 우선순위** | **1순위: 보안·규제** (PII 선행 `422` 차단·원문 미저장, 망분리, OPA/Trivy/Gitleaks) · **2순위: 비용 효율(FinOps)** (동시성 안전 예산 예약, Redis 정확 캐시 `$0`, sLLM 폴백) · **보조: 가용성(SLO 99.5%)** |
 | **FinOps 경제성 (모의)** | 5,000명·월 110만 건·캐시 적중률 35% 가정 시 기준 월 API 비용 `$3,960.00` → 4-VM 인프라 고정비(`$128`) 포함 월 `$2,367.38` (**월 `$1,592.62` / 40.2% 순절감**, 임직원 1인당 월 `$0.473`) |
-| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI (`#47971739296`) 전 잡 녹색 — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint/Trivy v0.35.0 PASS**, **OPA Conftest 정상 6/6 통과 + 위반 5/5 차단**, **pytest 52/52 PASS** |
-| **Solid Cloud 실측 요약** | **전 항목 실환경 측정 완료 및 `terraform destroy` 정리 완료**: k6 **`28.94 → 32.55 RPS (+12.5%)` · 평균 지연 `-32.2%` · 캐시 적중 `33.67%` · 모의 단가 `-28.6%`**, S1 Keepalived VIP 전환 **`2초`**, S4 키 교체 **`< 1초`**(`355/355` 구 키 `401` · PII 원문 `0건`), W14 백업/복원 **`RPO 2초 · RTO 2초`**(변조 `exit 2`), `destroy → apply → /readyz 200` **IaC Cold RTO `506초(8분 26초)`** |
+| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI 4개 잡 전량 녹색 — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy(`exit-code: 1`) PASS**, **OPA 화이트리스트 정상 6/6 + 위반 5/5 차단**, **Promtool 18규칙 PASS**, **pytest 61/61(로컬·SQLite) + 실 PostgreSQL 16 CI 동시성 2/2 PASS** |
+| **Solid Cloud 실측 요약** | **전 항목 실환경 측정 완료 및 `terraform destroy` 정리 완료**: k6 **`28.94 → 32.55 RPS (+12.5%)` · 평균 지연 `-32.2%` · 캐시 적중 `33.67%` · 모의 단가 `-28.6%`**, S1 내부 Keepalived VIP 전환 **`2초`**, S4 키 교체 **`< 1초`**(`355/355` 구 키 `401` · PII 원문 `0건`), W14 백업/복원 **설계 크론 `RPO ≤ 15분` / 카나리 실측 `RPO 2초 · RTO 2초`**(변조 `exit 2`), `destroy → apply → /readyz 200` **IaC Cold RTO `506초(8분 26초)`** |
 
 | 평가 영역 | 배점 | 본 보고서 장 | 핵심 근거 및 증빙 |
 |---|---:|---|---|
 | ① 기획·요구사항 | 8 | 1장 | 규모 가정(5,000명/월 110만 건), 우선순위 1·2위, 4대 트레이드오프, 비범위 선언, FR-01~08 |
-| ② 인프라 설계 | 20 | 2장 | 4-VM 3계층 아키텍처 SVG, 5단계 파이프라인 SVG, `ufw` + `network_mode: host`, Keepalived/Nginx HA, 32패널 관제 |
-| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 모듈화 IaC, 10/10 실생성, 콘솔 실캡처 2종, **`destroy→apply→/readyz` Cold RTO `506초` 실증** |
-| ④ 검증·수치 | 15 | 4장 | `pytest 52/52`, SLI/SLO PromQL, **k6 `+12.5% RPS / -32.2% avg / 33.67% HIT`**, Grafana 실캡처, **W14 `RPO 2s / RTO 2s`** |
-| ⑤ 보안·DevSecOps | 10 | 5장 | 5계층 심층방어, DevSecOps CI SVG, GitHub CI `#47971739296`, OPA `R1~R5` 5/5 위반 차단, `sshd`/`ufw` 4-VM 실측, `THIRD_PARTY.md` |
-| ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` W14 하네스, **실제 AI 오류 포착·교정 8건** (`ai-log.md`) |
+| ② 인프라 설계 | 20 | 2장 | 4-VM 3계층 아키텍처 SVG, 5단계 파이프라인 SVG, `ufw` + `network_mode: host`, Keepalived 이중 헬스체크/Nginx HA, Grafana 5섹션 27패널(32블록), `docs/ADR.md` |
+| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 모듈화 IaC, 10/10 실생성, v5 AX 콘솔 로컬 Chrome 검증 캡처 2종, **`destroy→apply→/readyz` Cold RTO `506초` 실증** |
+| ④ 검증·수치 | 15 | 4장 | `pytest 61 + 실 PG16 CI 2 = 63건 PASS`, SLI/SLO PromQL, **k6 `+12.5% RPS / -32.2% avg / 33.67% HIT`**, Grafana 실캡처, **W14 설계 RPO ≤ 15m / 카나리 `RPO 2s / RTO 2s`** |
+| ⑤ 보안·DevSecOps | 10 | 5장 | 5계층 심층방어, Blocking Trivy(`exit-code:1`), OPA 화이트리스트 `R1~R5` 5/5 차단, Promtool CI, `sshd`/`ufw` 4-VM 실측, `THIRD_PARTY.md` |
+| ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` W14 하네스, **실제 AI 오류 포착·교정 및 3-AI 레드팀 보완 10건** (`ai-log.md`) |
 | ⑦ 창의·상용화 | 7 | 7장 | FinOps 민감도(0/20/35/50%)·손익분기 모델, 5만 명(10배) 상용 확장 로드맵 및 리스크 완화 |
 | ⑧ 시나리오 대응 | 20 | 8장 | 필수 시나리오 2종(**S1 3중 장애 VIP `2초`** + **S4 유출 키 `< 1초` `401` · PII 0건 · Egress 차단**) 7섹션 포스트모템 & Grafana 캡처 |
 | 가산점: GitHub 공개 | +2 | 부록 | Public 저장소(`Suya020504/modelport-lite`), `Gitleaks` 0 leaks, 마스킹된 증빙·문서화 |
@@ -46,7 +46,7 @@
 ### 1.2 타깃 고객과 페르소나
 | 페르소나 | 소속/역할 | 핵심 고민 (Pain Point) | ModelPort Lite 제공 가치 |
 |---|---|---|---|
-| **AX/클라우드 운영자** | 중견·대기업 AX 추진팀, 인프라 운영팀 | 부서별 AI 지출 예측 불가, 서버/모델 장애 시 수동 대응 한계 | 부서 월 예산 강제(`429`), Grafana 32패널 AX 관제 포털, VIP·sLLM 자동 복구 |
+| **AX/클라우드 운영자** | 중견·대기업 AX 추진팀, 인프라 운영팀 | 부서별 AI 지출 예측 불가, 서버/모델 장애 시 수동 대응 한계 | 부서 월 예산 강제(`429`), Grafana 5섹션 27패널 AX 관제 포털, VIP·sLLM 자동 복구 |
 | **정보보안·DevSecOps 담당자** | 보안팀, 플랫폼 보안 엔지니어 | 프롬프트 내 민감정보 유출, 유출 키 즉각 회수 불가, IaC 설정 실수 | 캐시 선행 PII `422` 차단(원문 미저장), 즉시 키 로테이션(`/rotate`), OPA·Trivy·Gitleaks CI 게이트 |
 | **사내 실사용자** | 마케팅·R&D·재무·HR 임직원 (5,000명 가정) | 상용 AI 장애 시 업무 중단, 반복 업무 질의의 잦은 응답 지연 | Edge 2대 이중화 + `frontier` 장애 시 `sllm` 1회 자동 폴백 + 캐시 초고속(`HIT $0`) 응답 |
 
@@ -78,13 +78,13 @@
 | ID | 기능명 | 핵심 수락 기준 | 구현 파일 및 자동 검증 |
 |---|---|---|---|
 | **FR-01** | 부서 API 키 인증 | `X-API-Key` SHA-256 해시 대조(평문 키 DB 미저장), 본문 파싱 전 무효/폐기 키 `401` 반환 | `app/gateway/main.py`, `test_auth_runs_before_body_validation` |
-| **FR-02** | 선행 PII 가드레일 | 캐시 조회보다 먼저 실행. 주민번호·전화·이메일·카드·더미키 + NFKC/Zero-width 우회 `422` 차단, 원문 저장 0건 | `app/gateway/pii.py`, `test_pii.py`, `test_4_pii_blocked_422_and_never_stored` |
-| **FR-03** | 부서 격리 Redis 캐시 | `mp:v1:{dept}:{model}:{policy_ver}:{sha256}` TTL 600s, 적중 시 `$0`·`X-ModelPort-Cache: HIT`, 장애 시 5초 서킷브레이커 우회(`<= 0.25s`) | `app/gateway/cache.py`, `test_cache.py`, `test_7_redis_down_graceful_degradation` |
-| **FR-04** | 동시성 안전 예산 제어 | `SELECT ... FOR UPDATE` 예약 + DB `CHECK(spent + reserved <= monthly_budget_usd)`로 동시 요청 초과 승인 0건(`429`), DB 장애 시 Fail-Closed(`503`) | `app/gateway/store.py`, `sql/init.sql`, `test_5b_store_reservation_is_atomic_under_20_threads` |
-| **FR-05** | 모의 AI 호출·자동 폴백 | `mock-frontier`(1.5s) 503/타임아웃 시 `mock-sllm` 1회 자동 폴백(`fallback=true`, 캐시 미저장), 양쪽 실패 시 예약금 해제 후 `502` | `app/gateway/upstream.py`, `app/mock_llm/main.py`, `test_6*_fallback*` |
-| **FR-06** | 관리자 운영·키 교체 | `X-Admin-Key` 보호: `/admin/summary`, `/admin/keys/{dept}/rotate`(S4 즉시 폐기), `/admin/upstream-fault`(S1 장애 주입) | `app/gateway/main.py`, `test_8_key_rotation_old_401_new_200` |
-| **FR-07** | 운영 콘솔 & AX 포털 | 해시 기반 엄격 CSP 단일 HTML 콘솔(`GET /`) + Grafana 32패널 AX 운영 포털(`modelport-ax-portal.json`) | `console.html`, `test_console_served_with_strict_csp` |
-| **FR-08** | W14 백업·복원 자동화 | `backup.sh`(`.sql.gz`/`.sha256`/`.meta` + 테이블 해시) & `restore.sh`(체크섬 선검증·변조 시 `exit 2`·RPO/RTO 자동 계산) | `scripts/backup.sh`, `scripts/restore.sh` |
+| **FR-02** | 선행·양방향 PII 가드레일 | 길이 상한 선검사(ReDoS 방지) 후 캐시 조회보다 먼저 실행. NFKC/Zero-width 정규화 + 주민번호(하이픈/무하이픈 13자리)·전화·이메일·**Luhn 카드(소수점 배제)**·더미키 `422` 차단(원문 저장 0건) + 업스트림 응답 `redact_pii()` 출력 마스킹 | `app/gateway/pii.py`, `test_pii.py`, `test_redteam_hardening.py` |
+| **FR-03** | 부서 격리 Redis 캐시 | `mp:v1:{dept}:{model}:{policy_ver}:{sha256}` TTL 600s(`maxmemory 256mb`, 5,000명 10분 워킹셋 `~4~10MB` 수용), 적중 시 `$0`·`X-ModelPort-Cache: HIT`, 장애 시 5초 서킷브레이커 우회(`<= 0.25s`) | `app/gateway/cache.py`, `test_cache.py`, `test_7_redis_down_graceful_degradation` |
+| **FR-04** | 동시성 안전 예산 제어 | `SELECT ... FOR UPDATE` + DB `CHECK(spent + reserved <= monthly_budget_usd)` + **UTC 월 자동 롤오버** + **`budget_reservations` 크래시 TTL 회수기** + **`Idempotency-Key` 이중결제 방지** + **80% Soft-Cap `sllm` 자동 다운그레이드**, DB 장애 시 Fail-Closed(`503`) | `app/gateway/store.py`, `sql/init.sql`, `tests/integration/test_postgres_concurrency.py` |
+| **FR-05** | 모의 AI 호출·자동 폴백 | OpenAI `messages[]`/`prompt` 양쪽 지원, `mock-frontier`(1.5s) 503/타임아웃 시 `mock-sllm` 1회 자동 폴백(`fallback=true`, 캐시 미저장), 양쪽 실패 시 예약금 해제 후 `502`, 예산 초과 정산분은 `modelport_budget_overrun_usd_total` 계측 | `app/gateway/upstream.py`, `app/mock_llm/main.py`, `test_6*_fallback*` |
+| **FR-06** | 관리자 운영·키 교체 | `X-Admin-Key` 보호: `/admin/summary`, `/admin/keys/{dept}/rotate`(즉시 폐기 + 선택적 무중단 `grace_seconds`), `/admin/reap-reservations`(만료 예약금 회수), `/admin/upstream-fault`(S1 장애 주입) | `app/gateway/main.py`, `test_8_key_rotation_old_401_new_200`, `test_redteam_hardening.py` |
+| **FR-07** | 운영 콘솔 & AX 포털 | 해시 기반 엄격 CSP 단일 HTML v5 콘솔(`GET /`, 보안 X-Ray·30셀 동시성 매트릭스·ROI 스케일러·15초 투어) + Grafana 5섹션 27지표 패널(총 32블록) AX 운영 포털 | `console.html`, `test_console_served_with_strict_csp` |
+| **FR-08** | W14 백업·복원 자동화 | `backup.sh`(`.sql.gz`/`.sha256`/`.meta` + 테이블 해시, `deploy_to_vms.sh`가 `/etc/cron.d/modelport-backup` 15분 크론 자동 설치) & `restore.sh`(체크섬 선검증·변조 시 `exit 2`·RPO/RTO 자동 계산) | `scripts/backup.sh`, `scripts/restore.sh`, `scripts/deploy_to_vms.sh` |
 
 ---
 
@@ -126,9 +126,9 @@ Solid Cloud 2.0은 **`securitygroupsenabled = false`** 환경이므로, 격리 �
 5. **5단계 — 업스트림 호출 · 자동 폴백 · 정산 (`200` / `502`)**: 기본 `mock-frontier`(타임아웃 `1.5s`) 호출이 `503` 또는 타임아웃으로 실패하면 저비용 `mock-sllm`으로 **1회 자동 폴백**(`X-ModelPort-Fallback: true`, 폴백 응답은 캐시 오염 방지를 위해 Redis에 저장하지 않음)한다. 응답 완료 시 실제 토큰 비용으로 정산(`reserved_usd` 해제, `spent_usd` 가산)하고 append-only `audit_logs`에 기록한다. 양쪽 모델이 모두 실패하면 예약금을 즉시 해제하고 `502`를 반환한다.
 
 ### 2.4 고가용성(HA) · 헬스체크 분리 · 관측성 격리
-- **Keepalived VRRP + Nginx L7 LB**: `edge-app-1`(`MASTER`, 우선순위 110)과 `edge-app-2`(`BACKUP`, 100)가 내부 VIP `192.168.10.100`을 공유한다. `vrrp_script`가 `http://127.0.0.1/healthz`를 주기 점검하고, Nginx는 `upstream modelport_gateways`에 `max_fails=2 fail_timeout=5s` 패시브 헬스체크와 `proxy_next_upstream error timeout http_502 http_503`을 적용한다. Nginx 기본 정책상 비멱등 `POST`는 첫 번째 업스트림에 이미 전달된 경우 재전송하지 않아 **이중 과금을 방지**한다.
-- **`/healthz`와 `/readyz` 분리**: `/healthz`는 의도적으로 PostgreSQL·Redis를 검사하지 않는다. Redis 장애가 Keepalived VIP 강등이나 정상 게이트웨이 컨테이너의 연쇄 재시작으로 번지는 캐스케이드 장애를 원천 방지하기 위함이다. 의존성 상태는 `/readyz`와 Prometheus 메트릭으로 별도 관측한다.
-- **관측성 격리 및 32패널 AX 운영 포털**: Prometheus(`:9090`)와 Grafana(`:3000`)를 별도 VM(`model-ops-1`)에 배치해 Edge 노드 장애(S1) 중에도 실시간 메트릭 수집과 경보 발화가 끊기지 않는다. Prometheus에는 W13 표준 **18개 레코딩·알림 규칙**(`config/prometheus/alerts.yml`)을 적용했고, Grafana는 프로비저닝 JSON(`modelport-ax-portal.json`)으로 **32개 패널**(SLO 가용성·지연·FinOps 부서별 예산/캐시 절감·보안 PII/401·인프라 CPU/RAM/DB/Redis)을 자동 배포한다.
+- **Keepalived VRRP + Nginx L7 LB (및 Solid Cloud 외부 포트 제약 명시)**: `edge-app-1`(`MASTER`, 우선순위 110)과 `edge-app-2`(`BACKUP`, 100)가 내부 VIP `192.168.10.100`을 공유한다. 레드팀 보완을 통해 `chk_modelport` 스크립트가 **로컬 Nginx(`127.0.0.1/healthz`)와 로컬 FastAPI Gateway(`127.0.0.1:8000/healthz`) 양쪽 모두**를 점검하도록 강화했고, Nginx는 `upstream modelport_gateways`에 `max_fails=2 fail_timeout=5s`와 `proxy_next_upstream error timeout http_502 http_503`을 적용한다. *(정직한 인프라 제약: Solid Cloud 2.0 단일 Source NAT IP는 외부 `443`을 `edge-app-1`에만 정적 포워딩할 수 있으므로 외부 VPN 경로는 `443`/`8443`으로 분리했고, Keepalived VIP `2초` 자동 전환은 내부망 VIP(`.100`) 기준 실측이다 — 상용 전환 시 매니지드 ALB/NLB로 대체, `docs/ADR.md` ADR-004 참조.)*
+- **`/healthz`와 `/readyz` 분리**: `/healthz`는 의도적으로 PostgreSQL·Redis를 검사하지 않는다. Redis 장애가 Keepalived VIP 강등이나 정상 게이트웨이 컨테이너의 연쇄 재시작으로 번지는 캐스케이드 장애를 원천 방지하기 위함이다. 의존성 상태는 `/readyz`(콘솔 상단 3분할 헬스 스트립 연동)와 Prometheus 메트릭으로 별도 관측한다.
+- **관측성 격리 및 Grafana AX 운영 포털**: Prometheus(`:9090`)와 Grafana(`:3000`)를 별도 VM(`model-ops-1`)에 배치해 Edge 노드 장애(S1) 중에도 실시간 메트릭 수집과 경보 발화가 끊기지 않는다. Prometheus에는 W13 표준 **18개 레코딩·알림 규칙**(`config/prometheus/alerts.yml`, 분모 0 방지 `or vector(0)` 보강 및 CI `promtool` 자동 검증)을 적용했고, Grafana는 프로비저닝 JSON(`modelport-ax-portal.json`)으로 **5개 섹션 Row + 27개 지표 패널(총 32블록)**을 자동 배포한다.
 
 ---
 
@@ -173,11 +173,11 @@ terraform/
 ### 3.3 서비스 배포 자동화 및 AX 운영 콘솔 UI 실증
 Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일 명령 `./scripts/run_solidcloud_all.sh ~/.ssh/modelport_ed25519`을 실행하면 ① 4-VM `cloud-init`/`sshd -T`/`ufw` 감사, ② 일회성 합성 비밀번호 자동 생성 및 `deploy_to_vms.sh` 배포(자체서명 SAN TLS 인증서·host Compose·Keepalived 기동), ③ 스모크 점검, ④ k6 Baseline vs Improved + FinOps 분석, ⑤ S1 복합 장애, ⑥ S4 보안 사고, ⑦ W14 백업·복원 RPO/RTO 검증까지 일괄 수행된다.
 
-아래는 구현된 `app/gateway/static/console.html`을 실제 Chrome 브라우저에서 구동해 6종 시나리오(정상 `200`, 캐시 2회차 `HIT $0`, PII `422`, `hr` 동시 요청 예산 방어 `429`, `frontier 503` → `sllm` 자동 폴백, `mkt` 키 로테이션 후 구 키 `401`)를 전부 실행한 실화면 캡처이다. 해시 기반 엄격 CSP(`default-src 'none'`, `'unsafe-inline'` 미사용)와 네이티브 `<progress>` 요소를 적용해 **렌더 후 인라인 `style` 속성 0건, CSP 오류 0건**을 확인했다.
+아래는 레드팀 UX/보안 개편을 완료한 `app/gateway/static/console.html`(v5)을 **로컬 FastAPI + Chrome Playwright 실구동 환경**에서 검증한 화면 캡처이다. 해시 기반 엄격 CSP(`default-src 'none'`, 외부 CDN·인라인 `style` 속성 **0건**, CSP 오류 **0건**) 아래에서 `/readyz` 3분할 헬스 스트립, 5단계 파이프라인 기술 스펙 인스펙터, 실시간 **보안 X-Ray(전각 우회 감지)**, **Before/After 비교 카드**, **30셀 동시성 레이스 매트릭스(`18 승인 / 12 HTTP 429 차단`)**, **기업 규모(`1× / 10만 / 100만 콜`) ROI 환산기**가 정상 동작함을 확인했다. *(※ Solid Cloud 4-VM은 실측 완료 후 비용·쿼터 정리 원칙에 따라 `terraform destroy` 완료되었으므로 본 v5 UI 캡처는 로컬 실구동 검증 증빙임을 명시한다.)*
 
-![ModelPort Lite AX 운영 콘솔 실동작 화면 (Paper 보고서용 테마 — 5단계 검문소 Cache HIT $0 · hr 429 차단 · mkt 폴백/PII 차단)](../evidence/console_paper_report.png)
+![ModelPort Lite v5 AX 운영 콘솔 로컬 실구동 화면 (Studio Light — 5단계 Cache HIT $0 · 실시간 보안 X-Ray 전각 감지 · Before/After 비교 · 월 100만 콜 FinOps ROI 환산)](../evidence/console_paper_report.png)
 
-![ModelPort Lite AX 운영 콘솔 실동작 화면 (Graphite 다크 운영 테마 — 동일 실측 세션)](../evidence/console_graphite_live.png)
+![ModelPort Lite v5 AX 운영 콘솔 로컬 실구동 화면 (True Obsidian Dark — 동일 검증 세션)](../evidence/console_graphite_live.png)
 
 ### 3.4 `terraform destroy → terraform apply` 완전 재현성 실측 (W09 기준)
 실제 Solid Cloud 2.0 환경에서 기존 10개 리소스를 전량 삭제한 뒤 `terraform apply` → 4-VM `cloud-init status --wait` → `scripts/deploy_to_vms.sh` → `/readyz 200` 복구 → 최종 `terraform destroy` 정리까지 전 과정을 무개입으로 실측했다(`evidence/terraform_repro_rto.log`, `2026-12-08T15:48:54Z ~ 15:58:34Z`).
@@ -195,17 +195,19 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 
 ## 4. 검증 · 수치 (배점 15점)
 
-### 4.1 단위 · 동시성 · 보안 · 장애 우회 자동 테스트 (`pytest 52/52 PASS`)
-로컬 환경(Windows Python 3.13) 및 GitHub Actions CI(Ubuntu Python 3.12, Run `#47882152244`) 양쪽에서 **52개 테스트 전량 통과(0 failed)**를 검증했다.
+### 4.1 단위 · 동시성 · 보안 · 장애 우회 자동 테스트 (`pytest 61 + 실 PG16 CI 2 = 63건 PASS`)
+로컬 환경(Windows Python 3.13) 및 GitHub Actions CI(Ubuntu Python 3.12 + `postgres:16-alpine` 서비스 컨테이너) 양쪽에서 **61개 단위·하드닝 테스트와 2개 실 PostgreSQL 16 동시성·롤오버 통합 테스트(총 63건)** 전량 통과를 검증했다.
 
 | 테스트 스위트 | 건수 | 핵심 검증 내용 | 실행 결과 |
 |---|---:|---|---|
 | `tests/unit/test_pii.py` | 18 | 합성 주민번호·전화·이메일·카드·`sk-`/`AKIA`/`mp_` 키 + 전각·Zero-width 우회 12종 `422` 탐지 및 정상 문장 6종 오탐 0건 | **18 / 18 PASS** |
 | `tests/unit/test_pipeline.py` | 24 | 정상 `200`, 캐시 `HIT $0`, 타 부서 `MISS` 격리, PII 7종 원문 DB/Redis 미저장, **20스레드 동시성 Barrier 예산 불변식**, `frontier 503`/타임아웃 1회 폴백, 양쪽 장애 `502` 예약 해제, Redis 다운 우회, 키 교체 `401→200`, DB 다운 Fail-Closed `503`, 엄격 CSP 콘솔 | **24 / 24 PASS** |
+| `tests/unit/test_redteam_hardening.py` | 9 | **Luhn 카드 검증 + 소수점 오탐 배제**, 무하이픈 13자리 주민번호, 출력 PII 마스킹, OpenAI `messages[]`, **`Idempotency-Key` 중복결제 방지**, **월 예산 UTC 자동 롤오버**, **만료 예약금 TTL 회수**, **80% Soft-Cap `sllm` 다운그레이드**, **`grace_seconds` 무중단 키 교체**, ReDoS 길이 선검사 | **9 / 9 PASS** |
 | `tests/unit/test_mock_llm.py` | 4 | 결정적 응답(프롬프트 미에코), 런타임 `force_503` 토글, fault 토큰 보호, `FAIL_RATE=1` | **4 / 4 PASS** |
 | `tests/unit/test_cache.py` | 3 | 부서·모델·정책 키 격리, **실제 닫힌 포트 Redis Fail-Fast(`<= 0.25s`)**, 서킷브레이커 복구 | **3 / 3 PASS** |
 | `tests/unit/test_store.py` | 3 | PostgreSQL 불능 시 Fail-Closed, 정산/해제 불변식 유지, **`audit_logs` 스키마에 프롬프트 원문 컬럼 부재** | **3 / 3 PASS** |
-| **정적·설정 사전 검증** | 5종 | `trivy config app/`(**0 misconfigs**), `promtool`(**18 rules PASS**), `nginx -t`(**OK**), `pglast`(**SQL 16문장 OK**), `sloplint`(**0 FAIL**) | **전 항목 PASS** |
+| `tests/integration/test_postgres_concurrency.py` | 2 | **GitHub Actions 실 `postgres:16-alpine` 환경**: 20스레드 `SELECT ... FOR UPDATE` Barrier 예산 불변식 + 월 롤오버 + TTL 회수 + 멱등성 + 유예 키 교체 | **2 / 2 PASS (CI PG16)** |
+| **정적·설정 사전 검증** | 5종 | **Blocking Trivy(`exit-code: 1`, `terraform/` + `app/`)**, **CI `promtool check/test rules`(18 rules PASS)**, `nginx -t`(**OK**), `pglast`(**SQL OK**), `OPA Conftest`(화이트리스트 **6/6 + 5/5**) | **전 항목 PASS** |
 
 ### 4.2 SLI / SLO 정의 및 알림 체계 (W13 표준)
 `config/prometheus/alerts.yml`에 W13 강의 표준에 따라 사용자 체감 장애는 `page`, 성능·비용·캐시 저하는 `ticket`으로 분리 설계했다. (`422` PII 차단과 `429` 예산 차단은 정상 정책 집행이므로 가용성 오류에서 제외하고, `5xx`인 `502`/`503`만 오류로 산정한다.)
@@ -231,9 +233,9 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 | 실제 캐시 적중률 (`Cache: HIT`) | `0.00%` (`OFF`) | **`33.67%`** | 목표 반복률 `35%`와 일치 |
 | 요청당 평균 모의 비용 (`USD/req`) | `$0.000238` | **`$0.000170`** | **`-28.6%`** 모의 비용 즉시 절감 |
 
-> **병목 및 분위수(Tail Latency) 공학 분석**: Improved 구성에서 평균 지연(`avg`)은 **`-32.2%`** 급감하고 요청당 모의 비용은 **`-28.6%`** 절감되었으나, `p95`는 `424.87ms → 423.66ms`로 유사하게 유지되었다. 이는 반복률 35% 트래픽에서 나머지 **66.33%의 고유 질의(Cache MISS)**가 여전히 `mock-frontier`(인위 지연 `350±50ms`)를 거치므로 95번째 백분위수가 항상 MISS 구간에 위치하기 때문이다. 반면 Grafana의 **노드별 처리량 패널**을 보면 Baseline 피크(`00:36`)는 `edge-app-1` 단독(`~45 req/s`)으로 몰렸으나, Improved 피크(`00:38`)는 `edge-app-1`과 `edge-app-2`가 **정확히 50:50(`각 ~25 req/s`)**으로 균등 분산되며 더 높은 총 처리량과 더 낮은 토큰 소비를 동시에 달성했다.
+> **병목 및 분위수(Tail Latency) · Closed-Model 공학 분석**: Improved 구성에서 평균 지연(`avg`)은 **`-32.2%`** 급감하고 요청당 모의 비용은 **`-28.6%`** 절감되었으나, `p95`는 `424.87ms → 423.66ms`로 유사하게 유지되었다. 이는 반복률 35% 트래픽에서 나머지 **66.33%의 고유 질의(Cache MISS)**가 여전히 `mock-frontier`(인위 지연 `350±50ms`)를 거치므로 95번째 백분위수가 항상 MISS 구간에 위치하기 때문이다. 또한 `ramping-vus`는 고정 VU가 응답을 받자마자 다음 요청을 보내는 **Closed-Model** 부하이므로 평균 지연 감소가 곧 처리량 증가(`+12.5%`)로 이어졌으며, 절대 포화점(knee point) 측정에는 `constant-arrival-rate`(Open-Model)가 병행되어야 함을 명시한다. 한편 Grafana **노드별 처리량 패널**에서 Baseline 피크(`00:36`)는 `edge-app-1` 단독(`~45 req/s`)으로 몰렸으나, Improved 피크(`00:38`)는 양 노드가 **50:50(`각 ~25 req/s`)** 균등 분산됨을 실증했다.
 
-![Grafana 32패널 AX 운영 포털 실측 화면 — 가용성 SLI 100.00% · p95 380.9ms · Baseline(단일) vs Improved(2노드 50:50 LB 분산) 피크 비교](../evidence/grafana_ax_portal_overview.png)
+![Grafana 5섹션 27패널 AX 운영 포털 실측 화면 — 가용성 SLI 100.00% · p95 380.9ms · Baseline(단일) vs Improved(2노드 50:50 LB 분산) 피크 비교](../evidence/grafana_ax_portal_overview.png)
 
 ### 4.4 PostgreSQL 백업 · 복원 실측 (W14 RPO / RTO 및 변조 차단 검증)
 `scripts/backup.sh`는 `pg_dump --no-owner --format=plain | gzip -9`로 일관성 스냅샷을 생성하고 테이블별 행 수와 바이트 정렬 `sha256` 내용 해시를 `.sql.gz`/`.sha256`/`.meta`로 기록한다. `scripts/restore.sh`는 DB를 건드리기 전에 `sha256sum -c`·`gzip -t`를 선검증해 변조 아티팩트를 **`exit 2`**로 즉시 거부하며, 복원 후 `COPY ... TO STDOUT | LC_ALL=C sort | sha256sum` 해시를 100% 대조한다.
@@ -241,7 +243,7 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 | 검증 항목 | 목표 / 기대 동작 | Solid Cloud 실측 결과 (`evidence/s1_backup_restore.log`) |
 |---|---|---|
 | 백업 아티팩트 생성 (`backup.sh`) | `.sql.gz` + `.sha256` + `.meta` (`chmod 600`) | **`modelport-20261208T154038Z.sql.gz` (`263,499 B`)**, `api_keys:5, audit_logs:7100, departments:4` |
-| 실측 `RPO` (`T0 - backup_utc`) | 크론 15분 주기 `<= 15m` (카나리 1행 유실 검증) | **`2초` (`15:40:40Z - 15:40:38Z`)** — 백업 직후 삽입한 카나리 1행만 제외됨을 확인 |
+| 실측 `RPO` (`T0 - backup_utc`) | **설계 크론 RPO `<= 15분`** (`/etc/cron.d/modelport-backup` 자동 설치) | **카나리 실측 `2초` (`15:40:40Z - 15:40:38Z`)** — 백업 직후 삽입한 카나리 1행만 제외됨 확인 *(실운영 최악 RPO는 15분 크론 주기 기준)* |
 | 실측 `RTO` (`T1 - T0`) | `<= 5분` 이내 신규 DB 복원·검증 완료 | **`2초` (`15:40:42Z - 15:40:40Z`)** |
 | 테이블 행 수 & 내용 해시 대조 | 3개 테이블 행 수·SHA-256 해시 100% `OK` | **`api_keys` (5/5 `532b1bbc68be`), `audit_logs` (7100/7100 `82bb89e71cb0`), `departments` (4/4 `cd5112d433a4`) — `PASS`** |
 | 부정 테스트 (덤프 6바이트 변조) | `CHECKSUM MISMATCH` 출력 후 **`exit 2`** | **`CHECKSUM MISMATCH — backup is corrupt or tampered; aborting` → `tamper_exit_code=2` (PASS)** |
@@ -260,19 +262,21 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 | **5. 데이터·감사 원장** | PostgreSQL `scram-sha-256`, `log_statement=none`, 최소 권한 `modelport_app`(`audit_logs` `INSERT/SELECT` 전용 — `UPDATE/DELETE` 불가), Redis `requirepass` + `FLUSHALL`/`CONFIG` 명령 비활성화 | `docker-compose.data.yml`, `app/gateway/sql/02-app-role.sh` |
 
 ### 5.2 DevSecOps CI 파이프라인 및 Policy as Code (OPA) 실증
-모든 코드 푸시와 PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 3개 독립 잡(시크릿 스캔 · Terraform/OPA/Trivy 정적 보안 · 앱 단위/동시성 테스트)을 자동 실행하며, 실제 인프라 변경(`terraform apply`)은 사람이 `plan` 결과를 검토한 뒤 OpenVPN 환경에서 수동 승인 실행하는 원칙을 지킨다.
+모든 코드 푸시와 PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 **4개 독립 잡**(시크릿 스캔 · Terraform/TFLint/Blocking Trivy/OPA/Promtool · SQLite 단위/하드닝 테스트 · **실 PostgreSQL 16 동시성 통합 테스트**)을 자동 실행하며, 실제 인프라 변경(`terraform apply`)은 사람이 `plan` 결과를 검토한 뒤 OpenVPN 환경에서 수동 승인 실행하는 원칙을 지킨다.
 
 ![DevSecOps CI/CD 및 AIOps 흐름](diagrams/devsecops-cicd.svg)
 
-실제 Public GitHub 저장소 최신 CI 실행(**Run `#47882152244`**, 커밋 `2531003`, 증빙 로그 `evidence/ci_opa_devsecops.txt`)에서 모든 보안·품질 게이트가 녹색 통과했다.
+실제 Public GitHub 저장소 최신 CI 실행(**Run `#CI_RUN_ID_SYNC`**, 증빙 로그 `evidence/ci_opa_devsecops.txt`)에서 모든 차단형 보안·품질·동시성 게이트가 녹색 통과했다.
 
-| CI 잡 / 보안 게이트 | 도구 및 버전 | 실행 결과 (`Run #47882152244`) |
+| CI 잡 / 보안 게이트 | 도구 및 버전 | 실행 결과 |
 |---|---|---|
-| **시크릿 스캔** | `gitleaks/gitleaks-action@v2` (`fetch-depth: 0`) | **PASS (10s)** — 전체 Git 이력 `no leaks found` (SARIF 아티팩트 업로드) |
-| **IaC 포맷·문법·린트** | `Terraform 1.9.8`, `TFLint` (`--recursive`) | **PASS** — `fmt -check`, `validate`, `tflint` 오류·경고 0건 |
-| **IaC 취약점 스캔** | `aquasecurity/trivy-action@v0.35.0` | **PASS** — `terraform/` 구성 점검 완료 (로컬 `app/` `trivy config` 0 misconfigs) |
-| **Policy as Code (OPA)** | `Conftest v0.56.0` + `policy/terraform.rego` | **PASS** — 정상 플랜 **6/6 PASS** + 의도적 위반 플랜 **5/5 위반 차단 확인** |
-| **단위·동시성·보안 테스트** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS (19s)** — **52 passed, 0 failed** |
+| **시크릿 스캔** | `gitleaks/gitleaks-action@v2` (`fetch-depth: 0`) | **PASS** — 전체 Git 이력 `no leaks found` (SARIF 업로드) |
+| **IaC 포맷·문법·린트** | `Terraform 1.9.8`, `TFLint v0.54.0` (`--recursive`) | **PASS** — `fmt -check`, `validate`, `tflint` 오류·경고 0건 |
+| **차단형 IaC·앱 보안 스캔** | `aquasecurity/trivy-action@v0.35.0` (**`exit-code: "1"`**) | **PASS** — `terraform/` 및 `app/` HIGH/CRITICAL 구성 취약점 **0건(차단형 게이트)** |
+| **Policy as Code (OPA)** | `Conftest v0.56.0` + `policy/terraform.rego` (**화이트리스트 강화**) | **PASS** — `R1`(전 포트 `0.0.0.0/0` 금지)·`R2`(허용 포트 화이트리스트)·`R5`(Egress `80/443/53` 화이트리스트): 정상 **6/6 PASS** + 위반 **5/5 차단** |
+| **Prometheus 알림 검증** | `promtool v2.55.1` (`check rules` + `test rules`) | **PASS** — 18개 알림 규칙 문법 및 단위 시나리오 검증 통과 |
+| **단위·하드닝 테스트 (SQLite)** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **61 passed, 0 failed** |
+| **실 PostgreSQL 16 동시성 테스트** | `postgres:16-alpine` 서비스 컨테이너 + `pytest` | **PASS** — **2 passed** (20스레드 `FOR UPDATE` Barrier · 월 롤오버 · TTL 회수 · 멱등성 · 유예 키 교체) |
 
 ### 5.3 OPA Conftest 정책 규칙(`policy/terraform.rego`) 및 위반 차단 로그
 | 규칙 ID | 정책 내용 | 의도적 위반 픽스처(`violation_plan.json`) 실제 CI 차단 결과 |
@@ -307,8 +311,8 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
   - `ask`: `terraform apply`, `terraform destroy`, `git push` 등 상태 변경·파괴적 명령은 반드시 사용자 명시 승인 후 실행.
   - `allow`: `terraform fmt/validate/plan`, `pytest`, `trivy`, `conftest`, `gitleaks` 등 읽기·검증 명령 자동 허용.
 
-### 6.2 AI 결과물 검증 절차 및 실제 AI 오류 포착·교정 사례 (총 8건)
-모든 AI 산출물은 ① 과제 안내서·W03~W14 교안 원문 대조 → ② 자동 게이트(`pytest`, `trivy`, `gitleaks`, `promtool`, `nginx -t`, `conftest`) → ③ Solid Cloud 실환경 검증 3단계로 교차 검증했으며, 그 과정에서 **AI가 실제로 틀렸던 8건의 오류**를 포착·교정했다(`ai-log.md` 전문 수록).
+### 6.2 AI 결과물 검증 절차 및 실제 AI 오류 포착·교정 사례 (총 10건)
+모든 AI 산출물은 ① 과제 안내서·W03~W14 교안 원문 대조 → ② 자동 게이트(`pytest`, Blocking `trivy`, `gitleaks`, `promtool`, `nginx -t`, `conftest`) → ③ Solid Cloud 실환경 검증 및 **3개 독립 AI 레드팀 교차 공격**으로 검증했으며, 그 과정에서 **AI가 실제로 틀렸거나 누락했던 10건의 약점**을 포착·교정했다(`ai-log.md` 전문 수록).
 
 | # | 단계 | AI의 잘못된 제안/코드 | 포착 방법 | 원인 분석 및 교정 조치 |
 |---|---|---|---|---|
@@ -320,6 +324,8 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 | **6** | Solid Cloud 실배포 | `cloudstack_egress_firewall`에 AWS 관성으로 `cidr_list = ["0.0.0.0/0"]` 지정 및 VR 구현 전 생성 경합(`API error 530`) | Solid Cloud `terraform apply` 실오류 분석 | CloudStack Egress `cidr_list`는 **내부 출발지 대역(`192.168.10.0/24`)** + VM 모듈 `depends_on` 추가 후 6초 만에 10/10 생성 성공 |
 | **7** | 실환경 VPN 접속 | 교안 본문(`10.8.0.0/24`)만 반영해 Ingress를 제한했으나 DKU OpenVPN 게이트웨이 SNAT(`10.0.0.10`) 트래픽이 드롭되어 SSH 타임아웃 | `ping 10.0.0.1`·W01 25쪽 캡처 대조·VM 내 `$SSH_CLIENT` 실측 | `vpn_nat_cidr = "10.0.0.0/24"` 추가(`["10.8.0.0/24", "10.0.0.0/24"]`, `0.0.0.0/0` 미개방 · OPA R1 통과)로 4-VM Ed25519 SSH 확보 |
 | **8** | 실배포·재현 테스트 | ① Egress 개방 전 `cloud-init` `apt` 실패, ② `%{ endfor ~}` 개행 삭제로 `usermod`가 `apt` 인자에 합쳐짐, ③ Docker 29.1.3 공유 태그 병렬 빌드 충돌 | `/var/log/cloud-init-output.log` 및 `destroy→apply` 실측 | ① Egress `curl` 대기 + `${join(" ", extra_packages)}`, ② `build mock-frontier && up -d --no-build`로 교정 → **4/4 `done`, Cold RTO `506s`** |
+| **9** | UX 콘솔 포팅 | 초기 프로토타입이 Tailwind CDN·Google Fonts·인라인 `style`을 사용해 해시 기반 엄격 CSP(`default-src 'none'`) 위반 | Chrome Playwright 콘솔 감사 및 `test_console_served_with_strict_csp` | 외부 CDN 100% 제거, 순수 CSS/SVG 전환으로 **인라인 `style` 0건 · CSP 오류 0건** 확보 |
+| **10** | 3-AI 레드팀 감사 | ① `budget_month` 미롤오버·고아 `reserved_usd` 누수, ② `s4_attack.js` `Math.random()` 소수점 카드 오탐(`card 140건`), ③ Trivy `exit-code:0` 비차단·OPA 우회·UFW `22/3000 Anywhere`, ④ 콘솔 시나리오04 `#dept` 납치·키입력 폴링 폭주 | 3개 독립 AI(SRE/DevSecOps · 빅테크 면접관 Claude · UX/QA) 교차 레드팀 심사 | ① 월 롤오버+TTL 회수기+`Idempotency-Key`+실 PG16 CI 추가, ② Luhn+소수점 배제+출력 PII 마스킹, ③ Blocking Trivy+OPA 화이트리스트+Promtool+UFW CIDR 제한, ④ v5 X-Ray·30셀 매트릭스·ROI 스케일러 완성 |
 
 ---
 
@@ -328,7 +334,7 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 ### 7.1 FinOps 월간·사용자당 비용 및 손익분기 민감도 분석
 단순히 "캐시를 쓰면 빨라진다"에 그치지 않고, **4-VM 인프라 고정비(`$128/월`)를 투자했을 때 어느 캐시 적중률부터 순절감(ROI 양전환)이 발생하는지**를 수학적 민감도 모델(`scripts/analyze_finops.py`, `docs/finops_analysis.md`)로 정량화했다.
 
-- **가정 조건 (100% 합성 단가표)**: 임직원 5,000명(DAU 2,500명 × 20회 × 22영업일 = **월 1,100,000건**), 요청당 평균 1,200 tokens(총 `1,320M tokens/월`), Frontier `$3.00/1M`, sLLM `$0.40/1M`, sLLM 오프로딩 15%, 4-VM 클라우드 고정비 `$128.00/월`.
+- **가정 조건 (100% 합성 단가표)**: 임직원 5,000명(DAU 2,500명 × 20회 × 22영업일 = **월 1,100,000건**), 요청당 평균 1,200 tokens(총 `1,320M tokens/월`), Frontier `$3.00/1M`, sLLM `$0.40/1M`, sLLM 오프로딩 15%(*코드 내 `SOFT_BUDGET_DOWNGRADE=true` 80% Soft-Cap 정책 다운그레이드 + 장애 폴백 + 경량 모델 직접 선택으로 구현*), 4-VM 클라우드 고정비 `$128.00/월`. *(Redis 256MB/TTL 600s 기준 10분 워킹셋 `~4~10MB`로 메모리 여유 충분.)*
 
 | 캐시 적중률 | 기준 API 비용 (전량 Frontier) | 최적화 API 비용 (캐시 + sLLM 15%) | 4-VM 인프라 고정비 | 총 월 비용 | 인프라 차감 순절감 | 순절감률 | 임직원 1인당 월 비용 |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -373,7 +379,7 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 - **S1 실측 타임라인 요약 (`2026-12-08 UTC / 12-09 KST`)**: `15:38:43Z(T+00s)` 외부 1초 프로브 개시 → `15:38:51Z(T+08s)` `edge-app-1` 중단·첫 `curl 000` 감지 → **`15:38:53Z(T+10s)` `edge-app-2` VIP 승격·`200 OK` 복귀(완화 `2초`)** → `15:39:08Z(T+25s)` `edge-app-1` 재합류 → `15:39:38Z(T+55s)` `frontier 503` 주입·`sllm` 자동 폴백 `200` 확인 → `15:39:39Z(T+56s)` Redis 중지·`BYPASS 200` 및 경보 발화 확인 → `15:40:38Z~42Z` 백업/복원 `RPO 2s / RTO 2s` 검증.
 - **후속 조치(Action Items)**: **P0** Keepalived `vrrp_script` + Nginx `proxy_next_upstream` + sLLM 1회 폴백 운영 고정(**실측 완료**) · **P1** `backup.sh`/`restore.sh` 정기 백업 크론 및 RPO/RTO 검증(**실측 완료**) · **P2** 상용 확장 시 Patroni PG 이중화 도입.
 
-![Grafana 32패널 AX 포털 — S1 장애 내성(frontier force_503 주입 스파이크 · Redis errors BYPASS · 4-VM 실시간 CPU) 실측 캡처](../evidence/grafana_ax_portal_infra.png)
+![Grafana 5섹션 27패널 AX 포털 — S1 장애 내성(frontier force_503 주입 스파이크 · Redis errors BYPASS · 4-VM 실시간 CPU) 실측 캡처](../evidence/grafana_ax_portal_infra.png)
 
 ### 8.2 시나리오 S4 — 보안 사고 대응 (유출 키 악용 · PII 대량 전송 · 비인가 Egress 차단)
 - **사고 상황 및 공격 재현**: 마케팅팀 더미 API 키(`mp_demo_mkt_...`) 유출을 가정하고, `tests/load/s4_attack.js`(`45s`, 총 `884` 요청)로 ① 유출 키 대량 호출(5 VU), ② 합성 주민번호·전화·이메일·카드·더미키 프롬프트 유출 시도(2 VU), ③ 무작위 키 추측(2 RPS)을 동시 수행했다. `T+20s` 시점에 운영자가 `POST /admin/keys/mkt/rotate`로 키를 즉시 교체하고, 교체 직후 유출 구 키 전량이 **`401 Unauthorized`**로 차단되며 DB·Redis에 PII 원문이 **0건**임을 실증했다. 아울러 `edge-app-1`에서 비인가 외부 포트(TCP 25) 연결이 CloudStack Egress 방화벽에 의해 드롭됨을 실증했다.
@@ -387,13 +393,13 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 | 합성 PII 7종 패턴 차단율 & 원문 저장 | `0%` (업스트림 그대로 전달) | **`100%` (PII `200` 통과 0건, DB `422` 206건 메타만 저장, Redis 원문 `0건`)** | `s4_attack_output.log` · `s4_db_zero_raw_prompt.log` |
 | 유출 키 폐기·교체 소요 시간 | 수동 환경변수 교체·재기동 | **`/rotate` 호출 `< 1초` 내 구 키 `355/355` 전량 `401` (`s4_revoked_key_accepted=0`)** | `evidence/s4_attack_output.log` |
 | 무작위 키 추측 차단 & 경보 탐지 | 탐지 불가 | **`100%` `401` 차단**, `ModelPortPIIBlockSpike(page)` · `AuthFailureSpike(ticket)` **`firing`** | `prometheus_alerts_snapshot.txt` · Grafana 캡처 |
-| 비인가 Egress & IaC 정책 위반 차단 | `protocol=all` 허용 시 반출 가능 | **HTTPS 443 허용 / TCP 25 실차단(`BLOCKED_OK`) + OPA `R1~R5` CI 5/5 차단** | `s4_db_zero_raw_prompt.log` · CI `#47971739296` |
+| 비인가 Egress & IaC 정책 위반 차단 | `protocol=all` 허용 시 반출 가능 | **HTTPS 443 허용 / TCP 25 실차단(`BLOCKED_OK`) + OPA 화이트리스트 `R1~R5` CI 5/5 차단** | `s4_db_zero_raw_prompt.log` · CI `#CI_RUN_ID_SYNC` |
 | 감사 원장 위변조 방지 | 일반 계정(`DELETE` 가능) | **`modelport_app` append-only (`INSERT/SELECT`만 허용)** | `app/gateway/sql/02-app-role.sh` |
 
 - **S4 실측 타임라인 요약 (`2026-12-08 UTC / 12-09 KST`)**: `15:39:44Z(T+00s)` `s4_attack.js` 884요청 공격 개시 → `15:39:45Z(T+01s)` PII 5종 패턴 `422` 선행 차단(원문 미에코 100%) → **`15:40:04Z(T+20s)` `/admin/keys/mkt/rotate` 실행(`200`)** → **`15:40:05Z(T+21s)` `< 1초` 만에 구 키 `355/355` 전량 `401` 차단** *(유예구간 `[20s, 23s]`의 PII 12건도 1단계 `401`로 즉시 차단되어 `200` 통과 0건)* → `15:40:29Z(T+45s)` Prometheus `ModelPortPIIBlockSpike`/`AuthFailureSpike` `firing` 확인 → `15:40:35Z` DB `audit_logs` `422` 206건(원문 컬럼 부재), Redis PII 원문 `0건`, Egress TCP 25 차단 확인.
-- **후속 조치(Action Items)**: **P0** 배포 직후 데모 키 일괄 로테이션 런북 적용(**실측 완료**) · **P0** GitHub Actions `Gitleaks + Trivy + OPA Conftest` 필수 게이트 유지(**완료**) · **P1** `s4_attack.js` 3초 유예구간 `401` 집계 로직 정밀화 및 `limit_req` 피크 튜닝.
+- **후속 조치(Action Items)**: **P0** 배포 직후 데모 키 일괄 로테이션 런북 적용(**실측 완료**) · **P0** GitHub Actions `Gitleaks + Blocking Trivy + OPA 화이트리스트 + Promtool` 필수 게이트 유지(**완료**) · **P0(레드팀 사후 교정)** S4 실측 로그에서 `card 140건`으로 과집계된 원인이 `s4_attack.js`의 `Math.random()` 16자리 소수점이 기존 `\d{16}` 패턴에 오탐 매칭된 것임을 규명하고, `pii.py`에 **Luhn 체크섬 + 소수점/연속숫자 배제(`(?<![\d.])`)**를 적용하고 `s4_attack.js`를 영숫자 토큰(`.toString(36)`) 및 `ROTATE_AT` 즉시 기준으로 교정 완료(`test_redteam_hardening.py` 검증).
 
-![Grafana 32패널 AX 포털 — FinOps 부서별 예산·캐시 적중·토큰 절감 및 S4 보안 가드레일(PII 5종 차단 · 401 인증 실패 급증) 실측 캡처](../evidence/grafana_ax_portal_security.png)
+![Grafana 5섹션 27패널 AX 포털 — FinOps 부서별 예산·캐시 적중·토큰 절감 및 S4 보안 가드레일(PII 5종 차단 · 401 인증 실패 급증) 실측 캡처](../evidence/grafana_ax_portal_security.png)
 
 ---
 
@@ -402,12 +408,12 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 ### A.1 Public GitHub 저장소 및 제출물 구조
 - **Public GitHub URL**: `https://github.com/Suya020504/modelport-lite` (`main` 브랜치, Gitleaks 0 leaks)
 - **제출 아카이브 핵심 구조** (`scripts/package_submission.ps1`로 민감 파일 0건 감사 후 자동 패키징):
-  - `REPORT.md`, `REPORT.pdf` (1:1 동일 내용), `README.md`, `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `ai-log.md`, `THIRD_PARTY.md`
+  - `REPORT.md`, `REPORT.pdf` (1:1 동일 내용), `README.md`, `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `ai-log.md`, `THIRD_PARTY.md`, `docs/ADR.md`, `docs/INTERVIEW_FAQ.md`
   - `.claude/settings.json`, `.github/workflows/ci.yml`, `terraform/` (`tfvars`/`tfstate` 제외), `policy/`, `app/`, `config/`, `docker-compose*.yml`, `scripts/`, `tests/`, `docs/`, `scenarios/`, `evidence/`
 
 ### A.2 제3자(조교/평가자) 재현 실행 순서
 ```bash
-# 1. 로컬 단위·동시성·보안 테스트 (52/52 PASS)
+# 1. 로컬 단위·동시성·보안 하드닝 테스트 (61/61 PASS, 실 PG16 CI 2/2 PASS)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
 

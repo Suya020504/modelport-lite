@@ -74,7 +74,7 @@ EOF
 
 # 1. Data Core (VM3 - port 2203)
 sync_and_env 2203 "data-core-1"
-ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.data.yml up -d"
+ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.data.yml up -d && echo '*/15 * * * * root PG_CONTAINER=modelport-data-postgres-1 /opt/modelport/scripts/backup.sh >>/var/log/modelport-backup.log 2>&1' | sudo tee /etc/cron.d/modelport-backup >/dev/null && sudo chmod 0644 /etc/cron.d/modelport-backup"
 
 # 2. Model & Ops (VM4 - port 2204) — build shared mock-llm image once to avoid Docker 29 parallel-tag race
 sync_and_env 2204 "model-ops-1"

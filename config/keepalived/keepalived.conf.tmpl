@@ -22,10 +22,10 @@ global_defs {
     script_user keepalived_script
 }
 
-# Liveness of THIS edge: nginx up AND >=1 gateway healthy.
-# Gateway /healthz has no DB/Redis dependency -> a Redis/DB outage never moves the VIP.
+# Liveness of THIS edge: BOTH local nginx AND local gateway(:8000) must be healthy.
+# Prevents cross-proxied /healthz from masking a dead local gateway container.
 vrrp_script chk_modelport {
-    script "/usr/bin/curl -sf -m 2 -o /dev/null http://127.0.0.1/healthz"
+    script "/bin/sh -c '/usr/bin/curl -sf -m 2 -o /dev/null http://127.0.0.1/healthz && /usr/bin/curl -sf -m 2 -o /dev/null http://127.0.0.1:8000/healthz'"
     interval 2
     timeout 3
     fall 2          # 2 consecutive failures (~4s) -> priority drops by 20

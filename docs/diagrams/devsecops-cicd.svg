@@ -33,7 +33,7 @@
   <text x="54" y="186" class="mono-warn">      *.pem, destroy</text>
   <text x="54" y="204" class="mono-warn">ask:  apply, git push</text>
   <text x="44" y="228" class="txt">• 로컬 사전 검증</text>
-  <text x="54" y="246" class="txt">pytest 52건, sloplint</text>
+  <text x="54" y="246" class="txt">pytest 61건 + PG16 CI 2건</text>
   <text x="54" y="264" class="txt">terraform fmt / validate</text>
 
   <!-- Arrow 1->2 -->
@@ -41,15 +41,15 @@
 
   <!-- Box 2: GitHub Actions CI -->
   <rect x="284" y="84" width="286" height="214" class="ci"/>
-  <text x="300" y="108" class="h2">2. GitHub Actions CI (자동 게이트)</text>
-  <text x="300" y="132" class="mono">✓ Gitleaks Secret Scan (0 leaks)</text>
-  <text x="300" y="152" class="mono">✓ Terraform fmt &amp; validate</text>
-  <text x="300" y="172" class="mono">✓ TFLint --recursive (0 issues)</text>
-  <text x="300" y="192" class="mono">✓ Trivy IaC Config Scan (v0.35.0)</text>
-  <text x="300" y="212" class="mono">✓ Conftest OPA Policy (R1~R5)</text>
-  <text x="312" y="230" class="txt">valid 6/6 PASS + violation 5/5 차단</text>
-  <text x="300" y="252" class="mono">✓ Pytest 52/52 (Python 3.12)</text>
-  <text x="300" y="276" class="sub">실제 성공 런: Actions #47880868651</text>
+  <text x="300" y="108" class="h2">2. GitHub Actions CI (4개 차단 게이트)</text>
+  <text x="300" y="130" class="mono">✓ Gitleaks Secret Scan (0 leaks)</text>
+  <text x="300" y="148" class="mono">✓ Terraform fmt · TFLint v0.54.0</text>
+  <text x="300" y="166" class="mono">✓ Blocking Trivy (exit-code: 1)</text>
+  <text x="300" y="184" class="mono">✓ OPA Whitelist (6/6 + 5/5 차단)</text>
+  <text x="300" y="202" class="mono">✓ Promtool Alert Rules (18 rules)</text>
+  <text x="300" y="220" class="mono">✓ Pytest Unit &amp; Hardening (61/61)</text>
+  <text x="300" y="238" class="mono">✓ Real PostgreSQL 16 Concurrency (2/2)</text>
+  <text x="300" y="276" class="sub">실제 성공 런: Actions #CI_RUN_ID_SYNC</text>
 
   <!-- Arrow 2->3 -->
   <line x1="570" y1="190" x2="604" y2="190" class="arr"/>

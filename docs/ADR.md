@@ -1,0 +1,87 @@
+# Architecture Decision Records (ADR) — ModelPort Lite
+
+> 본 문서는 **ModelPort Lite**의 핵심 인프라·백엔드·보안·FinOps 설계 선택을 **채택 이유 · 기각 대안 · 되돌림 기준(Reversal Threshold) · 검증 근거** 형식으로 기록한다.
+
+---
+
+## ADR-001: 부서 월 예산 동시성 제어 — PostgreSQL `SELECT ... FOR UPDATE` + 월 자동 리셋 + TTL 회수기
+
+- **상태**: Accepted (Wave 1 Red-Team 하드닝 반영 완료)
+- **맥락**: 여러 임직원이 동시에 AI 요청을 보낼 때(30~100 동시 요청) 부서별 월 예산 한도(`monthly_budget_usd`)를 단 `$0.0001`도 초과 승인하지 않아야 하며, 월말→월초 자동 이월과 프로세스 강제 종료(`kill -9`/OOM) 시 고아 예약금(`reserved_usd`) 누수를 방지해야 한다.
+- **결정**:
+  1. PostgreSQL 단일 트랜잭션 내 `SELECT ... FROM departments WHERE dept_id = %s FOR UPDATE` 행 잠금으로 동시 경합을 직렬화한다.
+  2. 스키마 수준 `CHECK (spent_usd + reserved_usd <= monthly_budget_usd)` 제약으로 애플리케이션 버그가 있어도 DB가 초과 커밋을 거부하게 이중 방어한다.
+  3. `budget_month (YYYY-MM UTC)`가 현재 UTC 월과 다르면 잠금 트랜잭션 내부에서 `spent_usd = 0, reserved_usd = 0`으로 원자적 롤오버한다.
+  4. `budget_reservations(request_id, dept_id, amount_usd, expires_at)` 추적 테이블을 도입해, 예약 직전 만료 행을 지연 회수(lazy reap)하고 `POST /admin/reap-reservations` 운영 엔드포인트로도 고아 예약금을 즉시 정리한다.
+- **기각한 대안**:
+  - **Redis Lua 원자적 토큰 버킷**: 지연은 더 낮지만 Redis는 휘발성 캐시 계층이며(본 아키텍처에서 Redis 장애 시 `BYPASS` 허용), 예산 원장까지 Redis에 두면 캐시 장애가 과금 무결성 붕괴로 전이된다.
+  - **애플리케이션 메모리 락(`asyncio.Lock`)**: 2대 이중화(`edge-app-1`/`edge-app-2`) 환경에서 노드 간 상태가 공유되지 않아 즉시 Race Condition이 발생한다.
+- **되돌림 기준 (Reversal Threshold)**: 단일 부서 트래픽이 지속적으로 **`> 300 RPS`**를 넘어 `departments` 단일 행 잠금 대기가 `p95 > 50ms`를 유발할 때, **하이브리드 원장(Redis Cluster 사전 예약 버킷 + PostgreSQL 비동기 배치 정산 + 영구 장애 시 PG 폴백)**으로 전환한다.
+- **검증 근거**: `tests/integration/test_postgres_concurrency.py` (GitHub Actions `postgres:16-alpine` 실 DB 20스레드 Barrier 동시성·롤오버·TTL 회수 검증), `tests/unit/test_redteam_hardening.py`.
+
+---
+
+## ADR-002: 계층별 장애 모드 분리 — DB Fail-Closed(`503`) · 예산 80% Soft-Cap sLLM 전환 · Redis 서킷브레이커(`BYPASS`)
+
+- **상태**: Accepted
+- **맥락**: AI 게이트웨이의 하위 의존성(PostgreSQL, Redis, 상용 LLM 업스트림)이 장애를 일으킬 때 모든 의존성을 동일하게 Fail-Open 또는 Fail-Closed로 처리하면 보안·비용·가용성 중 하나가 무너진다.
+- **결정**:
+  - **PostgreSQL 장애 → Fail-Closed (`HTTP 503`)**: 키 인증 및 예산 차감이 불가능한 상태에서 LLM 호출을 허용하면 무제한 과금 및 폐기 키 악용이 발생하므로 즉시 차단한다.
+  - **Redis 장애 → Graceful Degradation (`BYPASS`, `HTTP 200`)**: 캐시는 성능·비용 최적화 계층이다. `Retry(NoBackoff(), 0)` + `200ms` 소켓 타임아웃 + `5s` 서킷브레이커로 요청당 우회 지연을 `<= 0.25s`로 제한한다.
+  - **상용 Frontier 장애 (`503`/타임아웃) → 경량 `sllm` 1회 자동 폴백 (`HTTP 200`)**: 폴백 응답은 품질 차이로 인한 캐시 오염을 막기 위해 Redis에 저장하지 않는다.
+  - **예산 80% Soft-Cap 도달 (`SOFT_BUDGET_DOWNGRADE=true`) → `sllm` 정책 다운그레이드**: 부서 예산이 80%를 초과하면 전면 차단(`429`) 전에 경량 모델(`$0.40/1M`, 단가 87% 절감)로 자동 전환해 업무 연속성과 FinOps 목표(15% sLLM 오프로딩)를 동시 달성한다.
+  - **`/healthz` vs `/readyz` 분리**: `/healthz`는 의도적으로 DB/Redis를 검사하지 않아 Redis 장애가 Keepalived VIP 강등이나 정상 컨테이너 연쇄 재시작으로 번지지 않게 한다.
+- **기각한 대안**:
+  - **전 의존성 Fail-Open**: DB 중단 시 부서 한도 초과 과금과 유출 키 통과가 발생해 1순위 목표(보안·규제)에 위배된다.
+  - **`/healthz`에 Redis 체크 포함**: Redis 1대 재시작만으로 정상 `edge-app-1/2` 양쪽이 동시에 다운 판정되는 캐스케이드 장애를 유발한다.
+- **되돌림 기준**: 실시간 SLA가 과금 리스크보다 절대적으로 높은 미션 크리티컬 서비스로 전환 시, DB 단절 구간에 한해 부서별 엄격한 인메모리 초당 제한(`1 req/s`)을 건 제한적 Fail-Open 모드를 별도 opt-in 플래그로 검토한다.
+- **검증 근거**: `scenarios/S1_failover_postmortem.md`, `tests/unit/test_pipeline.py`, `tests/unit/test_redteam_hardening.py`.
+
+---
+
+## ADR-003: 부서 격리 정확일치 프롬프트 캐시 vs 벡터 시맨틱 캐시
+
+- **상태**: Accepted
+- **맥락**: 사내 반복 질의(규정·템플릿·FAQ)의 중복 과금을 제거하되, 타 부서 기밀 교차 유출과 유사 문장 오답 반환을 막아야 한다.
+- **결정**: 캐시 키를 `mp:v1:{dept_id}:{model}:{policy_ver}:{sha256(norm_prompt)}`로 고정하고 `TTL = 600s`, Redis `maxmemory 256mb` + `allkeys-lru`를 적용한다. PII 검사는 반드시 캐시 조회보다 먼저 실행한다.
+  - **메모리 용량 산정**: 5,000명(일 50,000건, 10분 창 평균 ~350~2,000 고유 질의 × 평균 응답+메타 `~2 KB`) 기준 10분 활성 워킹셋은 `~4~10 MB` 수준이며, 최악 피크(`50,000 고유 키 × 2 KB ≈ 100 MB`)에서도 `256 MB` 한도 이내에 안전하게 수용된다.
+- **기각한 대안**:
+  - **벡터 시맨틱 캐시(Embedding + pgvector/Qdrant)**: 임베딩 모델 추론 비용·지연이 추가되고, "2025년 매출"과 "2026년 매출"처럼 코사인 유사도가 `0.97` 이상이지만 답이 완전히 다른 질의에서 오답을 반환할 위험이 크다.
+  - **전사 공용 캐시(부서 키 제외)**: 재무팀이 질의한 내부 문맥 응답이 타 부서로 반환될 수 있는 멀티테넌트 격리 위반 위험이 존재한다.
+- **되돌림 기준**: 월간 호출량이 **`> 1,000만 건`**을 넘고 오프라인 평가셋(1,000+ 쌍)에서 오답률 `< 0.5%`가 증명된 읽기 전용 사내 FAQ 도메인에 한해 부서별 opt-in 시맨틱 캐시 레이어를 추가한다.
+- **검증 근거**: Solid Cloud k6 실측 캐시 적중률 `33.67%` · 평균 지연 `-32.2%` · 모의 단가 `-28.6%` (`evidence/k6_improved.json`).
+
+---
+
+## ADR-004: Solid Cloud 4-VM 내부 Keepalived VRRP VIP vs 외부 클라우드 L4 LB
+
+- **상태**: Accepted *(인프라 제약 투명 공개)*
+- **맥락**: Solid Cloud 2.0(Apache CloudStack, 학생 쿼터 `6 vCPU / 12 GiB`) 환경에서 Edge 게이트웨이 2대(`edge-app-1/2`)의 고가용성을 100% Terraform IaC로 구현해야 한다.
+- **결정**: 내부 격리 네트워크(`192.168.10.0/24`)에서 `edge-app-1`(Prio 110)과 `edge-app-2`(Prio 100)가 Keepalived VRRP VIP `192.168.10.100`을 공유하며, `chk_modelport` 스크립트가 **로컬 Nginx(`127.0.0.1/healthz`)와 로컬 FastAPI Gateway(`127.0.0.1:8000/healthz`) 둘 다** 점검해 한쪽이라도 죽으면 VIP를 즉시 넘긴다. Nginx는 양쪽 게이트웨이(`192.168.10.10:8000`, `.11:8000`)로 L7 분산한다.
+- **정직한 제약 공개 (Solid Cloud 2.0 North-South 포트포워딩)**:
+  - CloudStack의 기본 Isolated Network Source NAT IP(`10.0.1.95`)는 가상 라우터에서 단일 공인 포트(`443`)를 **단일 사설 IP(`192.168.10.10`)에만 포트포워딩**할 수 있고, 외부에서 직접 VRRP VIP(`.100`)로 매핑하는 클라우드 네이티브 L4 LB 리소스가 학생 쿼터에 제공되지 않는다.
+  - 따라서 외부 VPN 경로는 `443 → edge-app-1`, `8443 → edge-app-2`로 분리 포워딩했고, VIP 페일오버(`2초`)는 내부망(`model-ops-1` → `https://192.168.10.100`)에서 정밀 계측했다.
+- **기각한 대안**: 단일 Edge VM 구성(SPOF 발생), 수동 웹 콘솔 LB 설정(IaC 100% 재현성 위반).
+- **되돌림 기준**: AWS/GCP/NCP 등 상용 퍼블릭 클라우드 이전 즉시 Keepalived VRRP를 제거하고 매니지드 **ALB/NLB + Auto Scaling Group(또는 Kubernetes Ingress + HPA)**으로 대체한다.
+- **검증 근거**: `config/keepalived/keepalived.conf.tmpl`, `evidence/s1_curl_probe.log` (`curl 000 → 200` `2초`).
+
+---
+
+## ADR-005: 결정적 다층 PII 가드레일(NFKC · Zero-Width · Luhn · 출력 마스킹) vs ML/NER 파이프라인
+
+- **상태**: Accepted (Wave 1 Red-Team 하드닝 반영 완료)
+- **맥락**: 사내 프롬프트 유출 차단은 `p95` 지연 예산을 해치지 않으면서(`<= 5ms`), 오탐(정상 소수점·주문번호 차단)과 우회(전각 숫자, 제로폭 문자, 하이픈 생략 주민번호, 응답 출력 내 PII 에코)를 최소화해야 한다.
+- **결정**:
+  1. **전처리**: `max_prompt_chars` 길이 상한을 정규식 실행 **이전**에 검사해 ReDoS/CPU 소진 공격을 원천 봉쇄하고, `NFKC` 정규화 + 제로폭 문자(`\u200b\u200c\u200d\u2060\ufeff\u00ad`) 제거 후 스캔한다.
+  2. **정밀 패턴 5군**: ① 주민등록번호(하이픈 포함 및 달력 유효성 검증된 13자리 연속 숫자), ② 신용카드번호(**Luhn 체크섬 + 소수점/연속숫자 제외 `(?<![\d.])`** — 과거 `Math.random()` 소수점 오탐 근본 해결), ③ 휴대전화(하이픈·공백·점·무구분), ④ 이메일, ⑤ API 키(`sk-`, `AKIA`, `mp_demo_`/`mp_live_`).
+  3. **양방향 보호**: 입력 적발 시 `HTTP 422` 차단 + 원문 미저장(`audit_logs` 스키마에 원문 컬럼 자체가 없음), 업스트림 응답 출력에 우연히 PII가 포함되면 `redact_pii()`로 `[REDACTED:<TYPE>]` 마스킹 후 반환(`modelport_output_pii_redacted_total` 계측).
+- **탐지 범위와 정직한 한계 (Bypass Matrix)**:
+  | 공격/입력 유형 | ModelPort Lite 처리 | 비고 |
+  |---|---|---|
+  | 구조화 주민번호(하이픈/무하이픈)·전화(공백/점/하이픈)·이메일·Luhn 유효 카드·API키 | **100% 차단 (`422`)** | 원문 DB/Redis 0건 저장 |
+  | 전각 숫자(`０１０`) · 제로폭 문자(`\u200b`) 난독화 | **100% 차단 (`422`)** | NFKC + ZW 제거 후 탐지 |
+  | 정상 소수점(`0.1234567890123456`) · Luhn 무효 16자리 난수 | **오탐 0건 (`200`)** | Luhn + `(?<![\d.])` 검증 |
+  | 업스트림 응답 내 PII 에코 | **자동 마스킹 (`[REDACTED]`)** | `X-ModelPort-Output-Redacted` |
+  | Base64/Hex 인코딩 유출, 한글 자연어 문맥 기밀("김부장 연봉 1억 2천") | **현재 비범위(한계 명시)** | 상용 확장 시 Stage 2.5 Presidio/KoNER 추가 |
+- **되돌림 기준**: 규제 산업(금융·의료) 실서비스 적용 시, 현재의 결정적 스캐너를 **Fast-Path 1차 필터(`< 3ms`)**로 유지한 채 2차 계층에 경량 한국어 NER/DLP 마이크로서비스를 직렬(고위험 부서) 또는 비동기 감사(저위험 부서)로 결합한다.
+- **검증 근거**: `app/gateway/pii.py`, `tests/unit/test_pii.py`, `tests/unit/test_redteam_hardening.py`.

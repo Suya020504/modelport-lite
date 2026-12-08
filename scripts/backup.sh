@@ -11,8 +11,8 @@
 #   RETAIN_DAYS   delete local backups older than N days (default: 7, 0 = keep all)
 #   OFFSITE_DEST  optional scp target for the 3-2-1 off-cloud copy, e.g. user@pc:~/dr-backup/
 #
-# Cron on data-core (credentials from a root-only env file, chmod 600):
-#   */15 * * * * root . /etc/modelport/backup.env && /opt/modelport-lite/scripts/backup.sh >>/var/log/modelport-backup.log 2>&1
+# Cron on data-core (installed by deploy_to_vms.sh to /etc/cron.d/modelport-backup):
+#   */15 * * * * root PG_CONTAINER=modelport-data-postgres-1 /opt/modelport/scripts/backup.sh >>/var/log/modelport-backup.log 2>&1
 #
 # Output (W14 format):
 #   modelport-<UTC>.sql.gz   plain SQL dump (gzip -9)

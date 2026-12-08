@@ -776,7 +776,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "modelport:sli_error_ratio:rate5m / 0.005",
+          "expr": "(modelport:sli_error_ratio:rate5m or vector(0)) / 0.005",
           "legendFormat": "5m burn",
           "refId": "A",
           "range": true
@@ -786,7 +786,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "modelport:sli_error_ratio:rate15m / 0.005",
+          "expr": "(modelport:sli_error_ratio:rate15m or vector(0)) / 0.005",
           "legendFormat": "15m burn",
           "refId": "B",
           "range": true

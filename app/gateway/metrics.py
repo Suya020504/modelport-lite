@@ -37,6 +37,12 @@ class Metrics:
         self.pii_blocked = Counter(
             "modelport_pii_blocked_total", "Prompts blocked by PII guardrail (422)", ["dept", "type"], registry=r
         )
+        self.output_pii_redacted = Counter(
+            "modelport_output_pii_redacted_total",
+            "Upstream completions redacted by output PII guardrail",
+            ["dept", "type"],
+            registry=r,
+        )
         self.cache_hits = Counter("modelport_cache_hits_total", "Prompt cache hits", ["dept"], registry=r)
         self.cache_misses = Counter("modelport_cache_misses_total", "Prompt cache misses", ["dept"], registry=r)
         self.cache_bypass = Counter(
@@ -48,6 +54,30 @@ class Metrics:
         )
         self.budget_blocked = Counter(
             "modelport_budget_blocked_total", "Requests rejected by budget reservation (429)", ["dept"], registry=r
+        )
+        self.policy_downgrades = Counter(
+            "modelport_policy_downgrades_total",
+            "Soft-cap budget policy downgrades (frontier -> sllm)",
+            ["dept", "reason"],
+            registry=r,
+        )
+        self.budget_overrun_usd = Counter(
+            "modelport_budget_overrun_usd_total",
+            "Upstream billed delta exceeding conservative reservation estimate (USD)",
+            ["dept"],
+            registry=r,
+        )
+        self.reservations_reaped = Counter(
+            "modelport_reservations_reaped_total",
+            "Expired orphaned reservations reclaimed by TTL sweeper",
+            ["dept"],
+            registry=r,
+        )
+        self.idempotent_replays = Counter(
+            "modelport_idempotent_replays_total",
+            "Duplicate requests replayed via Idempotency-Key without re-billing",
+            ["dept"],
+            registry=r,
         )
         self.fallback = Counter(
             "modelport_fallback_total", "Automatic mock-frontier -> mock-sllm fallbacks", ["dept"], registry=r
@@ -77,7 +107,7 @@ class Metrics:
         )
         self.settlement_failures = Counter(
             "modelport_settlement_failures_total",
-            "Settlements that could not be written (reservation kept = conservative)",
+            "Settlements that could not be written (reservation held until TTL sweeper reclaims)",
             registry=r,
         )
         self.budget_ratio = Gauge(

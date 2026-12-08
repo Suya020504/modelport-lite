@@ -7,6 +7,8 @@ locals {
   common_cloudinit = {
     vip_address         = var.vip_address
     subnet_cidr         = var.network_cidr
+    vpn_cidr            = var.ssh_allowed_cidr
+    vpn_nat_cidr        = var.vpn_nat_cidr
     edge1_ip            = var.edge_app_ips[0]
     edge2_ip            = var.edge_app_ips[1]
     ops_ip              = var.model_ops_ip

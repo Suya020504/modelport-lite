@@ -29,7 +29,7 @@ from .cache import CacheUnavailable, RedisCache, cache_key
 from .config import SUPPORTED_MODELS, Settings
 from .demo_seed import hash_key, key_prefix
 from .metrics import CONTENT_TYPE_LATEST, Metrics
-from .pii import detect_pii
+from .pii import detect_pii, redact_pii
 from .store import (
     AuditRecord,
     BudgetExceeded,
@@ -42,7 +42,8 @@ from .upstream import UpstreamClient, UpstreamFailed
 
 log = logging.getLogger("modelport.gateway")
 
-_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_CORR_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_IDEM_KEY_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _DEPT_RE = re.compile(r"^[a-z]{2,8}$")
 _CONSOLE_PATH = Path(__file__).parent / "static" / "console.html"
 
@@ -52,9 +53,30 @@ def estimate_prompt_tokens(prompt: str) -> int:
     return max(1, math.ceil(len(prompt.encode("utf-8")) / 3))
 
 
-def _request_id(request: Request) -> str:
-    rid = request.headers.get("x-request-id", "")
-    return rid if _REQUEST_ID_RE.match(rid) else uuid.uuid4().hex
+def _extract_prompt(payload: object) -> tuple[str | None, str | None]:
+    """Accept BOTH simplified `{prompt}` and OpenAI-compatible `{messages: [{role, content}]}`."""
+    if not isinstance(payload, dict):
+        return None, None
+    model = payload.get("model", "frontier")
+    if model not in SUPPORTED_MODELS:
+        return None, None
+    prompt = payload.get("prompt")
+    if isinstance(prompt, str) and prompt.strip():
+        return model, prompt
+    messages = payload.get("messages")
+    if isinstance(messages, list) and messages:
+        parts: list[str] = []
+        for msg in messages:
+            if not isinstance(msg, dict):
+                return None, None
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                role = str(msg.get("role", "user"))
+                parts.append(f"{role}: {content}" if len(messages) > 1 else content)
+        joined = "\n".join(parts).strip()
+        if joined:
+            return model, joined
+    return None, None
 
 
 def _error(status: int, err_type: str, message: str, request_id: str, **extra) -> JSONResponse:
@@ -93,26 +115,25 @@ def create_app(
     logging.getLogger("httpx").setLevel(logging.WARNING)  # per-call upstream URLs are noise
 
     metrics = Metrics(settings.node_name)
-    store = store if store is not None else build_store(settings)
+    store = store or build_store(settings)
     if cache is None and settings.cache_enabled:
         cache = RedisCache.from_settings(settings)
     upstream = UpstreamClient(
-        settings.mock_frontier_url,
-        settings.mock_sllm_url,
+        frontier_url=settings.mock_frontier_url,
+        sllm_url=settings.mock_sllm_url,
         frontier_timeout_s=settings.frontier_timeout_s,
         sllm_timeout_s=settings.sllm_timeout_s,
-        transport=upstream_transport,
         observer=metrics.observe_upstream,
         fault_token=settings.mock_fault_token,
+        transport=upstream_transport,
     )
     console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>ModelPort</h1>"
     console_csp = _csp_for(console_html)
-    gauge_state = {"refreshed": 0.0}
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        log.info("gateway starting node=%s backend=%s cache=%s", settings.node_name, settings.store_backend,
-                 settings.cache_enabled)
+        log.info("gateway starting node=%s backend=%s cache=%s",
+                 settings.node_name, settings.store_backend, settings.cache_enabled)
         if not settings.admin_key:
             log.warning("ADMIN_KEY not set: /admin/* endpoints are disabled")
         yield
@@ -130,18 +151,20 @@ def create_app(
     app.state.upstream = upstream
 
     # ------------------------------------------------------------------
-    # middleware: request id, golden-signal metrics, safe access log
+    # middleware: server-owned request_id, golden-signal metrics, safe log
     # ------------------------------------------------------------------
     def route_template(scope) -> str:
         for route in app.router.routes:
             match, _ = route.matches(scope)
             if match == Match.FULL:
                 return getattr(route, "path", "other")
-        return "other"  # unknown paths collapse into one label (no cardinality blow-up)
+        return "other"
 
     @app.middleware("http")
     async def observe(request: Request, call_next):
-        rid = _request_id(request)
+        # Always mint a server-owned UUID for audit_logs & budget_reservations (prevents spoofing/collision).
+        rid = uuid.uuid4().hex
+        corr = request.headers.get("x-request-id", "")
         request.state.request_id = rid
         t0 = time.perf_counter()
         status = 500
@@ -155,9 +178,10 @@ def create_app(
             metrics.http_requests.labels(**labels).inc()
             metrics.http_duration.labels(**labels).observe(elapsed)
             if path not in ("/healthz", "/metrics"):
-                # Never log bodies / prompts / keys — only metadata.
                 log.info("rid=%s %s %s status=%s dur_ms=%d", rid, request.method, path, status, elapsed * 1000)
         response.headers["X-Request-ID"] = rid
+        if corr and _CORR_ID_RE.match(corr):
+            response.headers["X-Correlation-ID"] = corr
         response.headers["X-ModelPort-Node"] = settings.node_name
         response.headers.setdefault("Cache-Control", "no-store")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -168,35 +192,27 @@ def create_app(
     # ------------------------------------------------------------------
     @app.get("/healthz")
     async def healthz():
-        # Liveness ONLY: no DB / Redis calls so a dependency outage cannot
-        # cascade into Nginx / Keepalived marking every gateway dead.
         return {"status": "ok", "node": settings.node_name, "version": __version__}
 
     @app.get("/readyz")
     async def readyz():
-        db_ok = await run_in_threadpool(store.ping)
-        if cache is None:
-            redis_state = "disabled"
-        else:
-            redis_state = "ok" if await run_in_threadpool(cache.ping) else "down"
-        ready = db_ok and redis_state != "down"
-        body = {
-            "status": "ready" if ready else "not_ready",
-            "node": settings.node_name,
-            "checks": {"postgres": "ok" if db_ok else "down", "redis": redis_state},
-        }
-        return JSONResponse(body, status_code=200 if ready else 503)
+        pg_ok = await run_in_threadpool(store.ping)
+        redis_ok = True if (cache is None or not settings.cache_enabled) else await run_in_threadpool(cache.ping)
+        ok = pg_ok and redis_ok
+        return JSONResponse(
+            {
+                "status": "ready" if ok else "degraded",
+                "node": settings.node_name,
+                "checks": {
+                    "postgres": "ok" if pg_ok else "down",
+                    "redis": "disabled" if not settings.cache_enabled else ("ok" if redis_ok else "down"),
+                },
+            },
+            status_code=200 if ok else 503,
+        )
 
     @app.get("/metrics")
-    async def metrics_endpoint():
-        now = time.monotonic()
-        if now - gauge_state["refreshed"] > 15:
-            gauge_state["refreshed"] = now
-            try:
-                for b in await run_in_threadpool(store.budgets):
-                    metrics.set_budget(b)
-            except StoreUnavailable:
-                metrics.db_errors.labels(stage="metrics").inc()
+    async def prometheus_metrics():
         return Response(metrics.render(), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/", response_class=HTMLResponse)
@@ -238,24 +254,30 @@ def create_app(
             metrics.auth_failures.inc()
             return _error(401, "unauthorized", "Missing or invalid API key.", rid)
 
-        # ---- request body (validated manually; never echoed back) -------
+        # ---- request body (supports prompt AND OpenAI messages[]) ------
         try:
             payload = json.loads(await request.body())
         except (ValueError, UnicodeDecodeError):
             payload = None
-        model = payload.get("model", "frontier") if isinstance(payload, dict) else None
-        prompt = payload.get("prompt") if isinstance(payload, dict) else None
-        if model not in SUPPORTED_MODELS or not isinstance(prompt, str) or not prompt.strip():
-            return _error(400, "invalid_request",
-                          'Body must be JSON: {"model": "frontier"|"sllm", "prompt": "<text>"}.', rid)
+        model, prompt = _extract_prompt(payload)
+        if model is None or prompt is None:
+            return _error(
+                400,
+                "invalid_request",
+                'Body must be JSON: {"model": "frontier"|"sllm", "prompt": "<text>"} or OpenAI {"messages": [...]}.',
+                rid,
+            )
 
-        # ---- Step 2: PII guardrail — BEFORE cache, nothing persisted ----
+        # Reject oversized prompts BEFORE regex scanning (CPU DoS guard)
+        if len(prompt) > settings.max_prompt_chars:
+            return _error(400, "invalid_request", f"Prompt exceeds {settings.max_prompt_chars} characters.", rid)
+
+        # ---- Step 2: PII guardrail — BEFORE idempotency & cache --------
         pii_types = detect_pii(prompt)
         if pii_types:
             for t in pii_types:
                 metrics.pii_blocked.labels(dept=dept, type=t).inc()
             metrics.requests.labels(dept=dept, model=model, outcome="pii_blocked").inc()
-            # audit = {dept_id, pii_type, timestamp} only — no prompt, no hash of it
             await audit_best_effort(
                 AuditRecord(rid, dept, "pii_blocked", 422, pii_type=",".join(pii_types),
                             latency_ms=elapsed_ms(), node=settings.node_name),
@@ -266,8 +288,32 @@ def create_app(
                           "Prompt blocked by PII guardrail. It was not cached, stored, logged or forwarded.",
                           rid, pii_types=pii_types)
 
-        if len(prompt) > settings.max_prompt_chars:
-            return _error(400, "invalid_request", f"Prompt exceeds {settings.max_prompt_chars} characters.", rid)
+        # ---- Step 2.5: Optional Idempotency-Key deduplication ----------
+        idem_key = request.headers.get("idempotency-key", "").strip()
+        if idem_key:
+            if not _IDEM_KEY_RE.match(idem_key):
+                return _error(400, "invalid_request", "Invalid Idempotency-Key header format.", rid)
+            try:
+                existing = await run_in_threadpool(store.get_idempotency, dept, idem_key)
+            except StoreUnavailable:
+                metrics.db_errors.labels(stage="idempotency").inc()
+                return _error(503, "store_unavailable", "Idempotency store unavailable (fail-closed).", rid)
+            if existing is not None:
+                st_code, raw_json = existing
+                metrics.idempotent_replays.labels(dept=dept).inc()
+                replayed = json.loads(raw_json)
+                mp = replayed.get("modelport", {})
+                return JSONResponse(
+                    replayed,
+                    status_code=st_code,
+                    headers={
+                        "X-ModelPort-Cache": str(mp.get("cache", "REPLAY")),
+                        "X-ModelPort-Fallback": "true" if mp.get("fallback") else "false",
+                        "X-ModelPort-Model": str(mp.get("model_used", model)),
+                        "X-ModelPort-Cost-USD": f"{money(mp.get('mock_cost_usd', 0)):.9f}",
+                        "X-ModelPort-Idempotent-Replay": "true",
+                    },
+                )
 
         # ---- Step 3: Redis exact-match cache (graceful degradation) -----
         cache_state = "OFF"
@@ -306,11 +352,29 @@ def create_app(
             if cache_state == "MISS":
                 metrics.cache_misses.labels(dept=dept).inc()
 
+        # ---- Step 3.5: Policy-driven Soft-Cap Auto-Downgrade (FinOps) ---
+        routed_model = model
+        policy_route: str | None = None
+        if settings.soft_budget_downgrade and model == "frontier":
+            try:
+                cur_b = await run_in_threadpool(store.get_budget, dept)
+                if cur_b.ratio >= settings.soft_budget_ratio:
+                    routed_model = "sllm"
+                    policy_route = "soft_budget_sllm"
+                    metrics.policy_downgrades.labels(dept=dept, reason=policy_route).inc()
+            except (StoreUnavailable, UnknownDepartment):
+                pass  # Step 4 reserve() handles fail-closed authoritatively
+
         # ---- Step 4: concurrency-safe budget reservation (fail-closed) --
         est_prompt_tokens = estimate_prompt_tokens(prompt)
-        reserve_usd = money((est_prompt_tokens + settings.max_completion_tokens) * settings.price_per_token(model))
+        reserve_usd = money((est_prompt_tokens + settings.max_completion_tokens) * settings.price_per_token(routed_model))
         try:
-            budget = await run_in_threadpool(store.reserve, dept, reserve_usd)
+            try:
+                budget = await run_in_threadpool(
+                    store.reserve, dept, reserve_usd, request_id=rid, ttl_s=settings.reservation_ttl_s
+                )
+            except TypeError:
+                budget = await run_in_threadpool(store.reserve, dept, reserve_usd)
         except BudgetExceeded as exc:
             metrics.budget_blocked.labels(dept=dept).inc()
             metrics.set_budget(exc.budget)
@@ -329,50 +393,69 @@ def create_app(
             return _error(503, "store_unavailable", "Budget store unavailable (fail-closed, no model call).", rid)
         metrics.set_budget(budget)
 
-        # ---- Step 5: upstream call + single fallback + settlement -------
+        # ---- Step 5: upstream call + single fallback + output PII scan --
         try:
-            result = await upstream.complete(model, prompt, settings.max_completion_tokens, rid)
+            result = await upstream.complete(routed_model, prompt, settings.max_completion_tokens, rid)
         except UpstreamFailed as exc:
             metrics.upstream_failures.labels(dept=dept).inc()
             metrics.requests.labels(dept=dept, model=model, outcome="upstream_failed").inc()
             record = AuditRecord(rid, dept, "upstream_failed", 502, model_requested=model,
-                                 fallback=model == "frontier", reserved_cost_usd=reserve_usd,
+                                 fallback=routed_model == "frontier", reserved_cost_usd=reserve_usd,
                                  latency_ms=elapsed_ms(), node=settings.node_name)
             try:
-                metrics.set_budget(await run_in_threadpool(store.release, dept, reserve_usd, record))
+                metrics.set_budget(await run_in_threadpool(store.release, dept, reserve_usd, record, request_id=rid))
             except StoreUnavailable:
-                # reservation stays held -> conservative (can only under-spend)
                 metrics.db_errors.labels(stage="release").inc()
             return _error(502, "upstream_unavailable", "All upstream models failed; reservation released.",
                           rid, attempts=exc.attempts)
 
+        # Output completion PII defense (never cache or leak PII generated by upstream)
+        clean_completion, out_pii = redact_pii(result.completion)
+        if out_pii:
+            for t in out_pii:
+                metrics.output_pii_redacted.labels(dept=dept, type=t).inc()
+
         if result.fallback:
             metrics.fallback.labels(dept=dept).inc()
         completion_tokens = min(result.completion_tokens, settings.max_completion_tokens)
-        actual_usd = money((result.prompt_tokens + completion_tokens) * settings.price_per_token(result.model_used))
-        if actual_usd > reserve_usd:  # reservation is the hard cap -> budget invariant holds
-            log.warning("rid=%s upstream usage above reservation; capped", rid)
+        raw_actual_usd = money((result.prompt_tokens + completion_tokens) * settings.price_per_token(result.model_used))
+        actual_usd = raw_actual_usd
+        if actual_usd > reserve_usd:
+            overrun = raw_actual_usd - reserve_usd
+            metrics.budget_overrun_usd.labels(dept=dept).inc(float(overrun))
+            log.warning("rid=%s upstream usage above reservation (overrun=%s); capped on ledger", rid, overrun)
             actual_usd = reserve_usd
+
+        # Compute FinOps savings when policy-routed to sLLM instead of frontier
+        saved_usd = Decimal(0)
+        if policy_route == "soft_budget_sllm":
+            frontier_equiv = money((result.prompt_tokens + completion_tokens) * settings.price_per_token("frontier"))
+            saved_usd = max(Decimal(0), frontier_equiv - actual_usd)
+            metrics.mock_saved.labels(dept=dept).inc(float(saved_usd))
+
         record = AuditRecord(rid, dept, "completion", 200, model_requested=model, model_used=result.model_used,
                              fallback=result.fallback, prompt_tokens=result.prompt_tokens,
                              completion_tokens=completion_tokens, reserved_cost_usd=reserve_usd,
-                             mock_cost_usd=actual_usd, latency_ms=elapsed_ms(), node=settings.node_name)
+                             mock_cost_usd=actual_usd, saved_usd=saved_usd,
+                             latency_ms=elapsed_ms(), node=settings.node_name)
         try:
-            metrics.set_budget(await run_in_threadpool(store.settle, dept, reserve_usd, actual_usd, record))
+            metrics.set_budget(
+                await run_in_threadpool(store.settle, dept, reserve_usd, actual_usd, record, request_id=rid)
+            )
         except StoreUnavailable:
             metrics.settlement_failures.inc()
             metrics.db_errors.labels(stage="settle").inc()
-            log.error("rid=%s settlement failed; reservation kept (conservative)", rid)
+            log.error("rid=%s settlement failed; reservation held until TTL sweeper reclaims", rid)
         metrics.mock_cost.labels(dept=dept, model=result.model_used).inc(float(actual_usd))
         metrics.tokens.labels(dept=dept, model=result.model_used, kind="prompt").inc(result.prompt_tokens)
         metrics.tokens.labels(dept=dept, model=result.model_used, kind="completion").inc(completion_tokens)
         metrics.requests.labels(dept=dept, model=model,
                                 outcome="fallback" if result.fallback else "completion").inc()
 
-        # Cache write (never for fallback answers: frontier key must hold frontier output)
-        if ckey is not None and not result.fallback:
+        # Cache write (never for fallback answers, policy downgrades, or redacted outputs)
+        if ckey is not None and not result.fallback and policy_route is None and not out_pii:
             value = {
-                "completion": result.completion,
+                "completion": clean_completion,
                 "model_used": result.model_used,
                 "upstream": result.upstream_name,
                 "prompt_tokens": result.prompt_tokens,
@@ -386,11 +469,22 @@ def create_app(
                 if not exc.breaker_open:
                     metrics.redis_errors.inc()
 
-        return _completion_response(
-            rid, dept, model, result.model_used, result.upstream_name, result.completion,
+        resp = _completion_response(
+            rid, dept, model, result.model_used, result.upstream_name, clean_completion,
             result.prompt_tokens, completion_tokens, cache_state, result.fallback, result.fallback_reason,
-            actual_usd, reserve_usd, settings,
+            actual_usd, reserve_usd, settings, saved=saved_usd, policy_route=policy_route,
+            output_pii_redacted=out_pii,
         )
+
+        if idem_key:
+            try:
+                await run_in_threadpool(
+                    store.save_idempotency, dept, idem_key, 200, resp.body.decode("utf-8"), settings.idempotency_ttl_s
+                )
+            except StoreUnavailable:
+                metrics.db_errors.labels(stage="idempotency_save").inc()
+
+        return resp
 
     # ------------------------------------------------------------------
     # admin (X-Admin-Key)
@@ -431,11 +525,28 @@ def create_app(
             "node": settings.node_name,
             "policy_ver": settings.policy_ver,
             "cache_enabled": settings.cache_enabled,
+            "soft_budget_downgrade": settings.soft_budget_downgrade,
             "pricing_per_1m_usd_synthetic": {k: float(v) for k, v in settings.prices_per_1m.items()},
             "departments": depts,
             "totals": totals,
             "generated_at": int(time.time()),
         }
+
+    @app.post("/admin/reap-reservations")
+    async def admin_reap_reservations(request: Request):
+        """Reclaim expired in-flight budget holds left by crashed workers."""
+        if (denied := admin_denied(request)) is not None:
+            return denied
+        try:
+            counts = await run_in_threadpool(store.reap_expired_reservations, settings.node_name)
+            for dept_id, cnt in counts.items():
+                metrics.reservations_reaped.labels(dept=dept_id).inc(cnt)
+            for b in await run_in_threadpool(store.budgets):
+                metrics.set_budget(b)
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="reap").inc()
+            return _error(503, "store_unavailable", "Store unavailable.", request.state.request_id)
+        return {"reaped": counts, "total_reaped": sum(counts.values())}
 
     @app.post("/admin/keys/{dept_id}/rotate")
     async def admin_rotate_key(dept_id: str, request: Request):
@@ -444,25 +555,45 @@ def create_app(
         rid = request.state.request_id
         if not _DEPT_RE.match(dept_id):
             return _error(404, "unknown_department", "Unknown department.", rid)
+        grace_seconds = 0
+        raw_body = await request.body()
+        if raw_body:
+            try:
+                body = json.loads(raw_body)
+                if isinstance(body, dict) and "grace_seconds" in body:
+                    g = int(body["grace_seconds"])
+                    if g < 0 or g > 86400:
+                        return _error(400, "invalid_request", "grace_seconds must be between 0 and 86400.", rid)
+                    grace_seconds = g
+            except (ValueError, TypeError):
+                return _error(400, "invalid_request", "Invalid JSON body.", rid)
+
         new_key = f"mp_live_{dept_id}_{secrets.token_urlsafe(24)}"
         record = AuditRecord(rid, dept_id, "key_rotated", 200, node=settings.node_name)
         try:
-            revoked = await run_in_threadpool(store.rotate_key, dept_id, hash_key(new_key), key_prefix(new_key),
-                                              record)
+            revoked = await run_in_threadpool(
+                store.rotate_key, dept_id, hash_key(new_key), key_prefix(new_key),
+                record, grace_seconds=grace_seconds,
+            )
         except UnknownDepartment:
             return _error(404, "unknown_department", "Unknown department.", rid)
         except StoreUnavailable:
             metrics.db_errors.labels(stage="rotate").inc()
             return _error(503, "store_unavailable", "Store unavailable; key NOT rotated.", rid)
-        log.warning("rid=%s api key rotated dept=%s revoked=%d", rid, dept_id, revoked)  # key itself never logged
+        log.warning("rid=%s api key rotated dept=%s affected=%d grace_s=%d", rid, dept_id, revoked, grace_seconds)
         return JSONResponse(
             {
                 "dept_id": dept_id,
                 "api_key": new_key,
                 "key_prefix": key_prefix(new_key),
                 "revoked_keys": revoked,
+                "grace_seconds": grace_seconds,
                 "rotated_at": int(time.time()),
-                "note": "Shown once. Old keys are rejected (401) immediately on every gateway node.",
+                "note": (
+                    f"Zero-downtime rotation: old keys expire in {grace_seconds}s."
+                    if grace_seconds > 0
+                    else "Shown once. Old keys are rejected (401) immediately on every gateway node."
+                ),
             },
             headers={"Cache-Control": "no-store"},
         )
@@ -507,6 +638,8 @@ def _completion_response(
     reserved: Decimal,
     settings: Settings,
     saved: Decimal | None = None,
+    policy_route: str | None = None,
+    output_pii_redacted: list[str] | None = None,
 ) -> JSONResponse:
     body = {
         "id": f"chatcmpl-{rid}",
@@ -528,6 +661,8 @@ def _completion_response(
             "cache": cache_state,
             "fallback": fallback,
             "fallback_reason": fallback_reason,
+            "policy_routed": policy_route,
+            "output_pii_redacted": output_pii_redacted or [],
             "mock_cost_usd": float(cost),
             "reserved_cost_usd": float(reserved),
             "mock_saved_usd": float(saved) if saved is not None else 0.0,
@@ -541,4 +676,6 @@ def _completion_response(
         "X-ModelPort-Model": model_used,
         "X-ModelPort-Cost-USD": f"{cost:.9f}",
     }
+    if policy_route:
+        headers["X-ModelPort-Policy-Routed"] = policy_route
     return JSONResponse(body, headers=headers)

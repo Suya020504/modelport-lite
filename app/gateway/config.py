@@ -75,6 +75,15 @@ class Settings:
     max_completion_tokens: int = 256
     max_prompt_chars: int = 8000
 
+    # Red-team hardened FinOps & reliability controls
+    # Soft-Cap Auto-Downgrade: when enabled and a dept reaches >= soft_budget_ratio
+    # (e.g. 0.80 = 80%), `frontier` requests automatically route to `sllm` (7.5x cheaper)
+    # to preserve continuity before Hard Cap 100% HTTP 429.
+    soft_budget_downgrade: bool = False
+    soft_budget_ratio: float = 0.80
+    reservation_ttl_s: int = 30
+    idempotency_ttl_s: int = 3600
+
     prices_per_1m: dict[str, Decimal] = field(default_factory=lambda: dict(DEFAULT_PRICES_PER_1M))
 
     def price_per_token(self, model: str) -> Decimal:
@@ -120,5 +129,9 @@ class Settings:
             sllm_timeout_s=_env_float("SLLM_TIMEOUT_S", 3.0),
             max_completion_tokens=_env_int("MAX_COMPLETION_TOKENS", 256),
             max_prompt_chars=_env_int("MAX_PROMPT_CHARS", 8000),
+            soft_budget_downgrade=_env_bool("SOFT_BUDGET_DOWNGRADE", False),
+            soft_budget_ratio=_env_float("SOFT_BUDGET_RATIO", 0.80),
+            reservation_ttl_s=_env_int("RESERVATION_TTL_S", 30),
+            idempotency_ttl_s=_env_int("IDEMPOTENCY_TTL_S", 3600),
             prices_per_1m=prices,
         )

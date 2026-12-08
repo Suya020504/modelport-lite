@@ -43,7 +43,9 @@ write_files:
       ufw --force reset
       ufw default deny incoming
       ufw default allow outgoing
-      ufw allow 22/tcp comment 'SSH via VR port-forward'
+      ufw allow from ${vpn_cidr} to any port 22 proto tcp comment 'SSH via VPN CIDR'
+      ufw allow from ${vpn_nat_cidr} to any port 22 proto tcp comment 'SSH via VPN SNAT'
+      ufw allow from 192.168.10.1 to any port 22 proto tcp comment 'SSH via CloudStack VR'
       %{ if role == "edge-app" ~}
       ufw allow 80/tcp comment 'HTTP redirect'
       ufw allow 443/tcp comment 'HTTPS gateway'
@@ -74,7 +76,9 @@ write_files:
       ufw allow from ${edge2_ip} to any port 8001 proto tcp comment 'edge-app-2 to mock-frontier'
       ufw allow from ${edge1_ip} to any port 8002 proto tcp comment 'edge-app-1 to mock-sllm'
       ufw allow from ${edge2_ip} to any port 8002 proto tcp comment 'edge-app-2 to mock-sllm'
-      ufw allow 3000/tcp comment 'Grafana AX Portal via VR firewall'
+      ufw allow from ${vpn_cidr} to any port 3000 proto tcp comment 'Grafana AX Portal via VPN CIDR'
+      ufw allow from ${vpn_nat_cidr} to any port 3000 proto tcp comment 'Grafana AX Portal via VPN SNAT'
+      ufw allow from 192.168.10.1 to any port 3000 proto tcp comment 'Grafana AX Portal via VR'
       ufw allow from ${subnet_cidr} to any port 9090 proto tcp comment 'Prometheus internal'
       %{ endif ~}
       ufw --force enable

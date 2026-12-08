@@ -16,19 +16,19 @@ groups:
 
       - record: modelport:sli_error_ratio:rate5m
         expr: |
-          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[5m]))
+          (sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[5m])) or vector(0))
           /
           sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[5m]))
 
       - record: modelport:sli_error_ratio:rate15m
         expr: |
-          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[15m]))
+          (sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[15m])) or vector(0))
           /
           sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[15m]))
 
       - record: modelport:sli_error_ratio:rate1h
         expr: |
-          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[1h]))
+          (sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[1h])) or vector(0))
           /
           sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[1h]))
 

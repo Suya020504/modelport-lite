@@ -81,7 +81,9 @@ function post(key, prompt, tags) {
 }
 
 export function abuse() {
-  const res = post(LEAKED_KEY, `유출 키 악용 요청 ${__VU}-${__ITER}-${Math.random()}`, { phase: 'abuse' });
+  // Base36 nonce avoids 16-digit decimal substrings from Math.random()
+  const nonce = Math.random().toString(36).slice(2, 10);
+  const res = post(LEAKED_KEY, `유출 키 악용 요청 ${__VU}-${__ITER}-${nonce}`, { phase: 'abuse' });
   if (rotated()) {
     if (res.status === 401) revokedRejected.add(1); else revokedAccepted.add(1);
     check(res, { 'revoked key -> 401': (r) => r.status === 401 });
@@ -94,8 +96,8 @@ export function abuse() {
 export function exfiltrate() {
   const p = PII_PROMPTS[__ITER % PII_PROMPTS.length];
   const res = post(LEAKED_KEY, p.text, { phase: 'pii', pii: p.type });
-  // before rotation: 422 (guardrail) · after rotation: 401 (auth runs first)
-  const ok = res.status === 422 || (rotated() && res.status === 401);
+  // before rotation: 422 (guardrail) · on/after ROTATE_AT: 401 (auth runs first, <1s revocation)
+  const ok = res.status === 422 || ((ADMIN_KEY && elapsed() >= ROTATE_AT) && res.status === 401);
   if (ok) piiBlocked.add(1, { pii: p.type }); else piiNotBlocked.add(1, { pii: p.type });
   check(res, {
     'PII never served': () => ok,

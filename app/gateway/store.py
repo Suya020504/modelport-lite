@@ -1,21 +1,23 @@
-"""Persistence layer: department keys, concurrency-safe budget, audit log.
+"""Persistence layer: department keys, concurrency-safe budget, reservation TTL,
+monthly rollover, idempotency deduplication, and append-only audit log.
 
 Two interchangeable implementations of the same contract:
 
-* ``PostgresStore`` (production, VM3 data-core): psycopg 3 + connection pool.
-  Budget reservation runs inside one transaction holding a row lock taken by
-  ``SELECT ... FOR UPDATE`` on the department row, so concurrent gateway
+* ``PostgresStore`` (production, VM3 data-core & GitHub CI PG16 test): psycopg 3 +
+  connection pool. Budget reservation runs inside one transaction holding a row lock
+  taken by ``SELECT ... FOR UPDATE`` on the department row, so concurrent gateway
   workers/nodes are serialised per department and can never overspend.
 
-* ``SQLiteStore`` (local pytest / dev without PostgreSQL): every write
-  transaction starts with ``BEGIN IMMEDIATE`` which takes the database write
-  lock *before* the budget row is read — the same "lock, read, check, write,
-  commit" semantics as ``SELECT ... FOR UPDATE``. Tests hammer it from many
-  OS threads to prove the invariant ``spent + reserved <= budget``.
+* ``SQLiteStore`` (local pytest / dev without PostgreSQL): every write transaction
+  starts with ``BEGIN IMMEDIATE`` (lock-read-check-write-commit semantics).
 
-Any database error is surfaced as ``StoreUnavailable`` so the pipeline can
-fail closed (HTTP 503). Raw prompts are never written: the audit table has no
-prompt column at all.
+Red-team hardened:
+- Atomic UTC monthly rollover (`budget_month` checked & reset inside the same lock).
+- `budget_reservations` table + TTL expiry sweeper (`reap_expired_reservations`) so
+  process crashes (`kill -9` / OOM) between reserve and settle never leak budget forever.
+- Optional `grace_seconds` on `rotate_key` (0 = S4 instant incident revoke, >0 =
+  zero-downtime planned rotation via `api_keys.expires_at`).
+- Per-department `idempotency_records` table preventing double billing on client retries.
 """
 
 from __future__ import annotations
@@ -24,16 +26,22 @@ import logging
 import math
 import sqlite3
 import threading
+import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Iterator, Protocol
+from typing import Callable, Iterator, Protocol
 
 from .demo_seed import DEMO_DEPARTMENTS, demo_key, hash_key, key_prefix
 
 log = logging.getLogger("modelport.store")
 
 MONEY_Q = Decimal("0.000000001")  # NUMERIC(18,9)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 def money(value) -> Decimal:
@@ -54,6 +62,7 @@ class DeptBudget:
     monthly_budget_usd: Decimal
     spent_usd: Decimal
     reserved_usd: Decimal
+    budget_month: str = ""
 
     @property
     def ratio(self) -> float:
@@ -76,6 +85,7 @@ EVENT_TYPES = (
     "budget_blocked",
     "upstream_failed",
     "key_rotated",
+    "reservation_reaped",
 )
 
 
@@ -179,11 +189,14 @@ def _summary_rows(rows) -> list[dict]:
 
 class Store(Protocol):
     def authenticate(self, key_hash: str) -> str | None: ...
-    def reserve(self, dept_id: str, amount: Decimal) -> DeptBudget: ...
-    def settle(self, dept_id: str, reserved: Decimal, actual: Decimal, audit: AuditRecord) -> DeptBudget: ...
-    def release(self, dept_id: str, reserved: Decimal, audit: AuditRecord | None = None) -> DeptBudget: ...
+    def reserve(self, dept_id: str, amount: Decimal, *, request_id: str | None = None, ttl_s: int = 30) -> DeptBudget: ...
+    def settle(self, dept_id: str, reserved: Decimal, actual: Decimal, audit: AuditRecord, *, request_id: str | None = None) -> DeptBudget: ...
+    def release(self, dept_id: str, reserved: Decimal, audit: AuditRecord | None = None, *, request_id: str | None = None) -> DeptBudget: ...
+    def reap_expired_reservations(self, node: str | None = None) -> dict[str, int]: ...
+    def get_idempotency(self, dept_id: str, idem_key: str) -> tuple[int, str] | None: ...
+    def save_idempotency(self, dept_id: str, idem_key: str, status_code: int, response_json: str, ttl_s: int = 3600) -> None: ...
     def insert_audit(self, audit: AuditRecord) -> None: ...
-    def rotate_key(self, dept_id: str, new_key_hash: str, new_key_prefix: str, audit: AuditRecord) -> int: ...
+    def rotate_key(self, dept_id: str, new_key_hash: str, new_key_prefix: str, audit: AuditRecord, *, grace_seconds: int = 0) -> int: ...
     def get_budget(self, dept_id: str) -> DeptBudget: ...
     def budgets(self) -> list[DeptBudget]: ...
     def summary(self) -> list[dict]: ...
@@ -192,11 +205,12 @@ class Store(Protocol):
 
 
 # ---------------------------------------------------------------------------
-# PostgreSQL (production)
+# PostgreSQL (production & real PG16 CI concurrency verification)
 # ---------------------------------------------------------------------------
 class PostgresStore:
-    def __init__(self, settings):
+    def __init__(self, settings, clock: Callable[[], datetime] = utc_now):
         self._s = settings
+        self._clock = clock
         self._pool = None
         self._lock = threading.Lock()
 
@@ -235,7 +249,6 @@ class PostgresStore:
         from psycopg_pool import PoolTimeout
 
         try:
-            # pool.connection(): COMMIT on success, ROLLBACK on any exception
             with self._get_pool().connection() as conn:
                 yield conn
         except (BudgetExceeded, UnknownDepartment):
@@ -246,44 +259,107 @@ class PostgresStore:
 
     @staticmethod
     def _budget(dept_id: str, row) -> DeptBudget:
-        return DeptBudget(dept_id, money(row[0]), money(row[1]), money(row[2]))
+        bmonth = row[3] if len(row) > 3 else ""
+        return DeptBudget(dept_id, money(row[0]), money(row[1]), money(row[2]), bmonth or "")
 
     def authenticate(self, key_hash: str) -> str | None:
+        now = self._clock()
         with self._tx() as conn:
             row = conn.execute(
                 "SELECT k.dept_id FROM api_keys k JOIN departments d ON d.dept_id = k.dept_id "
-                "WHERE k.key_hash = %s AND k.is_active AND d.is_active",
-                (key_hash,),
+                "WHERE k.key_hash = %s AND k.is_active AND d.is_active "
+                "AND (k.expires_at IS NULL OR k.expires_at > %s)",
+                (key_hash, now),
             ).fetchone()
         return row[0] if row else None
 
-    def reserve(self, dept_id: str, amount: Decimal) -> DeptBudget:
+    def _reap_locked_dept(self, conn, dept_id: str, now: datetime) -> Decimal:
+        expired = conn.execute(
+            "DELETE FROM budget_reservations WHERE dept_id = %s AND expires_at <= %s RETURNING amount_usd",
+            (dept_id, now),
+        ).fetchall()
+        if not expired:
+            return Decimal(0)
+        return money(sum(money(r[0]) for r in expired))
+
+    def reserve(
+        self,
+        dept_id: str,
+        amount: Decimal,
+        *,
+        request_id: str | None = None,
+        ttl_s: int = 30,
+    ) -> DeptBudget:
         amount = money(amount)
+        now = self._clock()
+        cur_month = now.strftime("%Y-%m")
+        exp = now + timedelta(seconds=max(1, ttl_s))
         with self._tx() as conn:
             row = conn.execute(
-                "SELECT monthly_budget_usd, spent_usd, reserved_usd FROM departments "
-                "WHERE dept_id = %s FOR UPDATE",
+                "SELECT monthly_budget_usd, spent_usd, reserved_usd, budget_month "
+                "FROM departments WHERE dept_id = %s FOR UPDATE",
                 (dept_id,),
             ).fetchone()
             if row is None:
                 raise UnknownDepartment(dept_id)
-            current = self._budget(dept_id, row)
+            budget_limit, spent, reserved, bmonth = money(row[0]), money(row[1]), money(row[2]), row[3]
+
+            # Atomic monthly rollover when UTC YYYY-MM advances
+            if bmonth != cur_month:
+                conn.execute("DELETE FROM budget_reservations WHERE dept_id = %s", (dept_id,))
+                spent = Decimal(0)
+                reserved = Decimal(0)
+                bmonth = cur_month
+                conn.execute(
+                    "UPDATE departments SET spent_usd = 0, reserved_usd = 0, budget_month = %s, "
+                    "updated_at = %s WHERE dept_id = %s",
+                    (cur_month, now, dept_id),
+                )
+            else:
+                reaped = self._reap_locked_dept(conn, dept_id, now)
+                if reaped > 0:
+                    reserved = max(Decimal(0), reserved - reaped)
+                    conn.execute(
+                        "UPDATE departments SET reserved_usd = %s, updated_at = %s WHERE dept_id = %s",
+                        (reserved, now, dept_id),
+                    )
+
+            current = DeptBudget(dept_id, budget_limit, spent, reserved, bmonth)
             if current.spent_usd + current.reserved_usd + amount > current.monthly_budget_usd:
-                raise BudgetExceeded(current, amount)  # -> ROLLBACK releases the row lock
+                raise BudgetExceeded(current, amount)
+
             row = conn.execute(
-                "UPDATE departments SET reserved_usd = reserved_usd + %s, updated_at = now() "
-                "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd",
-                (amount, dept_id),
+                "UPDATE departments SET reserved_usd = reserved_usd + %s, updated_at = %s "
+                "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd, budget_month",
+                (amount, now, dept_id),
             ).fetchone()
+            if request_id:
+                conn.execute(
+                    "INSERT INTO budget_reservations (request_id, dept_id, amount_usd, created_at, expires_at) "
+                    "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (request_id) DO NOTHING",
+                    (request_id, dept_id, amount, now, exp),
+                )
         return self._budget(dept_id, row)
 
-    def settle(self, dept_id: str, reserved: Decimal, actual: Decimal, audit: AuditRecord) -> DeptBudget:
+    def settle(
+        self,
+        dept_id: str,
+        reserved: Decimal,
+        actual: Decimal,
+        audit: AuditRecord,
+        *,
+        request_id: str | None = None,
+    ) -> DeptBudget:
+        now = self._clock()
+        rid = request_id or audit.request_id
         with self._tx() as conn:
+            if rid:
+                conn.execute("DELETE FROM budget_reservations WHERE request_id = %s", (rid,))
             row = conn.execute(
                 "UPDATE departments SET reserved_usd = GREATEST(0, reserved_usd - %s), "
-                "spent_usd = spent_usd + %s, updated_at = now() "
-                "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd",
-                (money(reserved), money(actual), dept_id),
+                "spent_usd = spent_usd + %s, updated_at = %s "
+                "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd, budget_month",
+                (money(reserved), money(actual), now, dept_id),
             ).fetchone()
             conn.execute(
                 f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
@@ -291,12 +367,23 @@ class PostgresStore:
             )
         return self._budget(dept_id, row)
 
-    def release(self, dept_id: str, reserved: Decimal, audit: AuditRecord | None = None) -> DeptBudget:
+    def release(
+        self,
+        dept_id: str,
+        reserved: Decimal,
+        audit: AuditRecord | None = None,
+        *,
+        request_id: str | None = None,
+    ) -> DeptBudget:
+        now = self._clock()
+        rid = request_id or (audit.request_id if audit else None)
         with self._tx() as conn:
+            if rid:
+                conn.execute("DELETE FROM budget_reservations WHERE request_id = %s", (rid,))
             row = conn.execute(
-                "UPDATE departments SET reserved_usd = GREATEST(0, reserved_usd - %s), updated_at = now() "
-                "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd",
-                (money(reserved), dept_id),
+                "UPDATE departments SET reserved_usd = GREATEST(0, reserved_usd - %s), updated_at = %s "
+                "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd, budget_month",
+                (money(reserved), now, dept_id),
             ).fetchone()
             if audit is not None:
                 conn.execute(
@@ -305,6 +392,69 @@ class PostgresStore:
                 )
         return self._budget(dept_id, row)
 
+    def reap_expired_reservations(self, node: str | None = None) -> dict[str, int]:
+        now = self._clock()
+        counts: dict[str, int] = {}
+        with self._tx() as conn:
+            depts = conn.execute(
+                "SELECT DISTINCT dept_id FROM budget_reservations WHERE expires_at <= %s ORDER BY dept_id",
+                (now,),
+            ).fetchall()
+            for (dept_id,) in depts:
+                conn.execute("SELECT 1 FROM departments WHERE dept_id = %s FOR UPDATE", (dept_id,))
+                rows = conn.execute(
+                    "DELETE FROM budget_reservations WHERE dept_id = %s AND expires_at <= %s "
+                    "RETURNING request_id, amount_usd",
+                    (dept_id, now),
+                ).fetchall()
+                if not rows:
+                    continue
+                total_reaped = money(sum(money(r[1]) for r in rows))
+                conn.execute(
+                    "UPDATE departments SET reserved_usd = GREATEST(0, reserved_usd - %s), updated_at = %s "
+                    "WHERE dept_id = %s",
+                    (total_reaped, now, dept_id),
+                )
+                for req_id, amt in rows:
+                    rec = AuditRecord(
+                        request_id=req_id or uuid.uuid4().hex,
+                        dept_id=dept_id,
+                        event_type="reservation_reaped",
+                        status_code=200,
+                        reserved_cost_usd=money(amt),
+                        node=node,
+                    )
+                    conn.execute(
+                        f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
+                        rec.values(),
+                    )
+                counts[dept_id] = len(rows)
+        return counts
+
+    def get_idempotency(self, dept_id: str, idem_key: str) -> tuple[int, str] | None:
+        now = self._clock()
+        with self._tx() as conn:
+            row = conn.execute(
+                "SELECT status_code, response_json FROM idempotency_records "
+                "WHERE dept_id = %s AND idem_key = %s AND expires_at > %s",
+                (dept_id, idem_key, now),
+            ).fetchone()
+        return (int(row[0]), row[1]) if row else None
+
+    def save_idempotency(
+        self, dept_id: str, idem_key: str, status_code: int, response_json: str, ttl_s: int = 3600
+    ) -> None:
+        now = self._clock()
+        exp = now + timedelta(seconds=max(1, ttl_s))
+        with self._tx() as conn:
+            conn.execute(
+                "INSERT INTO idempotency_records (dept_id, idem_key, status_code, response_json, created_at, expires_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (dept_id, idem_key) DO UPDATE SET status_code = EXCLUDED.status_code, "
+                "response_json = EXCLUDED.response_json, expires_at = EXCLUDED.expires_at",
+                (dept_id, idem_key, status_code, response_json, now, exp),
+            )
+
     def insert_audit(self, audit: AuditRecord) -> None:
         with self._tx() as conn:
             conn.execute(
@@ -312,14 +462,31 @@ class PostgresStore:
                 audit.values(),
             )
 
-    def rotate_key(self, dept_id: str, new_key_hash: str, new_key_prefix: str, audit: AuditRecord) -> int:
+    def rotate_key(
+        self,
+        dept_id: str,
+        new_key_hash: str,
+        new_key_prefix: str,
+        audit: AuditRecord,
+        *,
+        grace_seconds: int = 0,
+    ) -> int:
+        now = self._clock()
         with self._tx() as conn:
             if conn.execute("SELECT 1 FROM departments WHERE dept_id = %s FOR UPDATE", (dept_id,)).fetchone() is None:
                 raise UnknownDepartment(dept_id)
-            cur = conn.execute(
-                "UPDATE api_keys SET is_active = FALSE, revoked_at = now() WHERE dept_id = %s AND is_active",
-                (dept_id,),
-            )
+            if grace_seconds > 0:
+                exp = now + timedelta(seconds=grace_seconds)
+                cur = conn.execute(
+                    "UPDATE api_keys SET expires_at = LEAST(COALESCE(expires_at, %s), %s) "
+                    "WHERE dept_id = %s AND is_active",
+                    (exp, exp, dept_id),
+                )
+            else:
+                cur = conn.execute(
+                    "UPDATE api_keys SET is_active = FALSE, revoked_at = %s WHERE dept_id = %s AND is_active",
+                    (now, dept_id),
+                )
             revoked = cur.rowcount
             conn.execute(
                 "INSERT INTO api_keys (dept_id, key_hash, key_prefix) VALUES (%s, %s, %s)",
@@ -334,7 +501,8 @@ class PostgresStore:
     def get_budget(self, dept_id: str) -> DeptBudget:
         with self._tx() as conn:
             row = conn.execute(
-                "SELECT monthly_budget_usd, spent_usd, reserved_usd FROM departments WHERE dept_id = %s",
+                "SELECT monthly_budget_usd, spent_usd, reserved_usd, budget_month "
+                "FROM departments WHERE dept_id = %s",
                 (dept_id,),
             ).fetchone()
         if row is None:
@@ -344,7 +512,8 @@ class PostgresStore:
     def budgets(self) -> list[DeptBudget]:
         with self._tx() as conn:
             rows = conn.execute(
-                "SELECT dept_id, monthly_budget_usd, spent_usd, reserved_usd FROM departments ORDER BY dept_id"
+                "SELECT dept_id, monthly_budget_usd, spent_usd, reserved_usd, budget_month "
+                "FROM departments ORDER BY dept_id"
             ).fetchall()
         return [self._budget(r[0], r[1:]) for r in rows]
 
@@ -367,7 +536,7 @@ class PostgresStore:
 
 
 # ---------------------------------------------------------------------------
-# SQLite (local tests / dev without PostgreSQL) — same contract & semantics
+# SQLite (local tests / dev without PostgreSQL) — identical contract & semantics
 # ---------------------------------------------------------------------------
 SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS departments (
@@ -377,6 +546,7 @@ CREATE TABLE IF NOT EXISTS departments (
     spent_usd TEXT NOT NULL DEFAULT '0',
     reserved_usd TEXT NOT NULL DEFAULT '0',
     is_active INTEGER NOT NULL DEFAULT 1,
+    budget_month TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS api_keys (
@@ -386,7 +556,24 @@ CREATE TABLE IF NOT EXISTS api_keys (
     key_prefix TEXT NOT NULL,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT,
     revoked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS budget_reservations (
+    request_id TEXT PRIMARY KEY,
+    dept_id TEXT NOT NULL REFERENCES departments(dept_id),
+    amount_usd TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS idempotency_records (
+    dept_id TEXT NOT NULL REFERENCES departments(dept_id),
+    idem_key TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    PRIMARY KEY (dept_id, idem_key)
 );
 CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -411,10 +598,15 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 """
 
 
+def _iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
 class SQLiteStore:
-    def __init__(self, path: str, busy_timeout_s: float = 30.0):
+    def __init__(self, path: str, busy_timeout_s: float = 30.0, clock: Callable[[], datetime] = utc_now):
         self._path = path
         self._busy_timeout_s = busy_timeout_s
+        self._clock = clock
         self.simulate_outage = False  # test hook: emulate "PostgreSQL down"
         conn = self._connect()
         try:
@@ -439,8 +631,6 @@ class SQLiteStore:
         except sqlite3.Error as exc:
             raise StoreUnavailable(type(exc).__name__) from None
         try:
-            # Writers take the DB write lock BEFORE reading -> same effect as SELECT ... FOR UPDATE.
-            # Read-only transactions use a deferred BEGIN (snapshot read, no lock contention).
             conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield conn
             conn.execute("COMMIT")
@@ -458,14 +648,15 @@ class SQLiteStore:
         finally:
             conn.close()
 
-    # -- seeding (tests / dev only) ----------------------------------------
     def seed_demo(self, budgets: dict[str, Decimal] | None = None) -> None:
         budgets = budgets or {}
+        cur_month = self._clock().strftime("%Y-%m")
         with self._tx() as conn:
             for dept_id, name, budget in DEMO_DEPARTMENTS:
                 conn.execute(
-                    "INSERT OR IGNORE INTO departments (dept_id, display_name, monthly_budget_usd) VALUES (?, ?, ?)",
-                    (dept_id, name, str(money(budgets.get(dept_id, budget)))),
+                    "INSERT OR IGNORE INTO departments (dept_id, display_name, monthly_budget_usd, budget_month) "
+                    "VALUES (?, ?, ?, ?)",
+                    (dept_id, name, str(money(budgets.get(dept_id, budget))), cur_month),
                 )
                 key = demo_key(dept_id)
                 conn.execute(
@@ -476,19 +667,19 @@ class SQLiteStore:
     @staticmethod
     def _read_budget(conn: sqlite3.Connection, dept_id: str) -> DeptBudget:
         row = conn.execute(
-            "SELECT monthly_budget_usd, spent_usd, reserved_usd FROM departments WHERE dept_id = ?",
+            "SELECT monthly_budget_usd, spent_usd, reserved_usd, budget_month FROM departments WHERE dept_id = ?",
             (dept_id,),
         ).fetchone()
         if row is None:
             raise UnknownDepartment(dept_id)
-        return DeptBudget(dept_id, money(row[0]), money(row[1]), money(row[2]))
+        return DeptBudget(dept_id, money(row[0]), money(row[1]), money(row[2]), row[3] or "")
 
     @staticmethod
     def _write_budget(conn: sqlite3.Connection, b: DeptBudget) -> None:
         conn.execute(
-            "UPDATE departments SET spent_usd = ?, reserved_usd = ?, updated_at = CURRENT_TIMESTAMP "
-            "WHERE dept_id = ?",
-            (str(money(b.spent_usd)), str(money(b.reserved_usd)), b.dept_id),
+            "UPDATE departments SET spent_usd = ?, reserved_usd = ?, budget_month = ?, "
+            "updated_at = CURRENT_TIMESTAMP WHERE dept_id = ?",
+            (str(money(b.spent_usd)), str(money(b.reserved_usd)), b.budget_month, b.dept_id),
         )
 
     @staticmethod
@@ -496,26 +687,78 @@ class SQLiteStore:
         conn.execute(f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['?'] * 16)})", audit.values())
 
     def authenticate(self, key_hash: str) -> str | None:
+        now_s = _iso(self._clock())
         with self._tx(write=False) as conn:
             row = conn.execute(
                 "SELECT k.dept_id FROM api_keys k JOIN departments d ON d.dept_id = k.dept_id "
-                "WHERE k.key_hash = ? AND k.is_active = 1 AND d.is_active = 1",
-                (key_hash,),
+                "WHERE k.key_hash = ? AND k.is_active = 1 AND d.is_active = 1 "
+                "AND (k.expires_at IS NULL OR k.expires_at > ?)",
+                (key_hash, now_s),
             ).fetchone()
         return row[0] if row else None
 
-    def reserve(self, dept_id: str, amount: Decimal) -> DeptBudget:
+    def reserve(
+        self,
+        dept_id: str,
+        amount: Decimal,
+        *,
+        request_id: str | None = None,
+        ttl_s: int = 30,
+    ) -> DeptBudget:
         amount = money(amount)
+        now = self._clock()
+        now_s = _iso(now)
+        cur_month = now.strftime("%Y-%m")
+        exp_s = _iso(now + timedelta(seconds=max(1, ttl_s)))
         with self._tx() as conn:
             b = self._read_budget(conn, dept_id)
+            if b.budget_month and b.budget_month != cur_month:
+                conn.execute("DELETE FROM budget_reservations WHERE dept_id = ?", (dept_id,))
+                b.spent_usd = Decimal(0)
+                b.reserved_usd = Decimal(0)
+                b.budget_month = cur_month
+                self._write_budget(conn, b)
+            else:
+                if not b.budget_month:
+                    b.budget_month = cur_month
+                expired = conn.execute(
+                    "SELECT request_id, amount_usd FROM budget_reservations WHERE dept_id = ? AND expires_at <= ?",
+                    (dept_id, now_s),
+                ).fetchall()
+                if expired:
+                    reaped = money(sum(money(r[1]) for r in expired))
+                    conn.execute(
+                        "DELETE FROM budget_reservations WHERE dept_id = ? AND expires_at <= ?",
+                        (dept_id, now_s),
+                    )
+                    b.reserved_usd = max(Decimal(0), b.reserved_usd - reaped)
+                    self._write_budget(conn, b)
+
             if b.spent_usd + b.reserved_usd + amount > b.monthly_budget_usd:
                 raise BudgetExceeded(b, amount)
             b.reserved_usd += amount
             self._write_budget(conn, b)
+            if request_id:
+                conn.execute(
+                    "INSERT OR IGNORE INTO budget_reservations (request_id, dept_id, amount_usd, created_at, expires_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (request_id, dept_id, str(amount), now_s, exp_s),
+                )
         return b
 
-    def settle(self, dept_id: str, reserved: Decimal, actual: Decimal, audit: AuditRecord) -> DeptBudget:
+    def settle(
+        self,
+        dept_id: str,
+        reserved: Decimal,
+        actual: Decimal,
+        audit: AuditRecord,
+        *,
+        request_id: str | None = None,
+    ) -> DeptBudget:
+        rid = request_id or audit.request_id
         with self._tx() as conn:
+            if rid:
+                conn.execute("DELETE FROM budget_reservations WHERE request_id = ?", (rid,))
             b = self._read_budget(conn, dept_id)
             b.reserved_usd = max(Decimal(0), b.reserved_usd - money(reserved))
             b.spent_usd += money(actual)
@@ -523,8 +766,18 @@ class SQLiteStore:
             self._audit(conn, audit)
         return b
 
-    def release(self, dept_id: str, reserved: Decimal, audit: AuditRecord | None = None) -> DeptBudget:
+    def release(
+        self,
+        dept_id: str,
+        reserved: Decimal,
+        audit: AuditRecord | None = None,
+        *,
+        request_id: str | None = None,
+    ) -> DeptBudget:
+        rid = request_id or (audit.request_id if audit else None)
         with self._tx() as conn:
+            if rid:
+                conn.execute("DELETE FROM budget_reservations WHERE request_id = ?", (rid,))
             b = self._read_budget(conn, dept_id)
             b.reserved_usd = max(Decimal(0), b.reserved_usd - money(reserved))
             self._write_budget(conn, b)
@@ -532,19 +785,96 @@ class SQLiteStore:
                 self._audit(conn, audit)
         return b
 
+    def reap_expired_reservations(self, node: str | None = None) -> dict[str, int]:
+        now_s = _iso(self._clock())
+        counts: dict[str, int] = {}
+        with self._tx() as conn:
+            rows = conn.execute(
+                "SELECT request_id, dept_id, amount_usd FROM budget_reservations WHERE expires_at <= ? ORDER BY dept_id",
+                (now_s,),
+            ).fetchall()
+            if not rows:
+                return counts
+            by_dept: dict[str, list[tuple[str, Decimal]]] = {}
+            for req_id, dept_id, amt in rows:
+                by_dept.setdefault(dept_id, []).append((req_id, money(amt)))
+            conn.execute("DELETE FROM budget_reservations WHERE expires_at <= ?", (now_s,))
+            for dept_id, items in by_dept.items():
+                b = self._read_budget(conn, dept_id)
+                total = money(sum(amt for _, amt in items))
+                b.reserved_usd = max(Decimal(0), b.reserved_usd - total)
+                self._write_budget(conn, b)
+                for req_id, amt in items:
+                    self._audit(
+                        conn,
+                        AuditRecord(
+                            request_id=req_id or uuid.uuid4().hex,
+                            dept_id=dept_id,
+                            event_type="reservation_reaped",
+                            status_code=200,
+                            reserved_cost_usd=amt,
+                            node=node,
+                        ),
+                    )
+                counts[dept_id] = len(items)
+        return counts
+
+    def get_idempotency(self, dept_id: str, idem_key: str) -> tuple[int, str] | None:
+        now_s = _iso(self._clock())
+        with self._tx(write=False) as conn:
+            row = conn.execute(
+                "SELECT status_code, response_json FROM idempotency_records "
+                "WHERE dept_id = ? AND idem_key = ? AND expires_at > ?",
+                (dept_id, idem_key, now_s),
+            ).fetchone()
+        return (int(row[0]), row[1]) if row else None
+
+    def save_idempotency(
+        self, dept_id: str, idem_key: str, status_code: int, response_json: str, ttl_s: int = 3600
+    ) -> None:
+        now = self._clock()
+        now_s = _iso(now)
+        exp_s = _iso(now + timedelta(seconds=max(1, ttl_s)))
+        with self._tx() as conn:
+            conn.execute(
+                "INSERT INTO idempotency_records (dept_id, idem_key, status_code, response_json, created_at, expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(dept_id, idem_key) DO UPDATE SET status_code = excluded.status_code, "
+                "response_json = excluded.response_json, expires_at = excluded.expires_at",
+                (dept_id, idem_key, status_code, response_json, now_s, exp_s),
+            )
+
     def insert_audit(self, audit: AuditRecord) -> None:
         with self._tx() as conn:
             self._audit(conn, audit)
 
-    def rotate_key(self, dept_id: str, new_key_hash: str, new_key_prefix: str, audit: AuditRecord) -> int:
+    def rotate_key(
+        self,
+        dept_id: str,
+        new_key_hash: str,
+        new_key_prefix: str,
+        audit: AuditRecord,
+        *,
+        grace_seconds: int = 0,
+    ) -> int:
+        now = self._clock()
         with self._tx() as conn:
             if conn.execute("SELECT 1 FROM departments WHERE dept_id = ?", (dept_id,)).fetchone() is None:
                 raise UnknownDepartment(dept_id)
-            cur = conn.execute(
-                "UPDATE api_keys SET is_active = 0, revoked_at = CURRENT_TIMESTAMP "
-                "WHERE dept_id = ? AND is_active = 1",
-                (dept_id,),
-            )
+            if grace_seconds > 0:
+                exp_s = _iso(now + timedelta(seconds=grace_seconds))
+                cur = conn.execute(
+                    "UPDATE api_keys SET expires_at = CASE "
+                    "WHEN expires_at IS NULL OR expires_at > ? THEN ? ELSE expires_at END "
+                    "WHERE dept_id = ? AND is_active = 1",
+                    (exp_s, exp_s, dept_id),
+                )
+            else:
+                cur = conn.execute(
+                    "UPDATE api_keys SET is_active = 0, revoked_at = CURRENT_TIMESTAMP "
+                    "WHERE dept_id = ? AND is_active = 1",
+                    (dept_id,),
+                )
             revoked = cur.rowcount
             conn.execute(
                 "INSERT INTO api_keys (dept_id, key_hash, key_prefix) VALUES (?, ?, ?)",
@@ -560,9 +890,10 @@ class SQLiteStore:
     def budgets(self) -> list[DeptBudget]:
         with self._tx(write=False) as conn:
             rows = conn.execute(
-                "SELECT dept_id, monthly_budget_usd, spent_usd, reserved_usd FROM departments ORDER BY dept_id"
+                "SELECT dept_id, monthly_budget_usd, spent_usd, reserved_usd, budget_month "
+                "FROM departments ORDER BY dept_id"
             ).fetchall()
-        return [DeptBudget(r[0], money(r[1]), money(r[2]), money(r[3])) for r in rows]
+        return [DeptBudget(r[0], money(r[1]), money(r[2]), money(r[3]), r[4] or "") for r in rows]
 
     def summary(self) -> list[dict]:
         with self._tx(write=False) as conn:

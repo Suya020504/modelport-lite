@@ -8,9 +8,14 @@
         "after": {
           "rule": [
             {
-              "cidr_list": ["10.8.0.0/24"],
+              "cidr_list": ["10.8.0.0/24", "10.0.0.0/24"],
               "protocol": "tcp",
               "ports": ["2201-2204"]
+            },
+            {
+              "cidr_list": ["10.8.0.0/24", "10.0.0.0/24"],
+              "protocol": "tcp",
+              "ports": ["443", "8443", "3000"]
             }
           ]
         }
@@ -32,6 +37,11 @@
               "protocol": "tcp",
               "private_port": 3000,
               "public_port": 3000
+            },
+            {
+              "protocol": "tcp",
+              "private_port": 22,
+              "public_port": 2201
             }
           ]
         }
@@ -89,12 +99,12 @@
         "after": {
           "rule": [
             {
-              "cidr_list": ["0.0.0.0/0"],
+              "cidr_list": ["192.168.10.0/24"],
               "protocol": "tcp",
               "ports": ["80", "443"]
             },
             {
-              "cidr_list": ["0.0.0.0/0"],
+              "cidr_list": ["192.168.10.0/24"],
               "protocol": "udp",
               "ports": ["53"]
             }

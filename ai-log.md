@@ -78,3 +78,16 @@
 - **AI의 오류**: ① Stitch 생성 원시 HTML이 `cdn.tailwindcss.com` 및 외부 웹폰트 CDN 링크를 포함해 ModelPort Lite의 엄격한 해시 기반 CSP(`default-src 'none'`, 외부 CDN 0건)와 충돌함, ② 2차 시안의 `Paper 보고서용` 라이트 모드에서 `hr` 초과 경고 행과 시나리오 타일이 어두운 회색 배경으로 겹쳐 대비가 저하됨.
 - **확인 방법**: Chrome Playwright 실렌더링으로 Dark/Paper 2종 전체 화면 육안 검수 + DOM 내 `[style]` 속성 전수 검사(`0건`) + `pytest` CSP 테스트(`52/52`) 실행.
 - **조치**: 외부 CDN·Tailwind 의존성을 100% 제거한 단일 파일 순수 CSS/JS로 이식하고, Paper 모드의 경고 행·시나리오 타일 표면 토큰(`--mp-crimson-row`, `--mp-surface-2`)을 재보정해 **인라인 `style` 0건 · CSP 위반 0건 · 5단계 동적 연결선 · 로그 필터링 · 4대 아키텍처 불변식 카드**까지 실동작 검증 완료.
+
+
+### 사례 #10 — 3개 독립 AI 레드팀 감사(SRE/DevSecOps · 빅테크 면접관 Claude · 시니어 UX/QA) 및 전방위 하드닝
+- **상황**: 1차 완성본을 채점 루브릭·빅테크 채용 기술 면접·프로덕트 UX 관점에서 **3개 독립 AI(Gemini Pro 채점위원/SRE, Anthropic Claude CLI 빅테크 면접관, Antigravity 시니어 UX/QA)**로 교차 레드팀 공격을 수행한 결과, 겉으로는 동작하지만 실무·면접·엄격 채점에서 감점될 구조적 약점이 다수 발견됨.
+- **포착한 주요 오류/누락**:
+  1. **백엔드·동시성 (Claude 면접관 지적)**: `departments.budget_month`가 선언만 되고 월 자동 롤오버 미구현, 프로세스 강제종료(`kill -9`) 시 `reserved_usd` 영구 누수(TTL 추적 테이블 부재), SQLite 전용 동시성 테스트(실 PostgreSQL `FOR UPDATE` CI 부재), `actual_usd > reserve_usd` 초과분 침묵, OpenAI `messages[]`·`Idempotency-Key`·무중단 키 교체(`grace_seconds`)·출력 PII 마스킹 부재.
+  2. **보안·DevSecOps·인프라 (SRE/채점위원 지적)**: S4 `card 140건`이 `s4_attack.js` `Math.random()` 16자리 소수점 오탐이었음, Trivy `exit-code: "0"` 비차단 게이트, OPA 블랙리스트 우회 가능성, UFW `22/3000 Anywhere` vs 보고서 불일치, Keepalived 로컬 `:8000` 미점검, `deploy_to_vms.sh` 백업 크론 미설치, Grafana burn rate 분모 0 `No data`, `package_submission.ps1` 시크릿 정규식 누락.
+  3. **UX·사용성 (시니어 UX/QA 지적)**: 첫 화면 상단을 750px 차트가 점유해 핵심 체험 영역이 하단으로 밀림, 시나리오 `04`가 `#dept`를 `hr`로 영구 납치, 관리자 키 입력 시 매 글자마다 API 호출(Nginx 429 유발), 키 없는 방문자에게 5·6번이 막다른 길(Dry-Run 부재).
+- **조치 및 검증**:
+  - **Wave 1 (Backend)**: `pii.py`(Luhn+소수점 배제+무하이픈 주민번호+출력 마스킹), `store.py`/`sql/init.sql`(UTC 월 롤오버+`budget_reservations` TTL 회수기+`Idempotency-Key`+`grace_seconds`), `main.py`(OpenAI `messages[]`+80% Soft-Cap `sllm` 다운그레이드+ReDoS 길이 선검사) 구현 → `pytest` **61 passed** + **GitHub Actions `postgres:16-alpine` 실 DB 동시성 2 passed**.
+  - **Wave 2 (DevSecOps/Infra)**: Trivy `exit-code: "1"` 차단 전환, TFLint `v0.54.0` 핀, CI `promtool` 추가, OPA 화이트리스트 강화, UFW CIDR 제한, Keepalived 이중 헬스체크, `/etc/cron.d/modelport-backup` 자동 설치, Grafana/Prometheus `or vector(0)` 보강.
+  - **Wave 3 (Signature v5 Console)**: Action-First 상단 파이프라인 + 클릭 기술 스펙 드로어 + `/readyz` 3분할 헬스 스트립 + 실시간 보안 X-Ray + Before/After 비교 렌즈 + 30셀 실시간 동시성 매트릭스 + 1×/10만/100만 콜 ROI 스케일러 + 15초 자동 투어 + Dry-Run(05/06) → Chrome Playwright 전 항목 PASS (`INLINE_STYLE_ATTRS=0`, `CSP_ERRORS=0`).
+  - **Wave 4 (Portfolio Storytelling)**: `docs/ADR.md`, `docs/INTERVIEW_FAQ.md` 신설 및 `README.md`/`REPORT.md`/포스트모템 정직성·일관성 100% 동기화.

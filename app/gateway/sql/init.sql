@@ -28,9 +28,32 @@ CREATE TABLE IF NOT EXISTS api_keys (
     key_prefix  VARCHAR(24)  NOT NULL,                 -- non-secret display prefix
     is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ,                           -- optional grace-window expiry for zero-downtime rotation
     revoked_at  TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS api_keys_active_hash_idx ON api_keys (key_hash) WHERE is_active;
+
+-- Tracks every in-flight budget reservation so crash-orphaned holds can be reaped on TTL expiry.
+CREATE TABLE IF NOT EXISTS budget_reservations (
+    request_id  VARCHAR(64)   PRIMARY KEY,
+    dept_id     VARCHAR(16)   NOT NULL REFERENCES departments(dept_id),
+    amount_usd  NUMERIC(18,9) NOT NULL CHECK (amount_usd >= 0),
+    created_at  TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ   NOT NULL
+);
+CREATE INDEX IF NOT EXISTS budget_reservations_expiry_idx ON budget_reservations (expires_at);
+
+-- Per-department Idempotency-Key deduplication (prevents client retry double-billing).
+CREATE TABLE IF NOT EXISTS idempotency_records (
+    dept_id       VARCHAR(16)  NOT NULL REFERENCES departments(dept_id),
+    idem_key      VARCHAR(128) NOT NULL,
+    status_code   SMALLINT     NOT NULL,
+    response_json TEXT         NOT NULL,
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    expires_at    TIMESTAMPTZ  NOT NULL,
+    PRIMARY KEY (dept_id, idem_key)
+);
+CREATE INDEX IF NOT EXISTS idempotency_records_expiry_idx ON idempotency_records (expires_at);
 
 CREATE TABLE IF NOT EXISTS audit_logs (
     id                BIGSERIAL     PRIMARY KEY,
@@ -39,7 +62,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     dept_id           VARCHAR(16)   NOT NULL REFERENCES departments(dept_id),
     event_type        VARCHAR(24)   NOT NULL CHECK (event_type IN
                         ('completion', 'cache_hit', 'pii_blocked', 'budget_blocked',
-                         'upstream_failed', 'key_rotated')),
+                         'upstream_failed', 'key_rotated', 'reservation_reaped')),
     model_requested   VARCHAR(16),
     model_used        VARCHAR(16),
     cache_hit         BOOLEAN       NOT NULL DEFAULT FALSE,

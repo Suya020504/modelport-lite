@@ -1,4 +1,4 @@
-name: DevSecOps CI (Terraform · OPA · Trivy · Gitleaks · Pytest)
+name: DevSecOps CI (Terraform · OPA · Trivy · Promtool · Gitleaks · Pytest · PG16)
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   terraform-devsecops:
-    name: Terraform fmt · validate · tflint · Trivy · OPA
+    name: Terraform · TFLint · Trivy (Blocking) · OPA · Promtool
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,22 +41,32 @@ jobs:
           terraform init -backend=false
           terraform validate
 
-      - name: TFLint static analysis
+      - name: TFLint static analysis (pinned v0.54.0)
         uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: "v0.54.0"
       - working-directory: terraform
         run: |
           tflint --init
           tflint --recursive
 
-      - name: Trivy IaC config scan
+      - name: Trivy IaC config scan (Terraform — blocking on CRITICAL/HIGH)
         uses: aquasecurity/trivy-action@v0.35.0
         with:
           scan-type: config
           scan-ref: terraform
-          severity: CRITICAL,HIGH,MEDIUM
-          exit-code: "0"
+          severity: CRITICAL,HIGH
+          exit-code: "1"
 
-      - name: Install Conftest & verify OPA policies
+      - name: Trivy Dockerfile & Compose config scan (app — blocking on CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          scan-type: config
+          scan-ref: app
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+      - name: Install Conftest (v0.56.0) & verify OPA whitelist policies
         run: |
           curl -sSL https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz | tar xz -C /usr/local/bin conftest
           conftest test policy/fixtures/valid_plan.json -p policy/
@@ -67,18 +77,56 @@ jobs:
             echo "OK: OPA successfully blocked intentional policy violations."
           fi
 
+      - name: Prometheus alert rules syntax & unit tests (promtool v2.55.1)
+        run: |
+          curl -sSL https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz | tar xz --strip-components=1 -C /usr/local/bin prometheus-2.55.1.linux-amd64/promtool
+          promtool check rules config/prometheus/alerts.yml
+          promtool test rules tests/prometheus/alerts_test.yml
+
   app-tests:
-    name: ModelPort Lite Unit & Concurrency Tests
+    name: ModelPort Lite Unit & Hardening Tests (SQLite)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies & run pytest
+      - name: Install dependencies & run unit pytest
         run: |
           python -m pip install --upgrade pip
-          if [ -f app/gateway/requirements.txt ]; then pip install -r app/gateway/requirements.txt; fi
-          if [ -f app/mock_llm/requirements.txt ]; then pip install -r app/mock_llm/requirements.txt; fi
-          if [ -f tests/requirements.txt ]; then pip install -r tests/requirements.txt; fi
-          pytest -v
+          pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
+          pytest -v tests/unit
+
+  postgres-concurrency:
+    name: Real PostgreSQL 16 FOR UPDATE Concurrency & Rollover Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: modelport
+          POSTGRES_PASSWORD: ci_synthetic_pg_test_pw
+          POSTGRES_DB: modelport
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies & run real PostgreSQL 16 concurrency suite
+        env:
+          TEST_PG_HOST: 127.0.0.1
+          TEST_PG_PORT: "5432"
+          TEST_PG_USER: modelport
+          TEST_PG_PASSWORD: ci_synthetic_pg_test_pw
+          TEST_PG_DB: modelport
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
+          pytest -v tests/integration/test_postgres_concurrency.py

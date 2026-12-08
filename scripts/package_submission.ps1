@@ -82,7 +82,7 @@ try {
   $StagedFiles = Get-ChildItem -Path $StageRoot -Recurse -File -Force
   $ForbiddenHits = @()
   $SecretPatternHits = @()
-  $SecretRegex = '(-----BEGIN [A-Z ]*PRIVATE KEY-----|cloudstack_api_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|cloudstack_secret_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})'
+  $SecretRegex = '(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:cloudstack_)?api_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|(?:cloudstack_)?secret_key\s*=\s*"[^<"][A-Za-z0-9_\-]{16,}"|PG_PASSWORD\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ADMIN_KEY\s*=\s*[^<\s$][A-Za-z0-9_\-!@#]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})'
 
   foreach ($sf in $StagedFiles) {
     if ($sf.Name -match '^(terraform\.tfvars|\.env)$' -or $sf.Extension -in @('.tfstate', '.pem', '.key', '.sqlite3')) {

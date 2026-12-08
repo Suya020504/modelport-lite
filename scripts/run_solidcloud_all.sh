@@ -179,12 +179,12 @@ ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" \
   "nohup bash /opt/modelport/scripts/verify_s1_curl_probe.sh 'https://${VIP_IP}/healthz' 45 /tmp/s1_curl_probe.log >/dev/null 2>&1 &"
 sleep 6
 
-echo "  -> Halting edge-app-1 nginx + keepalived to trigger VIP failover ..."
-ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "sudo systemctl stop keepalived && cd /opt/modelport && docker compose -f docker-compose.edge.yml stop nginx"
+echo "  -> Halting full edge-app-1 stack (nginx + gateway + keepalived) to trigger VIP failover ..."
+ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "sudo systemctl stop keepalived && cd /opt/modelport && docker compose -f docker-compose.edge.yml stop"
 sleep 18
 
-echo "  -> Restoring edge-app-1 nginx + keepalived ..."
-ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.edge.yml start nginx && sudo systemctl start keepalived"
+echo "  -> Restoring full edge-app-1 stack ..."
+ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "cd /opt/modelport && docker compose -f docker-compose.edge.yml start && sudo systemctl start keepalived"
 sleep 25
 for attempt in $(seq 1 15); do
   if curl -skf "https://${NAT_IP}/healthz" >/dev/null; then break; fi
