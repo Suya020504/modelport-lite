@@ -26,8 +26,8 @@
 
 | 영역 | 해결한 엔지니어링 문제 | 핵심 구현 메커니즘 | 정량 검증 결과 |
 |---|---|---|---|
-| **Concurrency & FinOps Ledger** | 다중 노드 동시 폭주 시 예산 초과, 월말 미초기화, `kill -9` 고아 예약금 누수, 재시도 이중 과금 | PostgreSQL `SELECT ... FOR UPDATE` + `CHECK(spent+reserved<=limit)` + UTC 월 자동 롤오버 + `budget_reservations` TTL 회수기 + `Idempotency-Key` + 80% Soft-Cap `sllm` 정책 라우팅 | **실 PostgreSQL 16 CI** 20스레드 Barrier 초과 승인 **0건** · 월 롤오버/TTL 회수/멱등성 전량 PASS |
-| **Zero-Persistence PII Security** | 전각·제로폭·무하이픈 우회 유출, 소수점 카드 오탐, 응답 PII 에코, ReDoS | 길이 상한 선검사 + NFKC/ZW 정규화 + **Luhn 체크섬 & 소수점 배제** + 출력 `redact_pii()` 마스킹 + 원문 컬럼 제거 append-only `audit_logs` | Solid Cloud S4 **PII `200` 통과 0건 · DB/Redis 원문 0건** · 유출 키 **`< 1초` `355/355` `401`** · 정기 교체용 `grace_seconds` 지원 |
+| **Concurrency & FinOps Ledger** | 다중 노드 동시 폭주 시 예산 초과, 월말 미초기화, `kill -9` 고아 예약금 누수·지연 정산 이중차감, 동시 재시도 이중 과금 | PostgreSQL `SELECT ... FOR UPDATE` + `CHECK(spent+reserved<=limit)` + UTC 월 자동 롤오버 + `budget_reservations` TTL 회수(`DELETE ... RETURNING`) + **원자적 `Idempotency-Key` (`409` 경합 / `422` 본문 불일치)** + 80% Soft-Cap `sllm` 정책 라우팅 | **실 PostgreSQL 16(`modelport_app` 최소권한) CI** 20스레드 Barrier 초과 승인 **0건** · `DELETE audit_logs` 거부 · 월 롤오버/지연정산/멱등성 전량 PASS |
+| **Zero-Persistence PII Security** | 전각·제로폭·유니코드 대시·혼합구분자·`+82`·15자리 Amex 우회 유출, 소수점 카드 오탐, 응답 PII 에코, ReDoS | 길이 상한 선검사 + NFKC/ZW/유니코드 대시 정규화 + **Luhn(15/16자리) & 소수점 배제** + 출력 `redact_pii()`(`X-ModelPort-Output-Redacted: true`) + 원문 컬럼 제거 append-only `audit_logs` | Solid Cloud S4 **PII `200` 통과 0건 · DB/Redis 원문 0건** · 검증 코퍼스(2차 레드팀 우회 5종 포함) 100% 차단 · 유출 키 **`< 1초` `355/355` `401`** · 정기 교체 `grace_seconds` 지원 |
 | **Performance & FinOps ROI** | 사내 반복 질의의 고단가 중복 과금 및 지연 | 부서 격리 Redis 정확 캐시(`mp:v1:{dept}:{model}:{ver}:{sha256}`, TTL 600s) + Redis 장애 `<= 0.25s` 5s 서킷브레이커 우회 | Solid Cloud k6 실측<sup>1</sup>: **`28.94 → 32.55 RPS (+12.5%)`**, 평균 지연 **`-32.2%`**, 캐시 적중 **`33.67%`**, 모의 단가 **`-28.6%`** |
 | **3-Layer HA & DR** | Edge 중단, 상용 LLM `503`, Redis 중단, DB 손상/변조 | Keepalived VRRP(Nginx+Gateway 이중 헬스체크) + Nginx LB + `sllm` 1회 자동 폴백 + W14 체크섬 검증 `backup/restore.sh` + 크론 자동화 | Solid Cloud 실측: 내부 VIP 전환 **`2s`**(`curl 000→200`) · `sllm` 폴백 **`100%`** · 카나리 복원 **`RPO 2s / RTO 2s`**(설계 크론 `<=15m`) · 변조 **`exit 2`** |
 | **100% IaC & Blocking DevSecOps** | 콘솔 수동 드리프트, Docker의 `ufw` 우회, 취약 설정·시크릿 유출 | CloudStack Terraform 모듈 + `network_mode: host` + `ufw` + **Blocking Trivy (`exit-code: 1`)** + **OPA Whitelist (`R1~R5`)** + **Promtool** + **Gitleaks** | Solid Cloud `destroy → apply → /readyz 200` **Cold RTO `506s` (8m 26s)** · GitHub Actions **4개 잡 전량 GREEN** |
@@ -66,15 +66,15 @@
 
 1. **PostgreSQL 단일 노드 SPOF (`data-core-1`)**: 학생 쿼터(`6 vCPU / 12 GiB`) 제약으로 자동 승격(Patroni) 대신 `SELECT ... FOR UPDATE` + Fail-Closed(`503`) + W14 15분 주기 `pg_dump` 검증으로 구성했습니다. 5만 명 상용 전환 시 **Patroni + HAProxy Primary-Standby**와 하이브리드 Redis/PG 원장으로 확장합니다.
 2. **Solid Cloud 외부 `443` 단일 포워딩 제약**: CloudStack 학생 쿼터의 단일 Source NAT IP는 외부 `443`을 `edge-app-1`에만 포워딩하므로 Keepalived VIP(`.100`) `2초` 자동 전환은 내부망 기준 실측이며, 외부 경로는 `443`/`8443`으로 분리했습니다. 상용 클라우드(AWS/NCP) 이전 시 매니지드 **ALB/NLB + HPA**로 대체합니다.
-3. **정규식 기반 PII 탐지 경계**: 구조화 PII(주민번호·Luhn 카드·전화·이메일·API키)와 전각/제로폭 우회·응답 에코 마스킹은 100% 방어하지만, 비정형 자연어 기밀(연봉·인사평가 문맥)이나 Base64 인코딩 우회는 상용 전환 시 Stage 2.5 한국어 NER/DLP(Presidio/KoNER) 필터 결합이 필요합니다.
-4. **합성 단가·모의 LLM 환경**: 모든 비용·지연 지표는 실제 유료 LLM 과금이 아닌 모의 업스트림(`mock-frontier`, `mock-sllm`)과 합성 단가표 기준 실증입니다.
+3. **정규식 기반 PII 탐지 경계**: 검증 코퍼스 기준 구조화 PII(주민번호·Luhn 15/16자리 카드·국내/`+82` 전화·이메일·API키)와 전각/제로폭/유니코드 대시/혼합구분자 우회·응답 에코 마스킹은 100% 차단하지만, 비정형 자연어 문맥 기밀(연봉·인사평가 문맥)이나 Base64 인코딩 우회는 상용 전환 시 Stage 2.5 한국어 NER/DLP(Presidio/KoNER) 필터 결합이 필요합니다.
+4. **OpenAI API 호환 범위 및 합성 단가 환경**: 현재 게이트웨이는 `prompt` 및 텍스트 기반 `messages[]`(단일 응답)를 지원하며 SSE 스트리밍(`stream=true`)·멀티모달 배열 `content[]`는 비범위입니다. 모든 비용·지연 지표는 모의 업스트림(`mock-frontier`, `mock-sllm`)과 합성 단가표 기준 실증입니다.
 
 ---
 
 ## 6. 30-Second Local Quickstart
 
 ```bash
-# 1. 의존성 설치 및 단위·보안·동시성 하드닝 테스트 (61 passed)
+# 1. 의존성 설치 및 단위·보안·동시성 하드닝 테스트 (65 passed; 실 PG16 modelport_app CI 2 passed)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
 
@@ -103,14 +103,14 @@ terraform apply tf.plan
 modelport-lite/
 ├─ README.md · SPEC.md · CLAUDE.md · AGENTS.md · ai-log.md · THIRD_PARTY.md
 ├─ .claude/settings.json        # W14 AIOps 3단계 하네스 (deny → ask → allow)
-├─ .github/workflows/ci.yml     # Gitleaks · Terraform/TFLint/Blocking Trivy/OPA/Promtool · Unit(61) · Real PG16 Concurrency
+├─ .github/workflows/ci.yml     # Gitleaks · Terraform/TFLint/Blocking Trivy/OPA/Promtool · Unit(65) · Real PG16 RBAC & Concurrency
 ├─ terraform/                   # Solid Cloud CloudStack ~> 0.5.0 4-VM 모듈 + cloud-init + UFW
 ├─ policy/                      # OPA Conftest 화이트리스트 정책(terraform.rego) + 정상/위반 픽스처
 ├─ app/                         # FastAPI Gateway (5단계 파이프라인 + Strict-CSP v5 콘솔) & Mock LLM 2종
 ├─ config/                      # Nginx(TLS/LB) · Keepalived(이중 헬스체크) · Prometheus(18규칙) · Grafana(5섹션 27패널)
 ├─ docker-compose*.yml          # 로컬 통합 + VM별(edge/data/ops) host-network Compose
 ├─ scripts/                     # deploy_to_vms.sh · run_solidcloud_all.sh · backup/restore.sh · build_report_pdf.py · package_submission.ps1
-├─ tests/                       # unit(61건) · integration(실 PostgreSQL 16 동시성) · prometheus(promtool) · k6 load/S4
+├─ tests/                       # unit(65건) · integration(실 PostgreSQL 16 modelport_app 최소권한 동시성) · prometheus(promtool) · k6 load/S4
 ├─ docs/                        # REPORT.md/pdf · ADR.md · INTERVIEW_FAQ.md · finops_analysis.md · diagrams/
 ├─ scenarios/                   # S1(3중 복합 장애) · S4(보안 사고) W14 7섹션·원인 3분류 포스트모템
 └─ evidence/                    # 마스킹된 콘솔/Grafana 캡처 · CI/OPA 로그 · Solid Cloud 실측 원본 10종

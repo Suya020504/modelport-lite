@@ -1421,14 +1421,17 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
   function scanPromptXRay(raw) {
     var hasFullwidth = /[\uff10-\uff19]/.test(raw);
     var hasZeroWidth = /[\u200b\u200c\u200d\u2060\ufeff\u00ad]/.test(raw);
-    var norm = raw.normalize("NFKC").replace(/[\u200b\u200c\u200d\u2060\ufeff\u00ad]/g, "");
+    var norm = raw.normalize("NFKC")
+      .replace(/[\u200b\u200c\u200d\u2060\ufeff\u00ad]/g, "")
+      .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d]/g, "-");
     var rules = [
-      { kind: "rrn", re: /\d{6}\s?-\s?[1-4]\d{6}/g },
-      { kind: "rrn", re: /\b\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[1-4]\d{6}\b/g },
-      { kind: "card", re: /\d{4}([- ]?)\d{4}\1\d{4}\1\d{4}/g, luhn: true },
-      { kind: "phone", re: /01[016789]([\s.-]?)\d{3,4}\1\d{4}/g },
+      { kind: "rrn", re: /(?<!\d)\d{6}\s?-\s?[1-4]\d{6}(?!\d)/g },
+      { kind: "rrn", re: /(?<![\d.])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[1-4]\d{6}(?!\d)/g },
+      { kind: "card", re: /(?<![\d.])\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}(?!\d)/g, luhn: true },
+      { kind: "card", re: /(?<![\d.])3[47]\d{2}[- ]?\d{6}[- ]?\d{5}(?!\d)/g, luhn: true },
+      { kind: "phone", re: /(?<![\d.])(?:\+?82[\s.-]?0?|0)1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)/g },
       { kind: "email", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
-      { kind: "api_key", re: /(?:sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|mp_(?:demo|live)_[a-z]{2,8}_[A-Za-z0-9_-]{8,})/g }
+      { kind: "api_key", re: /(?:sk-[A-Za-z0-9]{16,}|(?<![0-9A-Z])AKIA[0-9A-Z]{16}(?![0-9A-Z])|mp_(?:demo|live)_[a-z]{2,8}_[A-Za-z0-9_-]{8,})/g }
     ];
     var matches = [];
     var kinds = {};
@@ -1718,7 +1721,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
   function fmtUsd(v) {
     var n = Number(v || 0);
     if (n === 0) return "0";
-    if (n >= 100) return n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    if (n >= 1000) return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (n >= 1) return n.toFixed(2);
     return n.toFixed(6);
   }
@@ -2216,9 +2219,11 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     if (opts.idemKey) headers["Idempotency-Key"] = opts.idemKey;
 
     var t0 = performance.now();
+    var signal = (tourAbort && tourAbort.controller) ? tourAbort.controller.signal : undefined;
     var res = await fetch("/v1/chat/completions", {
       method: "POST",
       headers: headers,
+      signal: signal,
       body: JSON.stringify({ model: opts.model || $("model").value, prompt: prompt })
     });
     var elapsedMs = Math.max(1, Math.round(performance.now() - t0));
@@ -2329,7 +2334,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     fallback: async function () {
       if (!adminInput.value.trim()) { showDryRunPrompt("fallback"); return; }
       var on = await admin("/admin/upstream-fault", { target: "frontier", force_503: true });
-      if (on.status !== 200) { showDryRunPrompt("fallback"); return; }
+      if (on.status === 401 || on.status === 403) { showDryRunPrompt("fallback"); return; }
+      if (on.status !== 200) { addFeedCard("05. 관리자 장애 주입 실패", on.status, on.headers, on.body, deptSel.value, on.elapsedMs, "", false); return; }
       try {
         var p = "메인 AI 장애 상황 자동 폴백 검증 #" + (++cacheDemoSeq);
         var r = await chat(p, { model: "frontier" });
@@ -2343,7 +2349,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       if (!adminInput.value.trim()) { showDryRunPrompt("rotate"); return; }
       var dept = deptSel.value, oldKey = ensureDeptKey(dept);
       var rot = await admin("/admin/keys/" + encodeURIComponent(dept) + "/rotate", {});
-      if (rot.status !== 200) { showDryRunPrompt("rotate"); return; }
+      if (rot.status === 401 || rot.status === 403) { showDryRunPrompt("rotate"); return; }
+      if (rot.status !== 200) { addFeedCard("06. 키 재발급 실패", rot.status, rot.headers, rot.body, dept, rot.elapsedMs, "", false); return; }
       if (rot.body.api_key) {
         keyInput.value = rot.body.api_key;
         store.setItem("mp.key." + dept, rot.body.api_key);
@@ -2373,10 +2380,11 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
   async function runGuidedTour() {
     if (tourAbort) {
       tourAbort.aborted = true;
+      if (tourAbort.controller) { try { tourAbort.controller.abort(); } catch (e) {} }
       return;
     }
     if (isRunning) return;
-    var state = { aborted: false };
+    var state = { aborted: false, controller: typeof AbortController !== "undefined" ? new AbortController() : null };
     tourAbort = state;
     $("tour-btn").setAttribute("data-active", "true");
     $("tour-text").textContent = "투어 중지";

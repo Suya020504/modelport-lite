@@ -17,12 +17,12 @@
 
 ## 2. AI 결과물 검증 절차
 1. **원문 교차 대조**: AI가 제안한 전략·설정을 과제 안내서 PDF 및 W03~W14 공식 실습 교안과 직접 대조.
-2. **자동 테스트 & 정적 분석**: `python -m pytest -v` (52/52 PASS, 동시 20스레드 예산 불변식 + PII 원문 미저장 포함), `trivy config` (Dockerfile misconfig 0), `gitleaks` (no leaks found), `promtool check/test rules` (18 rules PASS), `nginx -t` (syntax OK), `pglast` (SQL 16문장 파싱 OK), `terraform fmt/validate` + `conftest`(OPA 위반 차단 검증).
+2. **자동 테스트 & 정적 분석**: `python -m pytest -v` (65/65 단위·하드닝 PASS + GitHub Actions 실 PostgreSQL 16 `modelport_app` 최소권한 2/2 PASS = 총 67건), Blocking `trivy config` (`terraform`·`app`·`docker-compose.yml` 0 CRITICAL/HIGH), `gitleaks` (no leaks found), `promtool check/test rules` (18 rules PASS), `nginx -t` (syntax OK), `pglast` (SQL 파싱 OK), `terraform fmt/validate` + `conftest`(OPA 화이트리스트 6/6 통과 + 5/5 위반 차단).
 3. **실제 운영 실측 (Solid Cloud 배포 단계)**: 4-VM 배포, `destroy → apply` RTO, k6 개선 전후, S1·S4 재현, PostgreSQL 백업/복원 RPO·RTO 실측.
 
 ---
 
-## 3. AI가 틀렸던 사례 분석 (총 8건 포착·교정)
+## 3. AI가 틀렸던 사례 분석 (총 10건 포착·교정)
 
 ### 사례 #1 — Solid Cloud 콘솔 우회 오판 (기획 심사 단계, 2026-12-07)
 - **맡긴 일**: D-7 일정에서 Solid Cloud Terraform VM 4대 배포가 지연될 때의 비상 대응안 검토.
@@ -87,7 +87,7 @@
   2. **보안·DevSecOps·인프라 (SRE/채점위원 지적)**: S4 `card 140건`이 `s4_attack.js` `Math.random()` 16자리 소수점 오탐이었음, Trivy `exit-code: "0"` 비차단 게이트, OPA 블랙리스트 우회 가능성, UFW `22/3000 Anywhere` vs 보고서 불일치, Keepalived 로컬 `:8000` 미점검, `deploy_to_vms.sh` 백업 크론 미설치, Grafana burn rate 분모 0 `No data`, `package_submission.ps1` 시크릿 정규식 누락.
   3. **UX·사용성 (시니어 UX/QA 지적)**: 첫 화면 상단을 750px 차트가 점유해 핵심 체험 영역이 하단으로 밀림, 시나리오 `04`가 `#dept`를 `hr`로 영구 납치, 관리자 키 입력 시 매 글자마다 API 호출(Nginx 429 유발), 키 없는 방문자에게 5·6번이 막다른 길(Dry-Run 부재).
 - **조치 및 검증**:
-  - **Wave 1 (Backend)**: `pii.py`(Luhn+소수점 배제+무하이픈 주민번호+출력 마스킹), `store.py`/`sql/init.sql`(UTC 월 롤오버+`budget_reservations` TTL 회수기+`Idempotency-Key`+`grace_seconds`), `main.py`(OpenAI `messages[]`+80% Soft-Cap `sllm` 다운그레이드+ReDoS 길이 선검사) 구현 → `pytest` **61 passed** + **GitHub Actions `postgres:16-alpine` 실 DB 동시성 2 passed**.
+  - **Wave 1 (Backend)**: `pii.py`(Luhn 15/16자리+소수점 배제+유니코드 하이픈+혼합구분자+`+82`+출력 마스킹 `X-ModelPort-Output-Redacted`), `store.py`/`sql/init.sql`(UTC 월 롤오버+`budget_reservations` TTL 회수 `DELETE ... RETURNING` 이중차감 방지+원자적 `Idempotency-Key` `409`/`422`+`grace_seconds`), `02-app-role.sh`(2차 레드팀에서 포착된 신규 테이블/컬럼 최소권한 누락 보강 + **실 PostgreSQL 16 `modelport_app` CI에서 `DELETE audit_logs` 거부까지 자동 실증**) → `pytest` **65 passed + 실 PG16 2 passed**.
   - **Wave 2 (DevSecOps/Infra)**: Trivy `exit-code: "1"` 차단 전환, TFLint `v0.54.0` 핀, CI `promtool` 추가, OPA 화이트리스트 강화, UFW CIDR 제한, Keepalived 이중 헬스체크, `/etc/cron.d/modelport-backup` 자동 설치, Grafana/Prometheus `or vector(0)` 보강.
   - **Wave 3 (Signature v5 Console)**: Action-First 상단 파이프라인 + 클릭 기술 스펙 드로어 + `/readyz` 3분할 헬스 스트립 + 실시간 보안 X-Ray + Before/After 비교 렌즈 + 30셀 실시간 동시성 매트릭스 + 1×/10만/100만 콜 ROI 스케일러 + 15초 자동 투어 + Dry-Run(05/06) → Chrome Playwright 전 항목 PASS (`INLINE_STYLE_ATTRS=0`, `CSP_ERRORS=0`).
   - **Wave 4 (Portfolio Storytelling)**: `docs/ADR.md`, `docs/INTERVIEW_FAQ.md` 신설 및 `README.md`/`REPORT.md`/포스트모템 정직성·일관성 100% 동기화.

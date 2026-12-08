@@ -41,6 +41,7 @@ services:
       FRONTIER_TIMEOUT_S: "1.5"
       POLICY_VER: ${POLICY_VER:-p1}
       CACHE_ENABLED: ${CACHE_ENABLED:-true}
+      SOFT_BUDGET_DOWNGRADE: ${SOFT_BUDGET_DOWNGRADE:-true}
     extra_hosts:
       - "data-core:${DATA_CORE_IP:?set DATA_CORE_IP in .env}"
       - "model-ops:${MODEL_OPS_IP:?set MODEL_OPS_IP in .env}"

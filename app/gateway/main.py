@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import inspect
 import json
 import logging
 import math
@@ -288,32 +289,57 @@ def create_app(
                           "Prompt blocked by PII guardrail. It was not cached, stored, logged or forwarded.",
                           rid, pii_types=pii_types)
 
-        # ---- Step 2.5: Optional Idempotency-Key deduplication ----------
+        # ---- Step 2.5: Optional Idempotency-Key atomic claim ------------
         idem_key = request.headers.get("idempotency-key", "").strip()
+        idem_body_hash = ""
+        idem_claimed = False
         if idem_key:
             if not _IDEM_KEY_RE.match(idem_key):
                 return _error(400, "invalid_request", "Invalid Idempotency-Key header format.", rid)
+            idem_body_hash = hashlib.sha256(f"{model}\n{prompt}".encode("utf-8")).hexdigest()
             try:
-                existing = await run_in_threadpool(store.get_idempotency, dept, idem_key)
+                claim_state, st_code, raw_json = await run_in_threadpool(
+                    store.claim_idempotency, dept, idem_key, idem_body_hash
+                )
             except StoreUnavailable:
                 metrics.db_errors.labels(stage="idempotency").inc()
                 return _error(503, "store_unavailable", "Idempotency store unavailable (fail-closed).", rid)
-            if existing is not None:
-                st_code, raw_json = existing
+            if claim_state == "mismatch":
+                return _error(
+                    422,
+                    "idempotency_payload_mismatch",
+                    "Idempotency-Key was already used with a different request payload.",
+                    rid,
+                )
+            if claim_state == "in_progress":
+                return _error(
+                    409,
+                    "idempotency_in_progress",
+                    "A request with this Idempotency-Key is currently in flight. Retry shortly.",
+                    rid,
+                )
+            if claim_state == "completed" and raw_json is not None and st_code is not None:
                 metrics.idempotent_replays.labels(dept=dept).inc()
                 replayed = json.loads(raw_json)
                 mp = replayed.get("modelport", {})
-                return JSONResponse(
-                    replayed,
-                    status_code=st_code,
-                    headers={
-                        "X-ModelPort-Cache": str(mp.get("cache", "REPLAY")),
-                        "X-ModelPort-Fallback": "true" if mp.get("fallback") else "false",
-                        "X-ModelPort-Model": str(mp.get("model_used", model)),
-                        "X-ModelPort-Cost-USD": f"{money(mp.get('mock_cost_usd', 0)):.9f}",
-                        "X-ModelPort-Idempotent-Replay": "true",
-                    },
-                )
+                replay_headers = {
+                    "X-ModelPort-Cache": str(mp.get("cache", "REPLAY")),
+                    "X-ModelPort-Fallback": "true" if mp.get("fallback") else "false",
+                    "X-ModelPort-Model": str(mp.get("model_used", model)),
+                    "X-ModelPort-Cost-USD": f"{money(mp.get('mock_cost_usd', 0)):.9f}",
+                    "X-ModelPort-Idempotent-Replay": "true",
+                }
+                if mp.get("output_pii_redacted"):
+                    replay_headers["X-ModelPort-Output-Redacted"] = "true"
+                return JSONResponse(replayed, status_code=st_code, headers=replay_headers)
+            idem_claimed = True
+
+        async def release_idem_claim() -> None:
+            if idem_claimed and idem_key:
+                try:
+                    await run_in_threadpool(store.release_idempotency, dept, idem_key)
+                except StoreUnavailable:
+                    metrics.db_errors.labels(stage="idempotency_release").inc()
 
         # ---- Step 3: Redis exact-match cache (graceful degradation) -----
         cache_state = "OFF"
@@ -343,12 +369,26 @@ def create_app(
                                 latency_ms=elapsed_ms(), node=settings.node_name),
                     stage="audit_cache",
                 )
-                return _completion_response(
+                resp = _completion_response(
                     rid, dept, model, hit.get("model_used", model), hit.get("upstream", ""),
                     hit.get("completion", ""), int(hit.get("prompt_tokens", 0)),
                     int(hit.get("completion_tokens", 0)), "HIT", False, None, Decimal(0), Decimal(0),
                     settings, saved=saved,
                 )
+                if idem_claimed and idem_key:
+                    try:
+                        await run_in_threadpool(
+                            store.save_idempotency,
+                            dept,
+                            idem_key,
+                            200,
+                            resp.body.decode("utf-8"),
+                            settings.idempotency_ttl_s,
+                            body_sha256=idem_body_hash,
+                        )
+                    except StoreUnavailable:
+                        metrics.db_errors.labels(stage="idempotency_save").inc()
+                return resp
             if cache_state == "MISS":
                 metrics.cache_misses.labels(dept=dept).inc()
 
@@ -368,14 +408,17 @@ def create_app(
         # ---- Step 4: concurrency-safe budget reservation (fail-closed) --
         est_prompt_tokens = estimate_prompt_tokens(prompt)
         reserve_usd = money((est_prompt_tokens + settings.max_completion_tokens) * settings.price_per_token(routed_model))
+        reserve_params = inspect.signature(store.reserve).parameters
+        tracked_res_rid = rid if "request_id" in reserve_params else None
         try:
-            try:
+            if tracked_res_rid is not None:
                 budget = await run_in_threadpool(
-                    store.reserve, dept, reserve_usd, request_id=rid, ttl_s=settings.reservation_ttl_s
+                    store.reserve, dept, reserve_usd, request_id=tracked_res_rid, ttl_s=settings.reservation_ttl_s
                 )
-            except TypeError:
+            else:
                 budget = await run_in_threadpool(store.reserve, dept, reserve_usd)
         except BudgetExceeded as exc:
+            await release_idem_claim()
             metrics.budget_blocked.labels(dept=dept).inc()
             metrics.set_budget(exc.budget)
             metrics.requests.labels(dept=dept, model=model, outcome="budget_blocked").inc()
@@ -389,6 +432,7 @@ def create_app(
                           monthly_budget_usd=float(b.monthly_budget_usd), spent_usd=float(b.spent_usd),
                           reserved_usd=float(b.reserved_usd), requested_reserve_usd=float(reserve_usd))
         except (StoreUnavailable, UnknownDepartment):
+            await release_idem_claim()
             metrics.db_errors.labels(stage="reserve").inc()
             return _error(503, "store_unavailable", "Budget store unavailable (fail-closed, no model call).", rid)
         metrics.set_budget(budget)
@@ -397,13 +441,16 @@ def create_app(
         try:
             result = await upstream.complete(routed_model, prompt, settings.max_completion_tokens, rid)
         except UpstreamFailed as exc:
+            await release_idem_claim()
             metrics.upstream_failures.labels(dept=dept).inc()
             metrics.requests.labels(dept=dept, model=model, outcome="upstream_failed").inc()
             record = AuditRecord(rid, dept, "upstream_failed", 502, model_requested=model,
                                  fallback=routed_model == "frontier", reserved_cost_usd=reserve_usd,
                                  latency_ms=elapsed_ms(), node=settings.node_name)
             try:
-                metrics.set_budget(await run_in_threadpool(store.release, dept, reserve_usd, record, request_id=rid))
+                metrics.set_budget(
+                    await run_in_threadpool(store.release, dept, reserve_usd, record, request_id=tracked_res_rid)
+                )
             except StoreUnavailable:
                 metrics.db_errors.labels(stage="release").inc()
             return _error(502, "upstream_unavailable", "All upstream models failed; reservation released.",
@@ -440,7 +487,7 @@ def create_app(
                              latency_ms=elapsed_ms(), node=settings.node_name)
         try:
             metrics.set_budget(
-                await run_in_threadpool(store.settle, dept, reserve_usd, actual_usd, record, request_id=rid)
+                await run_in_threadpool(store.settle, dept, reserve_usd, actual_usd, record, request_id=tracked_res_rid)
             )
         except StoreUnavailable:
             metrics.settlement_failures.inc()
@@ -476,10 +523,16 @@ def create_app(
             output_pii_redacted=out_pii,
         )
 
-        if idem_key:
+        if idem_claimed and idem_key:
             try:
                 await run_in_threadpool(
-                    store.save_idempotency, dept, idem_key, 200, resp.body.decode("utf-8"), settings.idempotency_ttl_s
+                    store.save_idempotency,
+                    dept,
+                    idem_key,
+                    200,
+                    resp.body.decode("utf-8"),
+                    settings.idempotency_ttl_s,
+                    body_sha256=idem_body_hash,
                 )
             except StoreUnavailable:
                 metrics.db_errors.labels(stage="idempotency_save").inc()
@@ -678,4 +731,6 @@ def _completion_response(
     }
     if policy_route:
         headers["X-ModelPort-Policy-Routed"] = policy_route
+    if output_pii_redacted:
+        headers["X-ModelPort-Output-Redacted"] = "true"
     return JSONResponse(body, headers=headers)

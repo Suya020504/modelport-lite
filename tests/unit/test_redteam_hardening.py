@@ -268,3 +268,98 @@ async def test_oversized_prompt_rejected_before_pii_scan(build_gateway):
     # Must return 400 (length guard) BEFORE 422 (PII regex CPU DoS guard)
     assert r.status_code == 400
     assert r.json()["error"]["type"] == "invalid_request"
+
+
+# ---------------------------------------------------------------------------
+# 6. Round 2 Red-Team Closures: 5 PII Bypasses, Reap-Then-Settle, Atomic Idem
+# ---------------------------------------------------------------------------
+def test_round2_pii_bypasses_all_blocked():
+    # All 5 real bypass inputs discovered during Round 2 Claude Red-Team audit
+    assert "phone" in detect_pii("연락처 010-1234 5678 로 회신")
+    assert "rrn" in detect_pii("주민번호 900101\u20101234567 확인")  # U+2010 Unicode hyphen
+    assert "card" in detect_pii("결제카드 4111 1111-1111 1111")
+    assert "card" in detect_pii("법인 아멕스 378282246310005")      # 15-digit Luhn-valid Amex
+    assert "phone" in detect_pii("국제번호 +821012345678 및 +82-10-9876-5432")
+    # Invalid Luhn 15-digit Amex-like number must NOT false-positive
+    assert "card" not in detect_pii("참고 코드 378282246310006")
+
+
+def test_reap_then_late_settle_never_double_decrements_active_reservation(tmp_path):
+    now = [datetime(2026, 12, 15, 10, 0, 0, tzinfo=timezone.utc)]
+    store = SQLiteStore(str(tmp_path / "reap_safe.sqlite3"), clock=lambda: now[0])
+    store.seed_demo(budgets={"hr": Decimal("0.01")})
+
+    store.reserve("hr", Decimal("0.004"), request_id="slow-req-1", ttl_s=5)
+    now[0] += timedelta(seconds=10)
+    assert store.reap_expired_reservations() == {"hr": 1}
+    assert store.get_budget("hr").reserved_usd == Decimal("0")
+
+    # Concurrent request now holds $0.003; slow-req-1 wakes up and settles late
+    store.reserve("hr", Decimal("0.003"), request_id="active-req-2", ttl_s=30)
+    b = store.settle(
+        "hr",
+        Decimal("0.004"),
+        Decimal("0.002"),
+        AuditRecord("slow-req-1", "hr", "completion", 200, mock_cost_usd=Decimal("0.002")),
+        request_id="slow-req-1",
+    )
+    # active-req-2's reservation MUST stay intact at $0.003!
+    assert b.reserved_usd == money("0.003")
+    assert b.spent_usd == money("0.002")
+
+
+@pytest.mark.anyio
+async def test_idempotency_atomic_conflict_409_and_payload_mismatch_422(build_gateway):
+    gw = build_gateway()
+    key = "stripe-grade-idem-001"
+
+    # Simulate an in-flight claim from a concurrent duplicate retry -> HTTP 409 Conflict
+    import hashlib
+    h_a = hashlib.sha256(b"frontier\nprompt A").hexdigest()
+    assert gw.store.claim_idempotency("mkt", key, h_a) == ("claimed", None, None)
+
+    r_conflict = await gw.client.post(
+        "/v1/chat/completions",
+        headers={"X-API-Key": gw.key("mkt"), "Idempotency-Key": key},
+        json={"model": "frontier", "prompt": "prompt A"},
+    )
+    assert r_conflict.status_code == 409
+    assert r_conflict.json()["error"]["type"] == "idempotency_in_progress"
+
+    # Reusing the same Idempotency-Key with a DIFFERENT payload -> HTTP 422 mismatch
+    r_mismatch = await gw.client.post(
+        "/v1/chat/completions",
+        headers={"X-API-Key": gw.key("mkt"), "Idempotency-Key": key},
+        json={"model": "frontier", "prompt": "prompt B (different payload)"},
+    )
+    assert r_mismatch.status_code == 422
+    assert r_mismatch.json()["error"]["type"] == "idempotency_payload_mismatch"
+
+
+@pytest.mark.anyio
+async def test_output_pii_redacted_emits_header(build_gateway, monkeypatch):
+    gw = build_gateway()
+    from app.gateway.upstream import UpstreamResult
+
+    async def leaky_complete(model, prompt, max_tokens, rid):
+        return UpstreamResult(
+            model_used="frontier",
+            upstream_name="mock-frontier",
+            completion="고객 연락처는 010-1234-5678 입니다.",
+            prompt_tokens=10,
+            completion_tokens=12,
+            fallback=False,
+            fallback_reason=None,
+            latency_s=0.005,
+        )
+
+    monkeypatch.setattr(gw.app.state.upstream, "complete", leaky_complete)
+    r = await gw.client.post(
+        "/v1/chat/completions",
+        headers={"X-API-Key": gw.key("mkt")},
+        json={"model": "frontier", "prompt": "정상 질문입니다"},
+    )
+    assert r.status_code == 200
+    assert r.headers.get("X-ModelPort-Output-Redacted") == "true"
+    assert "010-1234-5678" not in r.json()["choices"][0]["message"]["content"]
+    assert "[REDACTED:PHONE]" in r.json()["choices"][0]["message"]["content"]

@@ -18,14 +18,14 @@ deny[msg] {
 
 # Rule 2 (Strict Whitelist): External port-forwarding is restricted ONLY to approved edge/admin ports
 # Automatically blocks private data/internal ports (5432, 6379, 8000, 8001, 8002, 9090, 9100).
-allowed_private_port := {22, 443, 8443, 3000}
+allowed_private_port := {22, 443, 3000}
 
 deny[msg] {
   rc := input.resource_changes[_]
   rc.type == "cloudstack_port_forward"
   fwd := rc.change.after.forward[_]
   not allowed_private_port[fwd.private_port]
-  msg := sprintf("POLICY VIOLATION [R2]: Port forward %s exposes unapproved private port %d (allowed: 22, 443, 8443, 3000).", [rc.address, fwd.private_port])
+  msg := sprintf("POLICY VIOLATION [R2]: Port forward %s exposes unapproved private port %d (allowed: 22, 443, 3000).", [rc.address, fwd.private_port])
 }
 
 # Rule 3: Every CloudStack VM must set expunge = true (prevent quota leak on destroy->apply) and root_disk_size <= 40 GB

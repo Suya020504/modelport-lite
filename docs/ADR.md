@@ -12,7 +12,9 @@
   1. PostgreSQL 단일 트랜잭션 내 `SELECT ... FROM departments WHERE dept_id = %s FOR UPDATE` 행 잠금으로 동시 경합을 직렬화한다.
   2. 스키마 수준 `CHECK (spent_usd + reserved_usd <= monthly_budget_usd)` 제약으로 애플리케이션 버그가 있어도 DB가 초과 커밋을 거부하게 이중 방어한다.
   3. `budget_month (YYYY-MM UTC)`가 현재 UTC 월과 다르면 잠금 트랜잭션 내부에서 `spent_usd = 0, reserved_usd = 0`으로 원자적 롤오버한다.
-  4. `budget_reservations(request_id, dept_id, amount_usd, expires_at)` 추적 테이블을 도입해, 예약 직전 만료 행을 지연 회수(lazy reap)하고 `POST /admin/reap-reservations` 운영 엔드포인트로도 고아 예약금을 즉시 정리한다.
+  4. `budget_reservations(request_id, dept_id, amount_usd, expires_at)` 추적 테이블을 도입해, 예약 직전 만료 행을 지연 회수(lazy reap)하고 `POST /admin/reap-reservations` 운영 엔드포인트로도 고아 예약금을 즉시 정리한다. 또한 `settle()`/`release()`는 `DELETE FROM budget_reservations WHERE request_id = %s RETURNING amount_usd`로 **실제 삭제된 금액만 `reserved_usd`에서 차감**하므로, TTL 만료 후 뒤늦게 도착한 정산 요청이 다른 동시 요청의 예약금을 이중 차감하는 경쟁 조건을 원천 차단한다.
+  5. `idempotency_records(dept_id, idem_key, body_sha256, status)`에 `INSERT ... ON CONFLICT DO NOTHING` 원자적 선점(`in_progress`)을 적용해 동시 중복 재시도는 `HTTP 409 Conflict`로, 동일 키에 다른 본문을 보낸 오용은 Stripe 규격과 동일하게 `HTTP 422`로 차단한다.
+  6. 모든 PostgreSQL 통합 테스트는 슈퍼유저가 아니라 `02-app-role.sh`로 생성된 **최소권한 `modelport_app` 역할**로 실행하며, `DELETE FROM audit_logs`가 `InsufficientPrivilege`로 거부됨을 매 CI마다 자동 증명한다.
 - **기각한 대안**:
   - **Redis Lua 원자적 토큰 버킷**: 지연은 더 낮지만 Redis는 휘발성 캐시 계층이며(본 아키텍처에서 Redis 장애 시 `BYPASS` 허용), 예산 원장까지 Redis에 두면 캐시 장애가 과금 무결성 붕괴로 전이된다.
   - **애플리케이션 메모리 락(`asyncio.Lock`)**: 2대 이중화(`edge-app-1`/`edge-app-2`) 환경에서 노드 간 상태가 공유되지 않아 즉시 Race Condition이 발생한다.
@@ -72,16 +74,16 @@
 - **상태**: Accepted (Wave 1 Red-Team 하드닝 반영 완료)
 - **맥락**: 사내 프롬프트 유출 차단은 `p95` 지연 예산을 해치지 않으면서(`<= 5ms`), 오탐(정상 소수점·주문번호 차단)과 우회(전각 숫자, 제로폭 문자, 하이픈 생략 주민번호, 응답 출력 내 PII 에코)를 최소화해야 한다.
 - **결정**:
-  1. **전처리**: `max_prompt_chars` 길이 상한을 정규식 실행 **이전**에 검사해 ReDoS/CPU 소진 공격을 원천 봉쇄하고, `NFKC` 정규화 + 제로폭 문자(`\u200b\u200c\u200d\u2060\ufeff\u00ad`) 제거 후 스캔한다.
-  2. **정밀 패턴 5군**: ① 주민등록번호(하이픈 포함 및 달력 유효성 검증된 13자리 연속 숫자), ② 신용카드번호(**Luhn 체크섬 + 소수점/연속숫자 제외 `(?<![\d.])`** — 과거 `Math.random()` 소수점 오탐 근본 해결), ③ 휴대전화(하이픈·공백·점·무구분), ④ 이메일, ⑤ API 키(`sk-`, `AKIA`, `mp_demo_`/`mp_live_`).
-  3. **양방향 보호**: 입력 적발 시 `HTTP 422` 차단 + 원문 미저장(`audit_logs` 스키마에 원문 컬럼 자체가 없음), 업스트림 응답 출력에 우연히 PII가 포함되면 `redact_pii()`로 `[REDACTED:<TYPE>]` 마스킹 후 반환(`modelport_output_pii_redacted_total` 계측).
+  1. **전처리**: `max_prompt_chars` 길이 상한을 정규식 실행 **이전**에 검사해 ReDoS/CPU 소진 공격을 원천 봉쇄하고, `NFKC` 정규화 + 제로폭 문자(`\u200b\u200c\u200d\u2060\ufeff\u00ad`) 제거 + **유니코드 하이픈(`U+2010..U+2015`, `U+2212` 등) ASCII `-` 정규화** 후 스캔한다.
+  2. **정밀 패턴 5군**: ① 주민등록번호(하이픈·유니코드 하이픈·달력 유효성 검증된 13자리 연속 숫자), ② 신용카드번호(16자리 혼합 구분자 + **15자리 Amex `34xx/37xx`**, **Luhn 체크섬 + 소수점/연속숫자 배제 `(?<![\d.])`** — 과거 `Math.random()` 소수점 오탐 근본 해결), ③ 휴대전화(국내 `01x` 및 **`+82` 국제번호**, 하이픈·공백·점·혼합 구분자), ④ 이메일, ⑤ API 키(`sk-`, `AKIA`, `mp_demo_`/`mp_live_`).
+  3. **양방향 보호**: 입력 적발 시 `HTTP 422` 차단 + 원문 미저장(`audit_logs` 스키마에 원문 컬럼 자체가 없음), 업스트림 응답 출력에 우연히 PII가 포함되면 `redact_pii()`로 `[REDACTED:<TYPE>]` 마스킹 후 `X-ModelPort-Output-Redacted: true` 헤더와 함께 반환(`modelport_output_pii_redacted_total` 계측).
 - **탐지 범위와 정직한 한계 (Bypass Matrix)**:
   | 공격/입력 유형 | ModelPort Lite 처리 | 비고 |
   |---|---|---|
-  | 구조화 주민번호(하이픈/무하이픈)·전화(공백/점/하이픈)·이메일·Luhn 유효 카드·API키 | **100% 차단 (`422`)** | 원문 DB/Redis 0건 저장 |
-  | 전각 숫자(`０１０`) · 제로폭 문자(`\u200b`) 난독화 | **100% 차단 (`422`)** | NFKC + ZW 제거 후 탐지 |
-  | 정상 소수점(`0.1234567890123456`) · Luhn 무효 16자리 난수 | **오탐 0건 (`200`)** | Luhn + `(?<![\d.])` 검증 |
-  | 업스트림 응답 내 PII 에코 | **자동 마스킹 (`[REDACTED]`)** | `X-ModelPort-Output-Redacted` |
+  | 구조화 주민번호(하이픈/무하이픈/유니코드 대시)·전화(혼합 구분자/`+82`)·이메일·Luhn 유효 15/16자리 카드·API키 | **검증 코퍼스 기준 100% 차단 (`422`)** | 원문 DB/Redis 0건 저장 (`test_pii.py` + `test_redteam_hardening.py`) |
+  | 전각 숫자(`０１０`) · 제로폭 문자(`\u200b`) 난독화 | **검증 코퍼스 기준 100% 차단 (`422`)** | NFKC + ZW + 대시 정규화 후 탐지 |
+  | 정상 소수점(`0.1234567890123456`) · Luhn 무효 15/16자리 난수 | **오탐 0건 (`200`)** | Luhn + `(?<![\d.])` 검증 |
+  | 업스트림 응답 내 PII 에코 | **자동 마스킹 (`[REDACTED]`)** | `X-ModelPort-Output-Redacted: true` |
   | Base64/Hex 인코딩 유출, 한글 자연어 문맥 기밀("김부장 연봉 1억 2천") | **현재 비범위(한계 명시)** | 상용 확장 시 Stage 2.5 Presidio/KoNER 추가 |
 - **되돌림 기준**: 규제 산업(금융·의료) 실서비스 적용 시, 현재의 결정적 스캐너를 **Fast-Path 1차 필터(`< 3ms`)**로 유지한 채 2차 계층에 경량 한국어 NER/DLP 마이크로서비스를 직렬(고위험 부서) 또는 비동기 감사(저위험 부서)로 결합한다.
 - **검증 근거**: `app/gateway/pii.py`, `tests/unit/test_pii.py`, `tests/unit/test_redteam_hardening.py`.

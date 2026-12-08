@@ -43,10 +43,12 @@ CREATE TABLE IF NOT EXISTS budget_reservations (
 );
 CREATE INDEX IF NOT EXISTS budget_reservations_expiry_idx ON budget_reservations (expires_at);
 
--- Per-department Idempotency-Key deduplication (prevents client retry double-billing).
+-- Per-department Idempotency-Key deduplication (atomic claim + payload hash guard).
 CREATE TABLE IF NOT EXISTS idempotency_records (
     dept_id       VARCHAR(16)  NOT NULL REFERENCES departments(dept_id),
     idem_key      VARCHAR(128) NOT NULL,
+    body_sha256   CHAR(64)     NOT NULL DEFAULT '',
+    status        VARCHAR(16)  NOT NULL DEFAULT 'completed' CHECK (status IN ('in_progress', 'completed')),
     status_code   SMALLINT     NOT NULL,
     response_json TEXT         NOT NULL,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),

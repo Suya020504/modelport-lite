@@ -15,7 +15,7 @@
 | **인프라 규모** | 4-VM 3계층 (`Small × 3 + Medium × 1 = 5 vCPU / 10 GiB`), 격리 네트워크 `192.168.10.0/24`, Virtual Router Source NAT `10.0.1.95`, Keepalived VIP `192.168.10.100` |
 | **핵심 우선순위** | **1순위: 보안·규제** (PII 선행 `422` 차단·원문 미저장, 망분리, OPA/Trivy/Gitleaks) · **2순위: 비용 효율(FinOps)** (동시성 안전 예산 예약, Redis 정확 캐시 `$0`, sLLM 폴백) · **보조: 가용성(SLO 99.5%)** |
 | **FinOps 경제성 (모의)** | 5,000명·월 110만 건·캐시 적중률 35% 가정 시 기준 월 API 비용 `$3,960.00` → 4-VM 인프라 고정비(`$128`) 포함 월 `$2,367.38` (**월 `$1,592.62` / 40.2% 순절감**, 임직원 1인당 월 `$0.473`) |
-| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI 4개 잡 전량 녹색 — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy(`exit-code: 1`) PASS**, **OPA 화이트리스트 정상 6/6 + 위반 5/5 차단**, **Promtool 18규칙 PASS**, **pytest 61/61(로컬·SQLite) + 실 PostgreSQL 16 CI 동시성 2/2 PASS** |
+| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI 4개 잡 전량 녹색 — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy(`exit-code: 1`, `terraform`·`app`·`docker-compose.yml`) PASS**, **OPA 화이트리스트 정상 6/6 + 위반 5/5 차단**, **Promtool 18규칙 PASS**, **pytest 65/65(로컬·SQLite) + 실 PostgreSQL 16(`modelport_app` 최소권한) CI 동시성·RBAC 2/2 PASS** |
 | **Solid Cloud 실측 요약** | **전 항목 실환경 측정 완료 및 `terraform destroy` 정리 완료**: k6 **`28.94 → 32.55 RPS (+12.5%)` · 평균 지연 `-32.2%` · 캐시 적중 `33.67%` · 모의 단가 `-28.6%`**, S1 내부 Keepalived VIP 전환 **`2초`**, S4 키 교체 **`< 1초`**(`355/355` 구 키 `401` · PII 원문 `0건`), W14 백업/복원 **설계 크론 `RPO ≤ 15분` / 카나리 실측 `RPO 2초 · RTO 2초`**(변조 `exit 2`), `destroy → apply → /readyz 200` **IaC Cold RTO `506초(8분 26초)`** |
 
 | 평가 영역 | 배점 | 본 보고서 장 | 핵심 근거 및 증빙 |
@@ -23,7 +23,7 @@
 | ① 기획·요구사항 | 8 | 1장 | 규모 가정(5,000명/월 110만 건), 우선순위 1·2위, 4대 트레이드오프, 비범위 선언, FR-01~08 |
 | ② 인프라 설계 | 20 | 2장 | 4-VM 3계층 아키텍처 SVG, 5단계 파이프라인 SVG, `ufw` + `network_mode: host`, Keepalived 이중 헬스체크/Nginx HA, Grafana 5섹션 27패널(32블록), `docs/ADR.md` |
 | ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 모듈화 IaC, 10/10 실생성, v5 AX 콘솔 로컬 Chrome 검증 캡처 2종, **`destroy→apply→/readyz` Cold RTO `506초` 실증** |
-| ④ 검증·수치 | 15 | 4장 | `pytest 61 + 실 PG16 CI 2 = 63건 PASS`, SLI/SLO PromQL, **k6 `+12.5% RPS / -32.2% avg / 33.67% HIT`**, Grafana 실캡처, **W14 설계 RPO ≤ 15m / 카나리 `RPO 2s / RTO 2s`** |
+| ④ 검증·수치 | 15 | 4장 | `pytest 65 + 실 PG16(modelport_app) CI 2 = 67건 PASS`, SLI/SLO PromQL, **k6 `+12.5% RPS / -32.2% avg / 33.67% HIT`**, Grafana 실캡처, **W14 설계 RPO ≤ 15m / 카나리 `RPO 2s / RTO 2s`** |
 | ⑤ 보안·DevSecOps | 10 | 5장 | 5계층 심층방어, Blocking Trivy(`exit-code:1`), OPA 화이트리스트 `R1~R5` 5/5 차단, Promtool CI, `sshd`/`ufw` 4-VM 실측, `THIRD_PARTY.md` |
 | ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` W14 하네스, **실제 AI 오류 포착·교정 및 3-AI 레드팀 보완 10건** (`ai-log.md`) |
 | ⑦ 창의·상용화 | 7 | 7장 | FinOps 민감도(0/20/35/50%)·손익분기 모델, 5만 명(10배) 상용 확장 로드맵 및 리스크 완화 |
@@ -161,13 +161,13 @@ terraform/
 
 | 구분 | Terraform 리소스 주소 | 실생성 결과 (Solid Cloud Zone `DKU`) | 생성 소요 |
 |---|---|---|---:|
-| 격리 네트워크 | `cloudstack_network.main` | `mp-32227609-net` (`192.168.10.0/24`) | ~2s |
+| 격리 네트워크 | `cloudstack_network.modelport` | `mp-32227609-net` (`192.168.10.0/24`) | ~2s |
 | Source NAT IP | `data.cloudstack_ipaddress.source_nat` | 가상 라우터 공인(캠퍼스) IP **`10.0.1.95`** 자동 조회 | 즉시 |
 | Edge/App VM #1 | `module.edge_app.cloudstack_instance.this[0]` | `edge-app-1-mp-32227609` (`Small`, `192.168.10.10`) | 46s |
 | Edge/App VM #2 | `module.edge_app.cloudstack_instance.this[1]` | `edge-app-2-mp-32227609` (`Small`, `192.168.10.11`) | 56s |
 | Data Core VM | `module.data_core.cloudstack_instance.this[0]` | `data-core-1-mp-32227609` (`Small`, `192.168.10.20`) | 56s |
 | Model Ops VM | `module.model_ops.cloudstack_instance.this[0]` | `model-ops-1-mp-32227609` (`Medium`, `192.168.10.30`) | 56s |
-| 경계 방화벽·포워딩 | `cloudstack_firewall.ingress_vpn`, `cloudstack_port_forward.*` (3종) | VPN `10.8.0.0/24` 한정 `2201~2204`, `443`, `8443`, `3000` (DB/Redis 미개방) | ~4s |
+| 경계 방화벽·포워딩 | `cloudstack_firewall.ingress_admin_ssh`, `ingress_https_portal`, `cloudstack_port_forward.*` (3종) | VPN `10.8.0.0/24` + `10.0.0.0/24` 한정 `2201~2204`, `443`, `8443`, `3000` (DB/Redis 미개방) | ~4s |
 | 아웃바운드 통제 | `cloudstack_egress_firewall.egress_restricted` | 출발지 `192.168.10.0/24` → TCP `80/443`, UDP `53`, ICMP 한정 | 6s |
 
 ### 3.3 서비스 배포 자동화 및 AX 운영 콘솔 UI 실증
@@ -195,19 +195,19 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 
 ## 4. 검증 · 수치 (배점 15점)
 
-### 4.1 단위 · 동시성 · 보안 · 장애 우회 자동 테스트 (`pytest 61 + 실 PG16 CI 2 = 63건 PASS`)
-로컬 환경(Windows Python 3.13) 및 GitHub Actions CI(Ubuntu Python 3.12 + `postgres:16-alpine` 서비스 컨테이너) 양쪽에서 **61개 단위·하드닝 테스트와 2개 실 PostgreSQL 16 동시성·롤오버 통합 테스트(총 63건)** 전량 통과를 검증했다.
+### 4.1 단위 · 동시성 · 보안 · 장애 우회 자동 테스트 (`pytest 65 + 실 PG16(modelport_app) CI 2 = 67건 PASS`)
+로컬 환경(Windows Python 3.13) 및 GitHub Actions CI(Ubuntu Python 3.12 + `postgres:16-alpine` 서비스 컨테이너 + `02-app-role.sh` 최소권한 `modelport_app` 부트스트랩) 양쪽에서 **65개 단위·하드닝 테스트와 2개 실 PostgreSQL 16 동시성·RBAC 통합 테스트(총 67건)** 전량 통과를 검증했다.
 
 | 테스트 스위트 | 건수 | 핵심 검증 내용 | 실행 결과 |
 |---|---:|---|---|
 | `tests/unit/test_pii.py` | 18 | 합성 주민번호·전화·이메일·카드·`sk-`/`AKIA`/`mp_` 키 + 전각·Zero-width 우회 12종 `422` 탐지 및 정상 문장 6종 오탐 0건 | **18 / 18 PASS** |
 | `tests/unit/test_pipeline.py` | 24 | 정상 `200`, 캐시 `HIT $0`, 타 부서 `MISS` 격리, PII 7종 원문 DB/Redis 미저장, **20스레드 동시성 Barrier 예산 불변식**, `frontier 503`/타임아웃 1회 폴백, 양쪽 장애 `502` 예약 해제, Redis 다운 우회, 키 교체 `401→200`, DB 다운 Fail-Closed `503`, 엄격 CSP 콘솔 | **24 / 24 PASS** |
-| `tests/unit/test_redteam_hardening.py` | 9 | **Luhn 카드 검증 + 소수점 오탐 배제**, 무하이픈 13자리 주민번호, 출력 PII 마스킹, OpenAI `messages[]`, **`Idempotency-Key` 중복결제 방지**, **월 예산 UTC 자동 롤오버**, **만료 예약금 TTL 회수**, **80% Soft-Cap `sllm` 다운그레이드**, **`grace_seconds` 무중단 키 교체**, ReDoS 길이 선검사 | **9 / 9 PASS** |
+| `tests/unit/test_redteam_hardening.py` | 13 | **Luhn(15/16자리) + 소수점 배제**, 혼합 구분자·유니코드 하이픈(`U+2010`)·`+82` 국제번호 차단, 출력 PII 마스킹 + `X-ModelPort-Output-Redacted: true`, OpenAI `messages[]`, **원자적 `Idempotency-Key` (`409` 경합 / `422` 페이로드 불일치)**, **월 예산 UTC 자동 롤오버**, **TTL 회수 후 지연 정산 이중차감 방지**, **80% Soft-Cap `sllm` 다운그레이드**, **`grace_seconds` 무중단 키 교체**, ReDoS 선검사 | **13 / 13 PASS** |
 | `tests/unit/test_mock_llm.py` | 4 | 결정적 응답(프롬프트 미에코), 런타임 `force_503` 토글, fault 토큰 보호, `FAIL_RATE=1` | **4 / 4 PASS** |
 | `tests/unit/test_cache.py` | 3 | 부서·모델·정책 키 격리, **실제 닫힌 포트 Redis Fail-Fast(`<= 0.25s`)**, 서킷브레이커 복구 | **3 / 3 PASS** |
 | `tests/unit/test_store.py` | 3 | PostgreSQL 불능 시 Fail-Closed, 정산/해제 불변식 유지, **`audit_logs` 스키마에 프롬프트 원문 컬럼 부재** | **3 / 3 PASS** |
-| `tests/integration/test_postgres_concurrency.py` | 2 | **GitHub Actions 실 `postgres:16-alpine` 환경**: 20스레드 `SELECT ... FOR UPDATE` Barrier 예산 불변식 + 월 롤오버 + TTL 회수 + 멱등성 + 유예 키 교체 | **2 / 2 PASS (CI PG16)** |
-| **정적·설정 사전 검증** | 5종 | **Blocking Trivy(`exit-code: 1`, `terraform/` + `app/`)**, **CI `promtool check/test rules`(18 rules PASS)**, `nginx -t`(**OK**), `pglast`(**SQL OK**), `OPA Conftest`(화이트리스트 **6/6 + 5/5**) | **전 항목 PASS** |
+| `tests/integration/test_postgres_concurrency.py` | 2 | **GitHub Actions 실 `postgres:16-alpine` + `modelport_app` 최소권한 환경**: 20스레드 `FOR UPDATE` Barrier + `DELETE audit_logs` 거부(append-only 실증) + 월 롤오버 + 회수 후 지연 정산 안전성 + 원자적 멱등성 + 유예 키 교체 | **2 / 2 PASS (CI PG16)** |
+| **정적·설정 사전 검증** | 5종 | **Blocking Trivy(`exit-code: 1`, `terraform/`·`app/`·`docker-compose.yml`)**, **CI `promtool check/test rules`(18 rules PASS)**, `nginx -t`(**OK**), `pglast`(**SQL OK**), `OPA Conftest`(화이트리스트 **6/6 + 5/5**) | **전 항목 PASS** |
 
 ### 4.2 SLI / SLO 정의 및 알림 체계 (W13 표준)
 `config/prometheus/alerts.yml`에 W13 강의 표준에 따라 사용자 체감 장애는 `page`, 성능·비용·캐시 저하는 `ticket`으로 분리 설계했다. (`422` PII 차단과 `429` 예산 차단은 정상 정책 집행이므로 가용성 오류에서 제외하고, `5xx`인 `502`/`503`만 오류로 산정한다.)
@@ -272,21 +272,23 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 |---|---|---|
 | **시크릿 스캔** | `gitleaks/gitleaks-action@v2` (`fetch-depth: 0`) | **PASS** — 전체 Git 이력 `no leaks found` (SARIF 업로드) |
 | **IaC 포맷·문법·린트** | `Terraform 1.9.8`, `TFLint v0.54.0` (`--recursive`) | **PASS** — `fmt -check`, `validate`, `tflint` 오류·경고 0건 |
-| **차단형 IaC·앱 보안 스캔** | `aquasecurity/trivy-action@v0.35.0` (**`exit-code: "1"`**) | **PASS** — `terraform/` 및 `app/` HIGH/CRITICAL 구성 취약점 **0건(차단형 게이트)** |
-| **Policy as Code (OPA)** | `Conftest v0.56.0` + `policy/terraform.rego` (**화이트리스트 강화**) | **PASS** — `R1`(전 포트 `0.0.0.0/0` 금지)·`R2`(허용 포트 화이트리스트)·`R5`(Egress `80/443/53` 화이트리스트): 정상 **6/6 PASS** + 위반 **5/5 차단** |
+| **차단형 IaC·앱·Compose 스캔** | `aquasecurity/trivy-action@v0.35.0` (**`exit-code: "1"`**) | **PASS** — `terraform/`, `app/`, `docker-compose.yml` HIGH/CRITICAL 취약점 **0건(차단형 게이트)** |
+| **Policy as Code (OPA)** | `Conftest v0.56.0` + `policy/terraform.rego` (**화이트리스트 강화**) | **PASS** — `R1`(전 포트 `0.0.0.0/0` 금지)·`R2`(`{22, 443, 3000}` 화이트리스트)·`R5`(Egress `80/443/53` 화이트리스트): 정상 **6/6 PASS** + 위반 **5/5 차단** |
 | **Prometheus 알림 검증** | `promtool v2.55.1` (`check rules` + `test rules`) | **PASS** — 18개 알림 규칙 문법 및 단위 시나리오 검증 통과 |
-| **단위·하드닝 테스트 (SQLite)** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **61 passed, 0 failed** |
-| **실 PostgreSQL 16 동시성 테스트** | `postgres:16-alpine` 서비스 컨테이너 + `pytest` | **PASS** — **2 passed** (20스레드 `FOR UPDATE` Barrier · 월 롤오버 · TTL 회수 · 멱등성 · 유예 키 교체) |
+| **단위·하드닝 테스트 (SQLite)** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **65 passed, 0 failed** |
+| **실 PostgreSQL 16 동시성·RBAC** | `postgres:16-alpine` + `02-app-role.sh`(`modelport_app`) | **PASS** — **2 passed** (`FOR UPDATE` 20스레드 · `DELETE audit_logs` 거부 · 월 롤오버 · 회수 후 지연 정산 · 원자적 멱등성 · 유예 키 교체) |
 
-### 5.3 OPA Conftest 정책 규칙(`policy/terraform.rego`) 및 위반 차단 로그
-| 규칙 ID | 정책 내용 | 의도적 위반 픽스처(`violation_plan.json`) 실제 CI 차단 결과 |
+> **증빙 투명성 고지**: `evidence/vm_hardening_ufw_sshd.log`와 `evidence/grafana_ax_portal_overview.png`는 Solid Cloud 4-VM `terraform destroy` 이전에 실환경에서 직접 채집한 원본 아티팩트입니다. 이후 3-AI 레드팀 감사에서 포착된 개선점(`cloud-init.tftpl`의 `22/3000` CIDR 축소, Grafana 번레이트 패널 `or vector(0)` 보강, `02-app-role.sh` 최소권한 확장)은 모두 코드·IaC·CI에 반영 및 검증 완료되었으나, 실환경 4-VM은 미사용 자원 정리 원칙에 따라 재기동하지 않았음을 투명하게 명시합니다.
+
+### 5.3 OPA Conftest 화이트리스트 정책 규칙(`policy/terraform.rego`) 및 위반 차단 로그
+| 규칙 ID | 정책 내용 | 의도적 위반 픽스처(`violation_plan.json`) 실제 CI 차단 출력 |
 |---|---|---|
-| **R1** | SSH 포트(`22`, `2201~2204`)의 `0.0.0.0/0` 개방 금지 | `FAIL` — `Firewall cloudstack_firewall.bad_ssh exposes SSH port '2201-2204' to 0.0.0.0/0` |
-| **R2** | Private 데이터 포트(`5432`, `6379`) 외부 포트포워딩 금지 | `FAIL` — `Port forward cloudstack_port_forward.bad_db exposes private data port 5432 publicly` |
-| **R3a** | 모든 CloudStack VM에 `expunge = true` 강제 (쿼터 누수 방지) | `FAIL` — `Instance module.data_core.cloudstack_instance.this[0] must set expunge = true` |
-| **R3b** | 루트 디스크 `root_disk_size <= 40 GB` 제한 | `FAIL` — `Instance module.data_core.cloudstack_instance.this[0] root_disk_size (100 GB) exceeds 40 GB cap` |
+| **R1** | 포트 무관 모든 `cloudstack_firewall`의 `0.0.0.0/0` 개방 금지 | `FAIL` — `POLICY VIOLATION [R1]: Firewall cloudstack_firewall.bad_ssh exposes ingress to 0.0.0.0/0 (ports: ["2201-2204"]). Restrict to VPN CIDRs.` |
+| **R2** | 외부 포트포워딩 허용 내부 포트 화이트리스트 `{22, 443, 3000}` (DB/Redis/내부앱 차단) | `FAIL` — `POLICY VIOLATION [R2]: Port forward cloudstack_port_forward.bad_db exposes unapproved private port 5432 (allowed: 22, 443, 3000).` |
+| **R3a** | 모든 CloudStack VM에 `expunge = true` 강제 (쿼터 누수 방지) | `FAIL` — `POLICY VIOLATION [R3a]: Instance module.data_core.cloudstack_instance.this[0] must set expunge = true to release Solid Cloud quota cleanly.` |
+| **R3b** | 루트 디스크 `root_disk_size <= 40 GB` 제한 | `FAIL` — `POLICY VIOLATION [R3b]: Instance module.data_core.cloudstack_instance.this[0] root_disk_size (100 GB) exceeds 40 GB safety cap.` |
 | **R4** | 계획된 VM 총 개수 `<= 5대` 학생 쿼터 안전 상한 | `valid_plan.json` 4대 통과 (`PASS`) |
-| **R5** | Egress 방화벽 `protocol = "all"` 무제한 아웃바운드 금지 (S4 대응) | `FAIL` — `Egress firewall cloudstack_egress_firewall.bad_egress allows protocol 'all'` |
+| **R5** | Egress `protocol="all"` 금지 + TCP `{80,443,53}` · UDP `{53}` 화이트리스트 | `FAIL` — `POLICY VIOLATION [R5]: Egress firewall cloudstack_egress_firewall.bad_egress allows protocol 'all' (must whitelist 80/443/53/ICMP).` |
 
 ### 5.4 시크릿 격리 및 오픈소스 라이선스 관리
 - **4중 시크릿 유출 차단**: ① `.gitignore`(`terraform.tfvars`, `*.tfstate*`, `.env*`, `*.pem`, `*.key`, `*.sqlite3`), ② `.claude/settings.json` `deny` 규칙으로 AI 에이전트의 민감 파일 읽기 자체 차단, ③ GitHub Actions `Gitleaks` 커밋 전수 스캔(`0 leaks`), ④ `scripts/package_submission.ps1`의 ZIP 압축 직전 금지 파일·시크릿 정규식 자동 감사.
@@ -413,7 +415,7 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 
 ### A.2 제3자(조교/평가자) 재현 실행 순서
 ```bash
-# 1. 로컬 단위·동시성·보안 하드닝 테스트 (61/61 PASS, 실 PG16 CI 2/2 PASS)
+# 1. 로컬 단위·동시성·보안 하드닝 테스트 (65/65 PASS, 실 PG16 modelport_app CI 2/2 PASS)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
 

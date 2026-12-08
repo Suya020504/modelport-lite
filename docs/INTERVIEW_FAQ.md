@@ -11,19 +11,23 @@
 
 ### Q2. "예산 `reserve()` 직후 게이트웨이 파드/컨테이너가 OOM이나 `kill -9`로 죽으면 `reserved_usd`가 영구 잠기는 것 아닌가요?"
 - **답변**: 정확히 그 장애 모드를 막기 위해 `budget_reservations(request_id, dept_id, amount_usd, expires_at)` 추적 테이블을 추가했습니다.
-  1. `reserve()` 시 기본 TTL(`30s`, 업스트림 타임아웃 `1.5s × 2` 대비 충분한 여유)과 함께 예약 행을 기록하고, 정상 정산(`settle`)·취소(`release`) 시 해당 행을 삭제합니다.
-  2. 프로세스가 비정상 종료되어 행이 남더라도, 다음 `reserve()` 호출 시 만료(`expires_at <= now`)된 행을 같은 `FOR UPDATE` 트랜잭션 안에서 자동 회수(lazy reap)하며, 운영자/크론이 `POST /admin/reap-reservations`를 호출해 일괄 정리할 수도 있습니다. 회수 건수는 `modelport_reservations_reaped_total`로 관측합니다.
+  1. `reserve()` 시 기본 TTL(`30s`, 업스트림 최대 타임아웃 합계 `frontier 1.5s + sllm 3.0s = 4.5s` 대비 6배 이상 여유)과 함께 예약 행을 기록합니다.
+  2. 프로세스가 비정상 종료되어 행이 남더라도, 다음 `reserve()` 호출 시 만료(`expires_at <= now`)된 행을 같은 `FOR UPDATE` 트랜잭션 안에서 자동 회수(lazy reap)하며, `POST /admin/reap-reservations`로도 일괄 정리합니다.
+  3. **회수 후 지연 정산 이중차감 방지**: `settle()`/`release()`는 `DELETE FROM budget_reservations WHERE request_id = %s RETURNING amount_usd`로 **실제 삭제된 금액만** `reserved_usd`에서 차감합니다. 이미 TTL 회수된 요청이 뒤늦게 깨어나 정산되더라도 다른 동시 요청의 예약금을 건드리지 않으며, `spent_usd` 또한 잔여 한도를 넘지 않게 안전 정산합니다.
 
-### Q3. "동시성 테스트를 로컬 SQLite로만 돌리면 실제 PostgreSQL MVCC·`FOR UPDATE`와 다르지 않나요?"
-- **답변**: 맞습니다. SQLite의 `BEGIN IMMEDIATE`는 DB 전체 쓰기 잠금이고 PostgreSQL의 `SELECT ... FOR UPDATE`는 행 잠금(row-level lock)이므로 프로덕션과 동일 엔진 검증이 필수입니다. 그래서 GitHub Actions CI(`.github/workflows/ci.yml`)에 **`postgres:16-alpine` 서비스 컨테이너 전용 잡(`postgres-concurrency`)**을 추가해, 실제 PostgreSQL 16 위에서 20개 스레드 `threading.Barrier` 동시 폭주(`spent + reserved <= limit` 불변식), 월 롤오버, 만료 예약금 회수, 멱등성 재응답, 무중단 키 교체를 매 푸시마다 자동 검증합니다.
+### Q3. "동시성 테스트를 로컬 SQLite로만 돌리면 실제 PostgreSQL MVCC·`FOR UPDATE`와 다르지 않나요? 또 최소권한 DB 계정에서도 정말 동작하나요?"
+- **답변**: 맞습니다. SQLite의 `BEGIN IMMEDIATE`는 DB 전체 쓰기 잠금이고 PostgreSQL의 `SELECT ... FOR UPDATE`는 행 잠금(row-level lock)이며, 실제 컨테이너는 슈퍼유저가 아닌 최소권한 `modelport_app`으로 접속합니다. 그래서 GitHub Actions CI(`.github/workflows/ci.yml`)에 **`postgres:16-alpine` + `02-app-role.sh` 최소권한 `modelport_app` 전용 잡(`postgres-concurrency`)**을 추가해, 20개 스레드 `threading.Barrier` 동시 폭주, 월 롤오버, 만료 회수 후 지연 정산 안전성, 원자적 멱등성(`409`/`422`), 무중단 키 교체, 그리고 **`DELETE FROM audit_logs` 권한 거부(append-only 실증)**를 매 푸시마다 실제 DB에서 자동 검증합니다.
 
 ### Q4. "실제 토큰 사용량이 초기 예약금(`reserve_usd`)보다 크게 나오면 어떻게 처리하나요?"
-- **답변**: 실제 응답 비용 `actual_usd`가 `reserve_usd`보다 커서 부서 월 한도를 미세하게 넘는 엣지 케이스에서도 `spent_usd <= monthly_budget_usd` DB `CHECK` 제약 위반으로 500 오류가 터지지 않게 안전하게 상한 처리하되, **조용히 버리지 않고 초과분(`budget_overrun_usd`)을 전용 Prometheus 카운터 `modelport_budget_overrun_usd_total`과 구조화 경고 로그로 노출**합니다. 운영자는 이 지표가 0을 넘으면 `RESERVE_COMPLETION_TOKENS` 보수 마진을 조정할 수 있습니다.
+- **답변**: 실제 응답 비용 `actual_usd`가 `reserve_usd`보다 커서 부서 월 한도를 미세하게 넘는 엣지 케이스에서도 DB `CHECK (spent_usd + reserved_usd <= monthly_budget_usd)` 제약 위반으로 500 오류가 터지지 않게 안전하게 상한 처리하되, **초과분(`budget_overrun_usd`)을 전용 Prometheus 카운터 `modelport_budget_overrun_usd_total`과 구조화 경고 로그로 노출**합니다. 운영자는 이 지표가 0을 넘으면 `app/gateway/config.py`의 `max_completion_tokens`(기본 `256`) 보수 마진을 상향하거나 감사 테이블에 별도 `overrun_usd` 컬럼을 확장할 수 있습니다.
 
-### Q5. "클라이언트가 타임아웃으로 같은 POST 요청을 재시도하면 이중 과금되지 않나요?"
+### Q5. "클라이언트가 타임아웃으로 같은 POST 요청을 동시에 2번 재시도하면 이중 과금되지 않나요?"
 - **답변**: 두 계층으로 방어합니다.
   1. **Nginx 계층**: `proxy_next_upstream` 기본 정책으로 비멱등 `POST`는 이미 업스트림에 전달된 경우 재전송하지 않습니다.
-  2. **게이트웨이 계층**: 클라이언트가 `Idempotency-Key` 헤더를 보내면 `idempotency_records(dept_id, idem_key, status_code, response_json, expires_at)`를 조회해 동일 부서의 재전송 요청에 대해 LLM 재호출·예산 재차감 없이 `X-ModelPort-Idempotent-Replay: true`와 함께 저장된 원본 응답을 `$0`으로 반환합니다.
+  2. **게이트웨이 계층 (Stripe 규격 원자적 선점)**: 클라이언트가 `Idempotency-Key` 헤더를 보내면 업스트림 호출 **이전**에 `INSERT INTO idempotency_records (..., body_sha256, status='in_progress') ON CONFLICT DO NOTHING`으로 키를 원자적 선점합니다.
+     - 동시 재시도가 경합하면 두 번째 요청은 **`HTTP 409 Conflict` (`idempotency_in_progress`)**로 차단되어 이중 과금이 원천 불가능합니다.
+     - 동일 키로 다른 요청 본문을 보내면 **`HTTP 422` (`idempotency_payload_mismatch`)**로 차단합니다.
+     - 완료 후 재전송은 추가 과금 없이 `X-ModelPort-Idempotent-Replay: true`로 저장 응답을 반환하며, 일시적 `429`/`502`/`503` 실패 시에는 선점 행을 해제해 키 영구 잠금을 방지합니다.
 
 ### Q6. "보안 키를 교체할 때(`POST /admin/keys/{dept}/rotate`) 정상 서비스 중인 사내 클라이언트가 순간적으로 401 폭탄을 맞지 않나요?"
 - **답변**: 사고 대응과 정기 교체를 구분해 지원합니다.
@@ -33,8 +37,8 @@
 ### Q7. "PII 가드레일이 정규식 기반이면 우회되거나 정상 숫자를 오탐하지 않나요? 그리고 LLM 출력에 PII가 섞여 나오면요?"
 - **답변**:
   - **오탐 제거**: 실제 Solid Cloud S4 테스트에서 `Math.random()` 소수점 16자리가 카드번호로 오탐(`card 140건`)되는 문제를 포착했고, 즉시 **Luhn 체크섬 + 소수점/연속숫자 경계 배제(`(?<![\d.])`)**를 적용해 오탐을 제거했습니다.
-  - **우회 강화**: NFKC(전각 `０１０` → `010`), 제로폭 문자 제거, 하이픈 생략 13자리 달력 유효 주민번호, 공백/점 구분 전화번호를 모두 차단하며, ReDoS 방어를 위해 `max_prompt_chars`를 정규식보다 먼저 검사합니다.
-  - **양방향 방어**: 업스트림 응답 텍스트에도 `redact_pii()`를 실행해 우연히 에코된 민감정보를 `[REDACTED:<TYPE>]`로 마스킹합니다. 비정형 문맥 기밀(예: 연봉 텍스트)이나 Base64 인코딩은 정규식 한계로 명시했고, 5만 명 확장 시 Stage 2.5 한국어 NER/DLP 결합 로드맵을 `docs/ADR.md`에 문서화했습니다.
+  - **우회 강화 (2차 레드팀 우회 입력 5종 추가 봉쇄)**: NFKC(전각 `０１０` → `010`), 제로폭 문자 제거, **유니코드 하이픈(`U+2010..U+2015`) ASCII 정규화**, 하이픈 생략 13자리 달력 유효 주민번호, **혼합 구분자(`010-1234 5678`, `4111 1111-1111 1111`)**, **15자리 Amex 카드(`378282246310005`)**, **`+82` 국제번호(`+821012345678`)**를 모두 차단하며, ReDoS 방어를 위해 `max_prompt_chars`를 정규식보다 먼저 검사합니다.
+  - **양방향 방어 및 정직한 경계**: 업스트림 응답 텍스트에도 `redact_pii()`를 실행해 `[REDACTED:<TYPE>]` 마스킹 및 `X-ModelPort-Output-Redacted: true` 헤더를 반환합니다. 검증 코퍼스 외의 비정형 자연어 문맥 기밀(예: 연봉 텍스트)이나 Base64 인코딩은 정규식 한계로 명시했고, 5만 명 확장 시 Stage 2.5 한국어 NER/DLP 결합 로드맵을 `docs/ADR.md`에 문서화했습니다.
 
 ### Q8. "Keepalived VIP `2초` 페일오버는 내부망 기준인데, 외부 VPN에서 들어오는 `443` 트래픽도 자동 전환되나요?"
 - **답변**: 정직하게 구분해서 말씀드리겠습니다. Solid Cloud 2.0(CloudStack 학생 쿼터)의 단일 Source NAT IP(`10.0.1.95`)는 외부 `443` 포트를 단일 사설 IP(`192.168.10.10`)에만 정적 포워딩할 수 있고 매니지드 L4 LB 리소스가 없어, 외부 포트는 `443→edge-app-1`, `8443→edge-app-2`로 분리했습니다. 따라서 Keepalived VRRP VIP(`.100`) `2초` 자동 전환은 내부망(또는 상용 환경의 내부 게이트웨이 구간) 기준 실측이며, AWS/NCP 상용 전환 시에는 앞단을 매니지드 ALB/NLB로 대체하는 것이 ADR-004의 표준 설계입니다.

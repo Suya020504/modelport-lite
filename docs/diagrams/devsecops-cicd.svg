@@ -33,7 +33,7 @@
   <text x="54" y="186" class="mono-warn">      *.pem, destroy</text>
   <text x="54" y="204" class="mono-warn">ask:  apply, git push</text>
   <text x="44" y="228" class="txt">• 로컬 사전 검증</text>
-  <text x="54" y="246" class="txt">pytest 61건 + PG16 CI 2건</text>
+  <text x="54" y="246" class="txt">pytest 65건 + PG16 RBAC 2건</text>
   <text x="54" y="264" class="txt">terraform fmt / validate</text>
 
   <!-- Arrow 1->2 -->
@@ -47,8 +47,8 @@
   <text x="300" y="166" class="mono">✓ Blocking Trivy (exit-code: 1)</text>
   <text x="300" y="184" class="mono">✓ OPA Whitelist (6/6 + 5/5 차단)</text>
   <text x="300" y="202" class="mono">✓ Promtool Alert Rules (18 rules)</text>
-  <text x="300" y="220" class="mono">✓ Pytest Unit &amp; Hardening (61/61)</text>
-  <text x="300" y="238" class="mono">✓ Real PostgreSQL 16 Concurrency (2/2)</text>
+  <text x="300" y="220" class="mono">✓ Pytest Unit &amp; Hardening (65/65)</text>
+  <text x="300" y="238" class="mono">✓ Real PG16 modelport_app RBAC (2/2)</text>
   <text x="300" y="276" class="sub">실제 성공 런: Actions #48127937637</text>
 
   <!-- Arrow 2->3 -->

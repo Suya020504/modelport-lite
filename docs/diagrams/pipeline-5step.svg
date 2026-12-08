@@ -109,5 +109,5 @@
   <line x1="1000" y1="202" x2="1000" y2="234" class="arr"/>
 
   <!-- Footer Note -->
-  <text x="28" y="346" class="sub">불변식 검증: pytest 52/52 PASS (20스레드 동시성 Barrier, PII 7종 우회 차단, Redis 서킷브레이커 0.25s, 키 로테이션 즉시 401)</text>
+  <text x="28" y="346" class="sub">불변식 검증: pytest 65/65 + 실 PG16(modelport_app) CI 2/2 PASS (20스레드 FOR UPDATE, PII 양방향 차단, 원자적 멱등성 409/422, Redis 0.25s)</text>
 </svg>

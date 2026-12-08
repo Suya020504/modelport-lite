@@ -21,8 +21,13 @@ import re
 import unicodedata
 
 _ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff\u00ad]")
+_UNICODE_DASHES = re.compile("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d]")
 
-_CARD_RE = re.compile(r"(?<![\d.])\d{4}([- ]?)\d{4}\1\d{4}\1\d{4}(?!\d)")
+# 16-digit PAN (allows mixed dash/space separators, excludes decimals) + 15-digit Amex (34xx/37xx)
+_CARD_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"(?<![\d.])\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}(?!\d)"),
+    re.compile(r"(?<![\d.])3[47]\d{2}[- ]?\d{6}[- ]?\d{5}(?!\d)"),
+)
 
 # Order matters only for reporting (most specific first).
 PII_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
@@ -31,10 +36,10 @@ PII_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"(?<!\d)\d{6}\s?-\s?[1-4]\d{6}(?!\d)"),
         re.compile(r"(?<![\d.])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[1-4]\d{6}(?!\d)"),
     ),
-    # 16-digit card number (Luhn-checked in _match_type; decimal fractions excluded)
-    "card": (_CARD_RE,),
-    # Korean mobile phone number (dash / space / dot / contiguous)
-    "phone": (re.compile(r"(?<![\d.])01[016789]([\s.-]?)\d{3,4}\1\d{4}(?!\d)"),),
+    # 15/16-digit card number (Luhn-checked in _has_valid_card; decimal fractions excluded)
+    "card": _CARD_PATTERNS,
+    # Korean mobile phone number (domestic 01x or +82 international; dash/space/dot/mixed/contiguous)
+    "phone": (re.compile(r"(?<![\d.])(?:\+?82[\s.-]?0?|0)1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)"),),
     "email": (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"),),
     # Secret-looking API keys: OpenAI-style, AWS access key id, and ModelPort's own keys
     "api_key": (
@@ -63,14 +68,15 @@ def luhn_valid(digits: str) -> bool:
 
 
 def normalize_for_scan(text: str) -> str:
-    return _ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text))
+    return _UNICODE_DASHES.sub("-", _ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text)))
 
 
 def _has_valid_card(text: str) -> bool:
-    for m in _CARD_RE.finditer(text):
-        digits = re.sub(r"[^0-9]", "", m.group(0))
-        if luhn_valid(digits):
-            return True
+    for pat in _CARD_PATTERNS:
+        for m in pat.finditer(text):
+            digits = re.sub(r"[^0-9]", "", m.group(0))
+            if luhn_valid(digits):
+                return True
     return False
 
 
@@ -97,10 +103,11 @@ def redact_pii(text: str) -> tuple[str, list[str]]:
         if pii_type not in found:
             continue
         if pii_type == "card":
-            redacted = _CARD_RE.sub(
-                lambda m: "[REDACTED:CARD]" if luhn_valid(re.sub(r"[^0-9]", "", m.group(0))) else m.group(0),
-                redacted,
-            )
+            for pat in _CARD_PATTERNS:
+                redacted = pat.sub(
+                    lambda m: "[REDACTED:CARD]" if luhn_valid(re.sub(r"[^0-9]", "", m.group(0))) else m.group(0),
+                    redacted,
+                )
         else:
             tag = f"[REDACTED:{pii_type.upper()}]"
             for pat in patterns:

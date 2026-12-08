@@ -351,15 +351,31 @@ class PostgresStore:
         request_id: str | None = None,
     ) -> DeptBudget:
         now = self._clock()
-        rid = request_id or audit.request_id
         with self._tx() as conn:
-            if rid:
-                conn.execute("DELETE FROM budget_reservations WHERE request_id = %s", (rid,))
+            row_cur = conn.execute(
+                "SELECT monthly_budget_usd, spent_usd, reserved_usd, budget_month "
+                "FROM departments WHERE dept_id = %s FOR UPDATE",
+                (dept_id,),
+            ).fetchone()
+            if row_cur is None:
+                raise UnknownDepartment(dept_id)
+            budget_limit, cur_spent, cur_reserved = money(row_cur[0]), money(row_cur[1]), money(row_cur[2])
+            if request_id is not None:
+                deleted = conn.execute(
+                    "DELETE FROM budget_reservations WHERE request_id = %s RETURNING amount_usd",
+                    (request_id,),
+                ).fetchone()
+                # If already reaped after TTL expiry, never double-decrement another request's hold.
+                dec_reserved = money(deleted[0]) if deleted else Decimal(0)
+            else:
+                dec_reserved = money(reserved)
+            new_reserved = max(Decimal(0), cur_reserved - dec_reserved)
+            max_allowed_spent = max(Decimal(0), budget_limit - new_reserved)
+            new_spent = min(max_allowed_spent, cur_spent + money(actual))
             row = conn.execute(
-                "UPDATE departments SET reserved_usd = GREATEST(0, reserved_usd - %s), "
-                "spent_usd = spent_usd + %s, updated_at = %s "
+                "UPDATE departments SET reserved_usd = %s, spent_usd = %s, updated_at = %s "
                 "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd, budget_month",
-                (money(reserved), money(actual), now, dept_id),
+                (new_reserved, new_spent, now, dept_id),
             ).fetchone()
             conn.execute(
                 f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
@@ -376,14 +392,20 @@ class PostgresStore:
         request_id: str | None = None,
     ) -> DeptBudget:
         now = self._clock()
-        rid = request_id or (audit.request_id if audit else None)
         with self._tx() as conn:
-            if rid:
-                conn.execute("DELETE FROM budget_reservations WHERE request_id = %s", (rid,))
+            conn.execute("SELECT 1 FROM departments WHERE dept_id = %s FOR UPDATE", (dept_id,))
+            if request_id is not None:
+                deleted = conn.execute(
+                    "DELETE FROM budget_reservations WHERE request_id = %s RETURNING amount_usd",
+                    (request_id,),
+                ).fetchone()
+                dec_reserved = money(deleted[0]) if deleted else Decimal(0)
+            else:
+                dec_reserved = money(reserved)
             row = conn.execute(
                 "UPDATE departments SET reserved_usd = GREATEST(0, reserved_usd - %s), updated_at = %s "
                 "WHERE dept_id = %s RETURNING monthly_budget_usd, spent_usd, reserved_usd, budget_month",
-                (money(reserved), now, dept_id),
+                (dec_reserved, now, dept_id),
             ).fetchone()
             if audit is not None:
                 conn.execute(
@@ -431,28 +453,76 @@ class PostgresStore:
                 counts[dept_id] = len(rows)
         return counts
 
+    def claim_idempotency(
+        self, dept_id: str, idem_key: str, body_sha256: str, lock_ttl_s: int = 60
+    ) -> tuple[str, int | None, str | None]:
+        now = self._clock()
+        exp = now + timedelta(seconds=max(5, lock_ttl_s))
+        with self._tx() as conn:
+            conn.execute(
+                "DELETE FROM idempotency_records WHERE dept_id = %s AND idem_key = %s AND expires_at <= %s",
+                (dept_id, idem_key, now),
+            )
+            cur = conn.execute(
+                "INSERT INTO idempotency_records "
+                "(dept_id, idem_key, body_sha256, status, status_code, response_json, created_at, expires_at) "
+                "VALUES (%s, %s, %s, 'in_progress', 0, '', %s, %s) ON CONFLICT (dept_id, idem_key) DO NOTHING",
+                (dept_id, idem_key, body_sha256, now, exp),
+            )
+            if cur.rowcount == 1:
+                return ("claimed", None, None)
+            row = conn.execute(
+                "SELECT body_sha256, status, status_code, response_json FROM idempotency_records "
+                "WHERE dept_id = %s AND idem_key = %s",
+                (dept_id, idem_key),
+            ).fetchone()
+        if row is None:
+            return ("in_progress", None, None)
+        existing_hash, status, st_code, resp_json = (row[0] or "").strip(), row[1], int(row[2]), row[3]
+        if existing_hash and body_sha256 and existing_hash != body_sha256:
+            return ("mismatch", None, None)
+        if status == "in_progress":
+            return ("in_progress", None, None)
+        return ("completed", st_code, resp_json)
+
+    def release_idempotency(self, dept_id: str, idem_key: str) -> None:
+        with self._tx() as conn:
+            conn.execute(
+                "DELETE FROM idempotency_records WHERE dept_id = %s AND idem_key = %s AND status = 'in_progress'",
+                (dept_id, idem_key),
+            )
+
     def get_idempotency(self, dept_id: str, idem_key: str) -> tuple[int, str] | None:
         now = self._clock()
         with self._tx() as conn:
             row = conn.execute(
                 "SELECT status_code, response_json FROM idempotency_records "
-                "WHERE dept_id = %s AND idem_key = %s AND expires_at > %s",
+                "WHERE dept_id = %s AND idem_key = %s AND status = 'completed' AND expires_at > %s",
                 (dept_id, idem_key, now),
             ).fetchone()
         return (int(row[0]), row[1]) if row else None
 
     def save_idempotency(
-        self, dept_id: str, idem_key: str, status_code: int, response_json: str, ttl_s: int = 3600
+        self,
+        dept_id: str,
+        idem_key: str,
+        status_code: int,
+        response_json: str,
+        ttl_s: int = 3600,
+        *,
+        body_sha256: str = "",
     ) -> None:
         now = self._clock()
         exp = now + timedelta(seconds=max(1, ttl_s))
         with self._tx() as conn:
             conn.execute(
-                "INSERT INTO idempotency_records (dept_id, idem_key, status_code, response_json, created_at, expires_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (dept_id, idem_key) DO UPDATE SET status_code = EXCLUDED.status_code, "
-                "response_json = EXCLUDED.response_json, expires_at = EXCLUDED.expires_at",
-                (dept_id, idem_key, status_code, response_json, now, exp),
+                "INSERT INTO idempotency_records "
+                "(dept_id, idem_key, body_sha256, status, status_code, response_json, created_at, expires_at) "
+                "VALUES (%s, %s, %s, 'completed', %s, %s, %s, %s) "
+                "ON CONFLICT (dept_id, idem_key) DO UPDATE SET status = 'completed', "
+                "body_sha256 = CASE WHEN EXCLUDED.body_sha256 <> '' THEN EXCLUDED.body_sha256 ELSE idempotency_records.body_sha256 END, "
+                "status_code = EXCLUDED.status_code, response_json = EXCLUDED.response_json, expires_at = EXCLUDED.expires_at",
+                (dept_id, idem_key, body_sha256, status_code, response_json, now, exp),
             )
 
     def insert_audit(self, audit: AuditRecord) -> None:
@@ -499,6 +569,7 @@ class PostgresStore:
         return revoked
 
     def get_budget(self, dept_id: str) -> DeptBudget:
+        cur_month = self._clock().strftime("%Y-%m")
         with self._tx() as conn:
             row = conn.execute(
                 "SELECT monthly_budget_usd, spent_usd, reserved_usd, budget_month "
@@ -507,7 +578,10 @@ class PostgresStore:
             ).fetchone()
         if row is None:
             raise UnknownDepartment(dept_id)
-        return self._budget(dept_id, row)
+        b = self._budget(dept_id, row)
+        if b.budget_month and b.budget_month != cur_month:
+            return DeptBudget(dept_id, b.monthly_budget_usd, Decimal(0), Decimal(0), cur_month)
+        return b
 
     def budgets(self) -> list[DeptBudget]:
         with self._tx() as conn:
@@ -569,6 +643,8 @@ CREATE TABLE IF NOT EXISTS budget_reservations (
 CREATE TABLE IF NOT EXISTS idempotency_records (
     dept_id TEXT NOT NULL REFERENCES departments(dept_id),
     idem_key TEXT NOT NULL,
+    body_sha256 TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'completed',
     status_code INTEGER NOT NULL,
     response_json TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -755,13 +831,22 @@ class SQLiteStore:
         *,
         request_id: str | None = None,
     ) -> DeptBudget:
-        rid = request_id or audit.request_id
         with self._tx() as conn:
-            if rid:
-                conn.execute("DELETE FROM budget_reservations WHERE request_id = ?", (rid,))
             b = self._read_budget(conn, dept_id)
-            b.reserved_usd = max(Decimal(0), b.reserved_usd - money(reserved))
-            b.spent_usd += money(actual)
+            if request_id is not None:
+                row_r = conn.execute(
+                    "SELECT amount_usd FROM budget_reservations WHERE request_id = ?", (request_id,)
+                ).fetchone()
+                if row_r is not None:
+                    conn.execute("DELETE FROM budget_reservations WHERE request_id = ?", (request_id,))
+                    dec_reserved = money(row_r[0])
+                else:
+                    dec_reserved = Decimal(0)
+            else:
+                dec_reserved = money(reserved)
+            b.reserved_usd = max(Decimal(0), b.reserved_usd - dec_reserved)
+            max_allowed = max(Decimal(0), b.monthly_budget_usd - b.reserved_usd)
+            b.spent_usd = min(max_allowed, b.spent_usd + money(actual))
             self._write_budget(conn, b)
             self._audit(conn, audit)
         return b
@@ -774,12 +859,20 @@ class SQLiteStore:
         *,
         request_id: str | None = None,
     ) -> DeptBudget:
-        rid = request_id or (audit.request_id if audit else None)
         with self._tx() as conn:
-            if rid:
-                conn.execute("DELETE FROM budget_reservations WHERE request_id = ?", (rid,))
             b = self._read_budget(conn, dept_id)
-            b.reserved_usd = max(Decimal(0), b.reserved_usd - money(reserved))
+            if request_id is not None:
+                row_r = conn.execute(
+                    "SELECT amount_usd FROM budget_reservations WHERE request_id = ?", (request_id,)
+                ).fetchone()
+                if row_r is not None:
+                    conn.execute("DELETE FROM budget_reservations WHERE request_id = ?", (request_id,))
+                    dec_reserved = money(row_r[0])
+                else:
+                    dec_reserved = Decimal(0)
+            else:
+                dec_reserved = money(reserved)
+            b.reserved_usd = max(Decimal(0), b.reserved_usd - dec_reserved)
             self._write_budget(conn, b)
             if audit is not None:
                 self._audit(conn, audit)
@@ -819,29 +912,78 @@ class SQLiteStore:
                 counts[dept_id] = len(items)
         return counts
 
+    def claim_idempotency(
+        self, dept_id: str, idem_key: str, body_sha256: str, lock_ttl_s: int = 60
+    ) -> tuple[str, int | None, str | None]:
+        now = self._clock()
+        now_s = _iso(now)
+        exp_s = _iso(now + timedelta(seconds=max(5, lock_ttl_s)))
+        with self._tx() as conn:
+            conn.execute(
+                "DELETE FROM idempotency_records WHERE dept_id = ? AND idem_key = ? AND expires_at <= ?",
+                (dept_id, idem_key, now_s),
+            )
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO idempotency_records "
+                "(dept_id, idem_key, body_sha256, status, status_code, response_json, created_at, expires_at) "
+                "VALUES (?, ?, ?, 'in_progress', 0, '', ?, ?)",
+                (dept_id, idem_key, body_sha256, now_s, exp_s),
+            )
+            if cur.rowcount == 1:
+                return ("claimed", None, None)
+            row = conn.execute(
+                "SELECT body_sha256, status, status_code, response_json FROM idempotency_records "
+                "WHERE dept_id = ? AND idem_key = ?",
+                (dept_id, idem_key),
+            ).fetchone()
+        if row is None:
+            return ("in_progress", None, None)
+        existing_hash, status, st_code, resp_json = (row[0] or "").strip(), row[1], int(row[2]), row[3]
+        if existing_hash and body_sha256 and existing_hash != body_sha256:
+            return ("mismatch", None, None)
+        if status == "in_progress":
+            return ("in_progress", None, None)
+        return ("completed", st_code, resp_json)
+
+    def release_idempotency(self, dept_id: str, idem_key: str) -> None:
+        with self._tx() as conn:
+            conn.execute(
+                "DELETE FROM idempotency_records WHERE dept_id = ? AND idem_key = ? AND status = 'in_progress'",
+                (dept_id, idem_key),
+            )
+
     def get_idempotency(self, dept_id: str, idem_key: str) -> tuple[int, str] | None:
         now_s = _iso(self._clock())
         with self._tx(write=False) as conn:
             row = conn.execute(
                 "SELECT status_code, response_json FROM idempotency_records "
-                "WHERE dept_id = ? AND idem_key = ? AND expires_at > ?",
+                "WHERE dept_id = ? AND idem_key = ? AND status = 'completed' AND expires_at > ?",
                 (dept_id, idem_key, now_s),
             ).fetchone()
         return (int(row[0]), row[1]) if row else None
 
     def save_idempotency(
-        self, dept_id: str, idem_key: str, status_code: int, response_json: str, ttl_s: int = 3600
+        self,
+        dept_id: str,
+        idem_key: str,
+        status_code: int,
+        response_json: str,
+        ttl_s: int = 3600,
+        *,
+        body_sha256: str = "",
     ) -> None:
         now = self._clock()
         now_s = _iso(now)
         exp_s = _iso(now + timedelta(seconds=max(1, ttl_s)))
         with self._tx() as conn:
             conn.execute(
-                "INSERT INTO idempotency_records (dept_id, idem_key, status_code, response_json, created_at, expires_at) "
-                "VALUES (?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT(dept_id, idem_key) DO UPDATE SET status_code = excluded.status_code, "
-                "response_json = excluded.response_json, expires_at = excluded.expires_at",
-                (dept_id, idem_key, status_code, response_json, now_s, exp_s),
+                "INSERT INTO idempotency_records "
+                "(dept_id, idem_key, body_sha256, status, status_code, response_json, created_at, expires_at) "
+                "VALUES (?, ?, ?, 'completed', ?, ?, ?, ?) "
+                "ON CONFLICT(dept_id, idem_key) DO UPDATE SET status = 'completed', "
+                "body_sha256 = CASE WHEN excluded.body_sha256 <> '' THEN excluded.body_sha256 ELSE idempotency_records.body_sha256 END, "
+                "status_code = excluded.status_code, response_json = excluded.response_json, expires_at = excluded.expires_at",
+                (dept_id, idem_key, body_sha256, status_code, response_json, now_s, exp_s),
             )
 
     def insert_audit(self, audit: AuditRecord) -> None:
@@ -884,8 +1026,12 @@ class SQLiteStore:
         return revoked
 
     def get_budget(self, dept_id: str) -> DeptBudget:
+        cur_month = self._clock().strftime("%Y-%m")
         with self._tx(write=False) as conn:
-            return self._read_budget(conn, dept_id)
+            b = self._read_budget(conn, dept_id)
+        if b.budget_month and b.budget_month != cur_month:
+            return DeptBudget(dept_id, b.monthly_budget_usd, Decimal(0), Decimal(0), cur_month)
+        return b
 
     def budgets(self) -> list[DeptBudget]:
         with self._tx(write=False) as conn:

@@ -21,7 +21,7 @@
 ### 1.2 타깃 고객과 페르소나
 | 구분 | 대상 | 핵심 고민 (Pain Point) | ModelPort Lite 제공 가치 |
 |---|---|---|---|
-| **운영 고객** | 중견·대기업 AX/DT 추진팀, 클라우드 운영팀 | 부서별 개별 API 키 발급으로 비용 통제·보안 감사 불가 | 부서별 월 예산 한도 강제, 32패널 Grafana AX 관제 포털, append-only 감사 원장 |
+| **운영 고객** | 중견·대기업 AX/DT 추진팀, 클라우드 운영팀 | 부서별 개별 API 키 발급으로 비용 통제·보안 감사 불가 | 부서별 월 예산 한도 강제, 5섹션 27패널 Grafana AX 관제 포털, append-only 감사 원장 |
 | **보안 담당자** | 정보보안·DevSecOps 담당자 | 직원이 주민번호·사내 키를 AI에 실수 입력, 키 유출 사고 | 캐시·모델 호출 전 PII 정규식 차단(원문 미저장), 즉시 키 로테이션, 망분리·Egress 통제 |
 | **실사용자** | 사내 10개 부서 임직원 (가정 5,000명) | 특정 상용 AI 장애 시 업무 전면 중단, 반복 질의 응답 지연 | 서버 이중화(VIP) + `mock-frontier` 장애 시 `mock-sllm` 자동 폴백 + 캐시 초고속 응답 |
 
@@ -74,7 +74,7 @@
 | **FR-04** | 동시성 안전 예산 예약·정산 | `SELECT ... FOR UPDATE`(SQLite 테스트는 `BEGIN IMMEDIATE`)로 모델 호출 전 최대 토큰 비용 선점. 초과 시 `429` 차단. 동시 20스레드 요청에서도 불변식 `spent + reserved <= monthly_budget_usd` 100% 보장. `budget_never_overspent` DB CHECK 제약 병행. | `app/gateway/store.py`, `sql/init.sql`, `test_5b_store_reservation_is_atomic_under_20_threads` |
 | **FR-05** | 모의 AI 호출 & 자동 폴백 | 기본 `mock-frontier`(1.5s 타임아웃) 호출. `503`/5xx/타임아웃 시 `mock-sllm`으로 1회 자동 폴백(`fallback=true`, 폴백 응답은 캐시 저장 금지). 양쪽 실패 시 예약금 즉시 해제 후 `502`. | `app/gateway/upstream.py`, `app/mock_llm/main.py`, `test_6*_fallback*` |
 | **FR-06** | 관리자 운영·키 로테이션 API | `X-Admin-Key` 인증 필수. `GET /admin/summary`(부서별 예산·캐시·PII·폴백 요약), `POST /admin/keys/{dept}/rotate`(유출 키 즉시 폐기·신규 키 발급 — S4 대응), `POST /admin/upstream-fault`(런타임 장애 주입). | `app/gateway/main.py`, `test_8_key_rotation_old_401_new_200` |
-| **FR-07** | 경량 테스트 콘솔 & AX 운영 포털 | `GET /` 단일 HTML 콘솔(해시 CSP, 5가지 시나리오 클릭 체험) + **Grafana 32패널 AX 운영 포털**(`config/grafana/dashboards/modelport-ax-portal.json`). | `console.html`, `modelport-ax-portal.json` |
+| **FR-07** | 경량 테스트 콘솔 & AX 운영 포털 | `GET /` 단일 HTML 콘솔(해시 CSP, 6가지 시나리오 클릭 체험) + **Grafana 5섹션 27패널 AX 운영 포털**(`config/grafana/dashboards/modelport-ax-portal.json`). | `console.html`, `modelport-ax-portal.json` |
 | **FR-08** | 백업·복원 자동화 (W14 표준) | `scripts/backup.sh`(`pg_dump`→`.sql.gz`/`.sha256`/`.meta` + 테이블별 행 수·내용 해시) & `scripts/restore.sh`(체크섬 선검증→복원→정합성 대조→`T0/T1/RPO/RTO` 출력, 변조 시 `exit 2`). | `scripts/backup.sh`, `scripts/restore.sh` |
 
 ---
