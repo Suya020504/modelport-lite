@@ -18,6 +18,14 @@ x-app-hardening: &app-hardening
   cap_drop: [ALL]
   security_opt:
     - no-new-privileges:true
+  deploy:
+    resources:
+      limits:
+        cpus: "0.70"
+        memory: 512M
+      reservations:
+        cpus: "0.15"
+        memory: 128M
   restart: unless-stopped
 
 x-gateway-env: &gateway-env
@@ -69,6 +77,14 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
     restart: unless-stopped
 
   redis:
@@ -85,6 +101,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
     restart: unless-stopped
 
   postgres-exporter:
@@ -96,6 +117,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
     restart: unless-stopped
 
   redis-exporter:
@@ -106,6 +132,11 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.05"
+          memory: 64M
     restart: unless-stopped
 
   # ------------------------------------------------------------- model tier
@@ -176,11 +207,21 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.20"
+          memory: 128M
     restart: unless-stopped
 
   # ------------------------------------------------------------- observability
   node-exporter:
     image: prom/node-exporter:v1.8.2
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
     restart: unless-stopped
 
   prometheus:
@@ -195,6 +236,11 @@ services:
       - prom-data:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 1024M
     restart: unless-stopped
 
   grafana:
@@ -213,6 +259,11 @@ services:
       - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
+    deploy:
+      resources:
+        limits:
+          cpus: "0.40"
+          memory: 512M
     restart: unless-stopped
 
   # ------------------------------------------------------------- load (opt-in)

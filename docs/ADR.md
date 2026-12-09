@@ -107,4 +107,4 @@
   - **풀 `litellm` 프록시 내장**: 200MB+ 메모리 오버헤드로 2 GiB Small VM에 부담을 주고, 직접 설계·검증한 5단계 동시성 예산/PII 파이프라인을 불투명하게 대체함.
   - **LangGraph / CrewAI**: 30개 이상 무거운 의존성 대비 단일 트리아지·승인 하네스에 과설계(Over-engineering).
 - **되돌림 기준**: 100개 이상의 상용/사내 LLM 프로바이더 라우팅과 다중 에이전트 워크플로우가 필요해지는 5만 명 규모 확장 시, LiteLLM Proxy + Temporal/Pydantic-Graph 영속 체크포인트 DB로 분리 확장한다.
-- **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `tests/unit/test_agent_and_usage.py` (5/5 PASS), 실 OpenAI `gpt-4o-mini` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI 툴콜 실증 완료.
+- **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `tests/unit/test_agent_and_usage.py` (6/6 PASS — OpenAI GPT-6 `gpt-6.2-sol` `max_completion_tokens` + `reasoning_effort="low"` 계약 포함), 실 OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI 툴콜 실증 완료.

@@ -26,10 +26,10 @@ write_files:
       ip=${self_ip}
       vip=${vip_address}
 %{ if length(ssh_authorized_keys) > 0 ~}
-  - path: /etc/ssh/sshd_config.d/99-modelport-hardening.conf
+  - path: /etc/ssh/sshd_config.d/00-modelport-hardening.conf
     permissions: '0644'
     content: |
-      # Overrides /etc/ssh/sshd_config.d/50-cloud-init.conf (W07 lab requirement)
+      # OpenSSH uses first-match-wins: 00- sorts BEFORE 50-cloud-init.conf (W08 SSH hardening)
       PasswordAuthentication no
       KbdInteractiveAuthentication no
       PermitRootLogin no

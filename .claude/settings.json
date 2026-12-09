@@ -3,6 +3,9 @@
     "deny": [
       "Read(terraform/terraform.tfvars)",
       "Read(**/terraform.tfvars)",
+      "Read(terraform/tf.plan)",
+      "Read(**/tf.plan)",
+      "Read(**/tfplan.json)",
       "Read(**/*.tfstate)",
       "Read(**/*.tfstate.*)",
       "Read(.env)",

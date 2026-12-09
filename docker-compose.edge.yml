@@ -47,6 +47,14 @@ services:
       - "model-ops:${MODEL_OPS_IP:?set MODEL_OPS_IP in .env}"
     # No depends_on for remote DB/Redis: /healthz is dependency-free and the pipeline
     # itself fails closed (503) or degrades (cache bypass) while data-core is down.
+    deploy:
+      resources:
+        limits:
+          cpus: "0.70"
+          memory: 512M
+        reservations:
+          cpus: "0.20"
+          memory: 128M
     restart: unless-stopped
 
   nginx:
@@ -66,6 +74,14 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.20"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
     restart: unless-stopped
 
   node-exporter:
@@ -77,4 +93,12 @@ services:
       - --web.listen-address=:9100
     volumes:
       - /:/host:ro,rslave
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
+        reservations:
+          cpus: "0.02"
+          memory: 16M
     restart: unless-stopped

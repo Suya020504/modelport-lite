@@ -7,7 +7,7 @@ Modes:
 * ``upstream_mode="mock"`` (default — 0 API keys, 100% deterministic CI/k6/S1):
     frontier -> mock-frontier (:8001)  |  sllm -> mock-sllm (:8002)
 * ``upstream_mode="live"`` (real multi-vendor AI failover via untracked local `.env`):
-    frontier -> OpenAI-compatible `/chat/completions` (OpenAI gpt-4o-mini / Ollama / vLLM)
+    frontier -> OpenAI-compatible `/chat/completions` (OpenAI gpt-6.2-sol / Ollama / vLLM)
     sllm     -> Anthropic Messages API `/v1/messages` (Claude claude-haiku-5-5)
     On OpenAI 5xx / timeout / injected S1 fault -> single automatic cross-vendor
     failover to Anthropic Claude (`X-ModelPort-Fallback: true`)!
@@ -63,7 +63,7 @@ class UpstreamClient:
         upstream_mode: str = "mock",
         openai_api_key: str | None = None,
         openai_base_url: str = "https://api.openai.com/v1",
-        openai_model: str = "gpt-4o-mini",
+        openai_model: str = "gpt-6.2-sol",
         anthropic_api_key: str | None = None,
         anthropic_base_url: str = "https://api.anthropic.com",
         anthropic_model: str = "claude-haiku-5-5",
@@ -108,6 +108,22 @@ class UpstreamClient:
         if self._live_fault_503.get(model):
             self._observer(model, "http_503", 0.001)
             raise _Retryable("http_503")
+        is_reasoning_series = self._openai_model.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
+        body: dict = {
+            "model": self._openai_model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "당신은 기업용 AI 게이트웨이 ModelPort Lite에 연결된 친절하고 간결한 업무 어시스턴트입니다. 한국어로 핵심만 명확히 답하세요.",
+                },
+                {"role": "user", "content": prompt},
+            ],
+        }
+        if is_reasoning_series:
+            body["max_completion_tokens"] = max(max_tokens, 512)
+            body["reasoning_effort"] = "low"
+        else:
+            body["max_tokens"] = max_tokens
         try:
             resp = await asyncio.wait_for(
                 self._client.post(
@@ -116,17 +132,7 @@ class UpstreamClient:
                         "Authorization": f"Bearer {self._openai_api_key}",
                         "Content-Type": "application/json",
                     },
-                    json={
-                        "model": self._openai_model,
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": "당신은 기업용 AI 게이트웨이 ModelPort Lite에 연결된 친절하고 간결한 업무 어시스턴트입니다. 한국어로 핵심만 명확히 답하세요.",
-                            },
-                            {"role": "user", "content": prompt},
-                        ],
-                        "max_tokens": max_tokens,
-                    },
+                    json=body,
                     timeout=httpx.Timeout(timeout, connect=min(timeout, 5.0)),
                 ),
                 timeout=timeout,
@@ -143,7 +149,9 @@ class UpstreamClient:
             raise _Retryable(f"http_{resp.status_code}")
         try:
             data = resp.json()
-            text = str(data["choices"][0]["message"]["content"]).strip()
+            text = str(data["choices"][0]["message"]["content"] or "").strip()
+            if not text:
+                raise ValueError("empty openai completion")
             usage = data.get("usage") or {}
             p_tok = int(usage.get("prompt_tokens") or max(1, len(prompt) // 4))
             c_tok = int(usage.get("completion_tokens") or max(1, len(text) // 4))

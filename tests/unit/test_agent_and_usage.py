@@ -240,3 +240,57 @@ async def test_live_multi_vendor_openai_to_anthropic_failover_and_genai_prices(t
         assert b2["modelport"]["upstream"] == "claude-haiku-5-5"
         assert b2["modelport"]["model_used"] == "sllm"
     await app.state.upstream.aclose()
+
+
+@pytest.mark.anyio
+async def test_live_openai_gpt6_uses_max_completion_tokens_and_low_reasoning_effort(tmp_path):
+    """GPT-6 reasoning series must send max_completion_tokens (>=512) + reasoning_effort=low, never max_tokens."""
+    captured_payloads: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured_payloads.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "id": "chatcmpl-gpt6-1",
+                "model": "gpt-6.2-sol",
+                "choices": [{"message": {"role": "assistant", "content": "GPT-6.2-sol 정상 응답"}}],
+                "usage": {"prompt_tokens": 18, "completion_tokens": 12},
+            },
+        )
+
+    db_path = tmp_path / "gpt6_adapter.sqlite3"
+    store = SQLiteStore(str(db_path))
+    store.seed_demo()
+    settings = Settings(
+        node_name="edge-gpt6",
+        admin_key=TEST_ADMIN_KEY,
+        store_backend="sqlite",
+        sqlite_path=str(db_path),
+        cache_enabled=True,
+        upstream_mode="live",
+        openai_api_key="sk-test-synthetic-openai-key",
+        openai_model="gpt-6.2-sol",
+        frontier_timeout_s=5.0,
+    )
+    app = create_app(
+        settings,
+        store=store,
+        cache=RedisCache(FakeRedis(FakeServer()), breaker_s=0),
+        upstream_transport=httpx.MockTransport(handler),
+    )
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://gw") as client:
+        r = await client.post(
+            "/v1/chat/completions",
+            headers={"X-API-Key": demo_key("dev")},
+            json={"model": "frontier", "prompt": "GPT-6 파라미터 테스트", "max_tokens": 256},
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["modelport"]["upstream"] == "gpt-6.2-sol"
+        assert len(captured_payloads) == 1
+        sent = captured_payloads[0]
+        assert sent["model"] == "gpt-6.2-sol"
+        assert "max_tokens" not in sent
+        assert sent["max_completion_tokens"] >= 512
+        assert sent["reasoning_effort"] == "low"
+    await app.state.upstream.aclose()

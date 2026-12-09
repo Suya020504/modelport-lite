@@ -76,7 +76,7 @@ class Settings:
     mock_fault_token: str | None = None
     openai_api_key: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6.2-sol"
     anthropic_api_key: str | None = None
     anthropic_base_url: str = "https://api.anthropic.com"
     anthropic_model: str = "claude-haiku-5-5"
@@ -179,7 +179,7 @@ class Settings:
             mock_fault_token=os.getenv("MOCK_FAULT_TOKEN") or None,
             openai_api_key=os.getenv("OPENAI_API_KEY") or None,
             openai_base_url=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-            openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            openai_model=os.getenv("OPENAI_MODEL", "gpt-6.2-sol"),
             anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
             anthropic_base_url=os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com"),
             anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5"),

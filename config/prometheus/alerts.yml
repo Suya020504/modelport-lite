@@ -1,9 +1,11 @@
 # ModelPort Lite — recording rules + alerts (W13 standard: page vs ticket)
 #
 # SLO: availability 99.5% (5xx excluded) and p95 < 0.5s on /v1/* gateway traffic.
-# Error budget = 0.5%  ->  14.4x burn rate threshold = 14.4 * 0.005 = 0.072 (7.2% errors).
-# Windows follow the course lab (15m + 5m, for: 1m) so S1 drills detect within minutes;
-# production practice would be 1h + 5m.
+# Error budget = 0.5%:
+#   - Fast burn (page): 14.4x * 0.005 = 0.072 (7.2% errors) on 15m + 5m, for: 1m
+#   - Slow burn (ticket): 6x * 0.005 = 0.030 (3.0% errors) on 6h + 30m, for: 15m
+# Windows follow W13 course lab so S1 drills detect fast burns within minutes;
+# production multi-window burn pairs would typically use 1h+5m (fast) & 6h+30m (slow).
 # 422 (PII) and 429 (budget) are policy outcomes, NOT errors. 5xx (502 both models down,
 # 503 fail-closed DB) ARE errors.
 # Validate: promtool check rules alerts.yml
@@ -26,11 +28,23 @@ groups:
           /
           sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[15m]))
 
+      - record: modelport:sli_error_ratio:rate30m
+        expr: |
+          (sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[30m])) or vector(0))
+          /
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[30m]))
+
       - record: modelport:sli_error_ratio:rate1h
         expr: |
           (sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[1h])) or vector(0))
           /
           sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[1h]))
+
+      - record: modelport:sli_error_ratio:rate6h
+        expr: |
+          (sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*",status=~"5.."}[6h])) or vector(0))
+          /
+          sum(rate(http_requests_total{job="modelport-gateway",path=~"/v1/.*"}[6h]))
 
       - record: modelport:sli_availability:ratio_rate5m
         expr: |
@@ -88,7 +102,19 @@ groups:
           summary: "PostgreSQL unreachable — gateway is failing closed (503)"
           description: "No model calls are being made without budget reservation. Check data-core / ufw 5432."
 
-      # ---------------- ticket: degradations ----------------
+      # ---------------- ticket: degradations & slow burn ----------------
+      - alert: ModelPortAvailabilityBurnRateSlow
+        expr: |
+          modelport:sli_error_ratio:rate6h > (6 * 0.005)
+          and
+          modelport:sli_error_ratio:rate30m > (6 * 0.005)
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Gateway 5xx slow burn rate > 6x (SLO 99.5%)"
+          description: "6h error ratio={{ $value | humanizePercentage }} (30m window also above 3.0%). Investigate creeping upstream degradation or intermittent DB contention before budget exhausts."
+
       - alert: ModelPortLatencyP95High
         expr: modelport:sli_latency_p95:seconds_rate5m > 0.5
         for: 3m

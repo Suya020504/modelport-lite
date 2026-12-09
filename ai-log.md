@@ -17,12 +17,12 @@
 
 ## 2. AI 결과물 검증 절차
 1. **원문 교차 대조**: AI가 제안한 전략·설정을 과제 안내서 PDF 및 W03~W14 공식 실습 교안과 직접 대조.
-2. **자동 테스트 & 정적 분석**: `python -m pytest -v` (65/65 단위·하드닝 PASS + GitHub Actions 실 PostgreSQL 16 `modelport_app` 최소권한 2/2 PASS = 총 67건), Blocking `trivy config` (`terraform`·`app`·`docker-compose.yml` 0 CRITICAL/HIGH), `gitleaks` (no leaks found), `promtool check/test rules` (18 rules PASS), `nginx -t` (syntax OK), `pglast` (SQL 파싱 OK), `terraform fmt/validate` + `conftest`(OPA 화이트리스트 6/6 통과 + 5/5 위반 차단).
+2. **자동 테스트 & 정적 분석**: `python -m pytest -v` (**71/71** 단위·하드닝·PydanticAI HITL·GPT-6 PASS + GitHub Actions 실 PostgreSQL 16 `modelport_app` 최소권한 **2/2** PASS = **총 73건**), Blocking `trivy config` (`terraform`·`app`·`docker-compose.yml` 0 CRITICAL/HIGH) + **Docker 멀티스테이지 빌드·OCI 커밋 SHA 추적·Blocking `trivy image --ignore-unfixed`**, `gitleaks` (no leaks found), `promtool check/test rules` (**21 rules, 5 unit cases PASS**), `nginx -t` (syntax OK), `pglast` (SQL 파싱 OK), `terraform fmt/validate` + `conftest`(OPA 화이트리스트 6/6 통과 + 5/5 위반 차단).
 3. **실제 운영 실측 (Solid Cloud 배포 단계)**: 4-VM 배포, `destroy → apply` RTO, k6 개선 전후, S1·S4 재현, PostgreSQL 백업/복원 RPO·RTO 실측.
 
 ---
 
-## 3. AI가 틀렸던 사례 분석 (총 10건 포착·교정)
+## 3. AI가 틀렸던 사례 분석 (총 11건 포착·교정)
 
 ### 사례 #1 — Solid Cloud 콘솔 우회 오판 (기획 심사 단계, 2026-12-07)
 - **맡긴 일**: D-7 일정에서 Solid Cloud Terraform VM 4대 배포가 지연될 때의 비상 대응안 검토.
@@ -91,3 +91,14 @@
   - **Wave 2 (DevSecOps/Infra)**: Trivy `exit-code: "1"` 차단 전환, TFLint `v0.54.0` 핀, CI `promtool` 추가, OPA 화이트리스트 강화, UFW CIDR 제한, Keepalived 이중 헬스체크, `/etc/cron.d/modelport-backup` 자동 설치, Grafana/Prometheus `or vector(0)` 보강.
   - **Wave 3 (Signature v5 Console)**: Action-First 상단 파이프라인 + 클릭 기술 스펙 드로어 + `/readyz` 3분할 헬스 스트립 + 실시간 보안 X-Ray + Before/After 비교 렌즈 + 30셀 실시간 동시성 매트릭스 + 1×/10만/100만 콜 ROI 스케일러 + 15초 자동 투어 + Dry-Run(05/06) → Chrome Playwright 전 항목 PASS (`INLINE_STYLE_ATTRS=0`, `CSP_ERRORS=0`).
   - **Wave 4 (Portfolio Storytelling)**: `docs/ADR.md`, `docs/INTERVIEW_FAQ.md` 신설 및 `README.md`/`REPORT.md`/포스트모템 정직성·일관성 100% 동기화.
+
+### 사례 #11 — 3벤더 AI(Gemini Pro · Claude · OpenAI `gpt-6.2-sol`) W01~W14 수업 정합성 감사 및 GPT-6 추론 모델 파라미터 교정 (2026-12-09)
+- **상황**: 전체 W01~W14 수업 교안·영상 복습노트·종합기획안 대비 누락 항목을 점검하고 실 LLM 기본 모델을 OpenAI GPT-6 계열(`gpt-6.2-sol`)로 전환하는 과정에서 3개 독립 벤더 AI로 교차 감사를 수행함.
+- **포착한 주요 오류/누락**:
+  1. **OpenSSH First-Match-Wins 오판 (GPT-6.2-sol 지적)**: `cloud-init.tftpl`이 `99-modelport-hardening.conf`로 `50-cloud-init.conf`를 덮어쓴다고 가정했으나, OpenSSH는 먼저 매칭된 설정이 우선하므로 `99-`는 `50-`을 덮어쓸 수 없음.
+  2. **`gpt-6.2-sol` 추론 토큰 전량 소진 버그 (실 API 검증 포착)**: OpenAI GPT-6 추론 모델에 `max_completion_tokens`만 전달하면 내부 `reasoning_tokens`가 예산 전량을 소비해 가시 응답 `content=""`(`len=0`)를 반환하는 현상을 실호출에서 포착.
+  3. **W01~W14 수업 핵심 누락 & 과장 표현 (Gemini Pro · Claude · GPT-6.2-sol 공통 지적)**: ① 4개 Compose 파일에 컨테이너 자원 상한(`deploy.resources.limits`) 부재, ② 단일 스테이지 Dockerfile & `trivy image` 미연동, ③ W13 Slow Burn(`6×`, `ticket`) 부재, ④ W07 전송 암호화 경계(내부 평문 구간)·W06 Alertmanager 미배치·W12 K8s `Secret` base64 비암호화 주의 누락, ⑤ FinOps 민감도 SVG 차트 누락, ⑥ S1("외부 프로브"·"무중단") 및 S4(예약 로테이션 vs 경보 대응) 표현 범위 과장, ⑦ 문서 간 테스트 건수(`61`/`65`/`70`/`72`) 불일치.
+- **조치 및 검증**:
+  - `cloud-init.tftpl`을 **`00-modelport-hardening.conf`**(사전순 최우선)로 교정하고 `.claude/settings.json`에 `tf.plan`/`tfplan.json` 읽기 거부 추가.
+  - `app/gateway/upstream.py`에서 GPT-5/6 계열에 `max_completion_tokens >= 512` + **`reasoning_effort="low"`** + 빈 응답 검증을 적용하고 전용 단위 테스트(`test_live_openai_gpt6_uses_max_completion_tokens_and_low_reasoning_effort`)로 회귀 방지.
+  - 두 `Dockerfile`을 `builder→runtime` 멀티스테이지 + `apt-get upgrade` + OCI `GIT_SHA` 라벨로 개편, 전 Compose에 `deploy.resources.limits` 추가, `alerts.yml`에 `ModelPortAvailabilityBurnRateSlow`(6× `ticket`) + `promtool` 테스트 #5 추가, CI 5번째 잡(`container-supply-chain`: 빌드·SHA 검증·Blocking `trivy image --ignore-unfixed`) 추가, `analyze_finops.py`로 `docs/diagrams/finops-sensitivity.svg` 생성, `architecture-4vm.svg`에 W07 암호화 경계 추가, 전 문서 W01~W14 매핑표·정직 표현·테스트 건수(`71 + 2 = 73건`) 100% 동기화 완료.

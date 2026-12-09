@@ -92,7 +92,7 @@
 - **수업 검증 Solid Cloud 제약 100% 반영**:
   - `cloudstack/cloudstack ~> 0.5.0`, `DefaultIsolatedNetworkOfferingWithSourceNatService` 격리망(고정 사설 IP로 `destroy→apply` 시 설정 100% 유지), `expunge = true`(쿼터 즉시 회수), `data.cloudstack_ipaddress.source_nat` 우회 조회.
   - `securitygroupsenabled = false` 대응: 4-VM Compose에 **`network_mode: host`**를 적용해 Docker가 `ufw`를 우회하지 못하도록 차단.
-  - SSH 하드닝: `/etc/ssh/sshd_config.d/99-modelport-hardening.conf`로 `50-cloud-init.conf` 덮어쓰기 방지.
+  - SSH 하드닝: `/etc/ssh/sshd_config.d/00-modelport-hardening.conf`로 OpenSSH first-match-wins 원칙에 따라 `50-cloud-init.conf`보다 우선 적용 (`sshd -T` 검증).
   - 헬스체크 분리: `/healthz`에 DB/Redis 의존성을 제거해 캐시 장애가 VIP/앱 연쇄 다운으로 번지지 않도록 방지(`/readyz` 별도 분리).
 
 ### 4.2 보안·DevSecOps 요구사항 (SEC-01 ~ SEC-06)
@@ -102,7 +102,7 @@
 | **SEC-02** | 경계 최소 개방 & TLS | VR 방화벽은 VPN CIDR(`10.8.0.0/24`)만 허용, `5432/6379` 외부 포워딩 원천 금지, Egress는 `80/443/53/ICMP`만 허용, Nginx TLS 1.2/1.3 종료. |
 | **SEC-03** | Terraform 정적 분석 | `terraform fmt -check`, `terraform validate`, `tflint`, `trivy config terraform/` + `trivy config app/` (misconfig 0). |
 | **SEC-04** | Policy as Code (OPA) | `policy/terraform.rego` 5규칙(SSH `0.0.0.0/0` 차단, DB/Redis 포워딩 차단, `expunge=true`, 디스크≤40GB·VM≤5, Egress `all` 금지) — 정상 통과 + 위반 픽스처 차단 증빙. |
-| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 `gitleaks` · `fmt` · `validate` · `tflint` · `trivy` · `conftest` · `pytest(52건)` 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
+| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 5잡(`gitleaks` · `fmt/validate/tflint/Blocking trivy config/conftest/promtool` · `멀티스테이지 빌드+SHA+Blocking trivy image` · `pytest(71건)` · `실 PG16 modelport_app 동시성(2건)` = 73건) 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
 | **SEC-06** | 시크릿 0건 & 라이선스 | `.gitignore` + `.claude/settings.json`(`deny`로 `tfvars`/`tfstate`/`.env`/키 차단) + `gitleaks` 0건 + `THIRD_PARTY.md` 핀 버전 정리. |
 
 ---

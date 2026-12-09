@@ -1,18 +1,40 @@
 # syntax=docker/dockerfile:1
-# ModelPort Lite mock LLM (mock-frontier / mock-sllm share this image;
+# ModelPort Lite mock LLM (mock-frontier / mock-sllm share this multi-stage image;
 # behaviour comes from MODEL_NAME, BASE_LATENCY_MS, JITTER_MS, FAIL_RATE,
 # FORCE_503, UNIT_PRICE_PER_1M and PORT environment variables).
-FROM python:3.12-slim
+FROM python:3.12-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /build
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+FROM python:3.12-slim AS runtime
+
+ARG GIT_SHA=dev
+LABEL org.opencontainers.image.title="modelport-mock-llm" \
+      org.opencontainers.image.source="https://github.com/Suya020504/modelport-lite" \
+      org.opencontainers.image.revision="${GIT_SHA}"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PATH="/opt/venv/bin:$PATH" \
     PORT=8001
 
+# Apply latest Debian security patches in runtime layer (W10 Trivy CVE hygiene)
+RUN apt-get update -qq && \
+    apt-get upgrade -y -qq --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/*
+
 WORKDIR /srv
-COPY requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=builder /opt/venv /opt/venv
 COPY . ./mock_llm
 
 USER 10001:10001

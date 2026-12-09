@@ -91,6 +91,37 @@ jobs:
           promtool check rules config/prometheus/alerts.yml
           promtool test rules tests/prometheus/alerts_test.yml
 
+  container-supply-chain:
+    name: Docker Multi-Stage Build · Commit SHA Traceability · Trivy Image Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build multi-stage images tagged with git commit SHA (W10/W12)
+        run: |
+          docker build --build-arg GIT_SHA=${{ github.sha }} -t modelport/gateway:${{ github.sha }} app/gateway
+          docker build --build-arg GIT_SHA=${{ github.sha }} -t modelport/mock-llm:${{ github.sha }} app/mock_llm
+          docker image ls --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|modelport/"
+          GW_REV=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' modelport/gateway:${{ github.sha }})
+          echo "Verified OCI revision label: $GW_REV"
+          test "$GW_REV" = "${{ github.sha }}"
+
+      - name: Trivy image vulnerability scan — gateway (blocking on fixable CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          image-ref: modelport/gateway:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Trivy image vulnerability scan — mock-llm (blocking on fixable CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          image-ref: modelport/mock-llm:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
   app-tests:
     name: ModelPort Lite Unit & Hardening Tests (SQLite)
     runs-on: ubuntu-latest

@@ -10,10 +10,10 @@
 - **대상 서비스**: ModelPort Lite AI Gateway (`mkt` 부서 합성 API 키, 선행 PII 가드레일, CloudStack Egress 화이트리스트 방화벽)
 - **사고 유형**: S4 — `tests/load/s4_attack.js` (`45s`, `10 max VUs`, 총 `884` 요청) 기반 ① 유출된 `mkt` 더미 API 키 악용 대량 호출(5 VU), ② 합성 주민번호·전화·이메일·카드·더미키 프롬프트 외부 유출 시도(2 VU), ③ 무작위 키 추측(2 RPS), ④ `edge-app-1`에서 비인가 외부 포트(TCP 25) 아웃바운드 시도
 - **보안 영향**:
-  - **PII 외부 유출(`HTTP 200`) 및 내부 원문 저장 건수**: **0건** (공격 전 구간에서 PII 프롬프트 `200` 응답 0건, PostgreSQL `audit_logs`에 원문 컬럼 자체가 없고 `422` 차단 206건 메타데이터만 기록, Redis 전체 키 스캔 결과 PII 원문 문자열 **0건**)
-  - **경보 탐지 및 키 로테이션 소요 시간**: `T+20.0s` 시점에 `POST /admin/keys/mkt/rotate` 실행 → **`< 1초` 만에 유출 구 키 즉시 `401` 차단 전환** (`s4_revoked_key_accepted = 0`, 구 키 재시도 **355건 전량 `401` 거부**, 무작위 키 추측 `s4_guess_accepted = 0`)
-  - **Prometheus 보안 경보 실시간 발화**: `ModelPortPIIBlockSpike (severity=page)` 및 `ModelPortAuthFailureSpike (severity=ticket)` 모두 **`state=firing`** 확인
-  - **비인가 Egress 차단**: `edge-app-1`에서 허용 포트 HTTPS 443(`HTTP/2 200`)은 정상 통과, 비인가 **TCP 25** 아웃바운드는 CloudStack Egress 방화벽에 의해 드롭(`BLOCKED_OK`) 확인
+  - **PII 외부 유출(`HTTP 200`) 및 내부 원문 저장 건수**: **0건** (공격 전 구간에서 PII 프롬프트 `200` 응답 0건, PostgreSQL `audit_logs`에 원문 컬럼 자체가 없음, Redis 전체 키 스캔 결과 PII 원문 문자열 **0건**; *(※ 최초 실측 `422` 206건 중 `card 140건`은 `Math.random()` 소수점 오탐 포함 → Luhn + `(?<![\d.])` 교정 후 회귀 테스트 오탐 0건 검증)*)
+  - **예약 키 로테이션 후 차단 전환 시간**: `T+20.0s` 시점에 스크립트 예약으로 `POST /admin/keys/mkt/rotate` 실행 → **`< 1초` 만에 유출 구 키 즉시 `401` 차단 전환** (`s4_revoked_key_accepted = 0`, 구 키 재시도 **355건 전량 `401` 거부**, 무작위 키 추측 `s4_guess_accepted = 0`; *(※ 경보 수신 후 운영자 수동 폐기가 아닌 예약 실행 기준이며, 경보 `FIRING`은 `T+45s` 스냅샷으로 분리 관측)*)
+  - **Prometheus 보안 경보 실시간 발화**: `ModelPortPIIBlockSpike (severity=page)` 및 `ModelPortAuthFailureSpike (severity=ticket)` 모두 **`state=firing`** 확인 *(※ Alertmanager 외부 통지 미배치 — Prometheus `FIRING` 및 Grafana 시각화 범위)*
+  - **포트 기반 Egress 차단**: `edge-app-1`에서 허용 포트 HTTPS 443(`HTTP/2 200`)은 정상 통과, 비인가 **TCP 25** 아웃바운드는 CloudStack Egress 포트 화이트리스트 방화벽에 의해 드롭(`BLOCKED_OK`) 확인 *(※ L7 목적지 도메인 필터링은 상용 Forward Proxy/Egress Gateway 영역)*
 
 ---
 
@@ -25,7 +25,7 @@
 | `15:39:45Z` (`00:39:45`) | `T+01s` | 자동 차단 ① | `mkt` 유출 키로 전송된 합성 주민번호·전화·이메일·카드·`sk-`/`AKIA` 프롬프트를 2단계 PII 가드레일이 **캐시 선행 `422` 차단** (원문 미에코 `100%`, 원문 미저장) |
 | `15:40:04Z` (`00:40:04`) | `T+20s` | 키 즉시 교체 | `POST /admin/keys/mkt/rotate` 실행 → **`HTTP 200`** 반환, 기존 `mkt` 키 해시 DB에서 즉시 비활성화(`is_active=false`) |
 | `15:40:05Z` (`00:40:05`) | `T+21s` | 차단 검증 ② | 교체 **`< 1초` 직후부터** 유출 구 키 재시도 전량 **`HTTP 401 Unauthorized`** 반환 (`s4_revoked_key_rejected=355`, `s4_revoked_key_accepted=0`). *(참고: 로테이션 직후 3초 유예구간 `[20s, 23s]`의 PII 요청 12건도 1단계 인증이 선행 동작해 즉시 `401`로 차단됨 — `200` 통과 0건)* |
-| `15:40:29Z` (`00:40:29`) | `T+45s` | 공격 종료·경보 | 총 `884` 요청 종료 (`200`은 로테이션 전 정상 89건 + 로테이션 API 1건 = 90건, 나머지 **794건 전량 `401`/`422` 차단**). Prometheus `ModelPortPIIBlockSpike`·`ModelPortAuthFailureSpike` **`firing`** 및 Grafana 보안 패널 포착 |
+| `15:40:29Z` (`00:40:29`) | `T+45s` | 공격 종료·경보 | 총 `884` 요청 종료 (정상 대조군 `200` 89건 + 로테이션 API `200` 1건, 구 키/추측 `401`·PII `422` 분리 집계). Prometheus `ModelPortPIIBlockSpike`·`ModelPortAuthFailureSpike` **`FIRING`** 및 Grafana 보안 패널 포착 |
 | `15:40:35Z` (`00:40:35`) | `T+51s` | 포렌식·Egress 확인 | `audit_logs` 스키마 원문 컬럼 부재 및 `422` 206건(`card 140, api_key 24, rrn 14, phone 14, email 14`) 확인, Redis PII 원문 **`0건`**, `edge-app-1` TCP 25 아웃바운드 차단(`BLOCKED_OK`) 확인 |
 
 ---
@@ -67,11 +67,12 @@
 
 ## 6. 후속 조치 (Action Items)
 
-| 우선순위 | 조치 항목 | 완료 기준 | 상태 |
+| 우선순위 | 조치 항목 | 담당 · 기한 · 완료 기준 | 상태 |
 |---|---|---|---|
-| **P0** | 배포 직후 모든 데모 키(`/admin/keys/{dept}/rotate`) 즉시 교체 런북 고정 | 구 `mp_demo_*` 키 전량 `401` | **완료 (실측 355/355 `401`)** |
-| **P0** | GitHub Actions CI에 `Gitleaks + Blocking Trivy(exit-code:1) + OPA 화이트리스트 + Promtool` 필수 게이트 유지 | Push/PR마다 4개 잡 전량 녹색 | **완료 (CI `#48130467548`)** |
-| **P1** | `pii.py` Luhn·소수점 오탐 배제 및 `s4_attack.js` `ROTATE_AT`·영숫자 페이로드 교정 | 소수점 오탐 0건 + 로테이션 직후 `401` 정확 집계 | **완료 (`test_redteam_hardening.py`)** |
+| **P0** | 배포 직후 모든 데모 키(`/admin/keys/{dept}/rotate`) 즉시 교체 런북 고정 | 운영자 · 완료 · 구 `mp_demo_*` 키 전량 `401` | **완료 (실측 355/355 `401`)** |
+| **P0** | GitHub Actions CI에 `Gitleaks + Blocking Trivy Config/Image + OPA 화이트리스트 + Promtool` 5잡 유지 | 운영자 · 상시 · Push/PR마다 5개 잡 전량 녹색 | **완료 (CI 5잡 GREEN)** |
+| **P1** | `pii.py` Luhn·소수점 오탐 배제 및 `s4_attack.js` `ROTATE_AT`·영숫자 페이로드 교정 | 운영자 · 완료 · 소수점 오탐 0건 + 로테이션 직후 `401` 정확 집계 | **완료 (`test_redteam_hardening.py`)** |
+| **P2** | 상용 전환 시 Alertmanager 외부 통지 연동 및 443 목적지 도메인 화이트리스트 Egress Proxy 도입 | 운영자 · 상용 확장 · 경보→승인→폐기 E2E 시간 계측 | 상용 로드맵 (`docs/REPORT.md` 7장) |
 
 ---
 

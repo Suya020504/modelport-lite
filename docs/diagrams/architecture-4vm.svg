@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" role="img" aria-label="ModelPort Lite Solid Cloud 4-VM 3-Tier Infrastructure Architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 724" width="1120" height="724" role="img" aria-label="ModelPort Lite Solid Cloud 4-VM 3-Tier Infrastructure Architecture with W07 Encryption Boundary">
   <defs>
     <style>
       .bg { fill: #FAF9F5; }
@@ -37,23 +37,23 @@
     </marker>
   </defs>
 
-  <rect class="bg" width="1120" height="680"/>
+  <rect class="bg" width="1120" height="724"/>
 
   <!-- Header -->
-  <text x="32" y="40" class="title">ModelPort Lite — Solid Cloud 4-VM 3계층 IaC 아키텍처</text>
-  <text x="32" y="62" class="sub">Zone: DKU (Apache CloudStack ~> 0.5.0) | 총 자원: 5 vCPU / 10 GiB (학생 쿼터 6 vCPU / 12 GiB 이내) | Docker host-mode + UFW 동-서 망분리</text>
+  <text x="32" y="40" class="title">ModelPort Lite — Solid Cloud 4-VM 3계층 IaC 아키텍처 &amp; W07 암호화 경계</text>
+  <text x="32" y="62" class="sub">Zone: DKU (Apache CloudStack ~> 0.5.0) | 총 자원: 5 vCPU / 10 GiB (학생 쿼터 6 vCPU / 12 GiB 이내) | Docker host-mode + UFW 동-서 망분리 + Compose 자원 상한</text>
 
   <!-- Client / VPN Box -->
   <rect x="32" y="84" width="290" height="72" class="badge-vpn"/>
-  <text x="48" y="109" class="h2">Client · 운영자 · k6 부하 생성기</text>
-  <text x="48" y="129" class="txt">DKU OpenVPN 전용 대역 (10.8.0.0/24)</text>
-  <text x="48" y="146" class="mono">HTTPS :443 / :8443 | Grafana :3000 | SSH :2201-2204</text>
+  <text x="48" y="109" class="h2">Client · 운영자 · VPN 접속 PC</text>
+  <text x="48" y="129" class="txt">DKU OpenVPN (10.8.0.0/24 · SNAT 10.0.0.0/24)</text>
+  <text x="48" y="146" class="mono">🔒HTTPS :443/:8443 | 🔓Grafana :3000 | 🔒SSH</text>
 
   <!-- Virtual Router -->
   <rect x="392" y="84" width="370" height="72" class="vr"/>
-  <text x="408" y="108" class="h2-inv">Solid Cloud Virtual Router (Source NAT IP)</text>
-  <text x="408" y="127" class="txt-inv">Ingress Firewall: 10.8.0.0/24 한정 (0.0.0.0/0 SSH OPA 차단)</text>
-  <text x="408" y="145" class="mono-inv">PF: 443->.10 | 8443->.11 | 3000->.30 | 2201..2204->22</text>
+  <text x="408" y="108" class="h2-inv">Solid Cloud Virtual Router (캠퍼스 NAT 10.0.1.95)</text>
+  <text x="408" y="127" class="txt-inv">Ingress: VPN 대역만 허용 (공용 인터넷 아님 · OPA R1/R2)</text>
+  <text x="408" y="145" class="mono-inv">PF: 443→.10 | 8443→.11 | 3000→.30 | 2201..2204→22</text>
 
   <!-- Egress Policy Box -->
   <rect x="822" y="84" width="266" height="72" class="badge-ok"/>
@@ -125,18 +125,24 @@
   <text x="594" y="500" class="mono">192.168.10.30 — Grafana :3000만 VPN 경유 공개</text>
   <text x="594" y="524" class="txt">• mock-frontier (:8001, $3.00/1M, 350ms) + /admin/fault (S1 503 주입)</text>
   <text x="594" y="544" class="txt">• mock-sllm (:8002, $0.40/1M, 180ms) — Frontier 장애 시 1회 자동 폴백</text>
-  <text x="594" y="564" class="txt">• Prometheus (:9090, 18 알림 규칙) + Grafana (:3000, 5섹션 27패널 AX 포털)</text>
-  <text x="594" y="584" class="txt">• k6 부하 시험(10→30→60 VU) + S4 보안사고 공격 스크립트 실행</text>
+  <text x="594" y="564" class="txt">• Prometheus (:9090, 21규칙: Fast 14.4x + Slow 6x) + Grafana (:3000, 27패널)</text>
+  <text x="594" y="584" class="txt">• k6 부하 시험(10→30→60 VU) + S1 내부 VIP 프로브 + S4 공격 실행</text>
   <rect x="594" y="594" width="454" height="24" class="badge-vpn"/>
-  <text x="604" y="610" class="mono">UFW: 8001/8002는 .10/.11만 허용 | 3000은 VR(VPN) 허용</text>
+  <text x="604" y="610" class="mono">UFW: 8001/8002는 .10/.11만 허용 | 3000은 VPN/VR만 허용</text>
 
   <!-- Inter-tier connections -->
   <line x1="262" y1="408" x2="262" y2="452" class="arrow"/>
-  <text x="150" y="440" class="mono">5432/6379 (UFW 허용)</text>
+  <text x="112" y="440" class="mono-warn">🔓 5432/6379 비TLS (격리망+UFW+인증)</text>
 
   <line x1="858" y1="408" x2="858" y2="452" class="arrow-blue"/>
-  <text x="868" y="440" class="mono">8001/8002 호출 &amp; /metrics 스크랩</text>
+  <text x="868" y="440" class="mono-warn">🔓 8001/8002 HTTP &amp; /metrics</text>
 
   <path d="M 380 408 L 380 434 L 740 434 L 740 452" class="arrow"/>
   <path d="M 760 408 L 760 426 L 440 426 L 440 452" class="arrow"/>
+
+  <!-- W07 Encryption Boundary Legend Footer -->
+  <rect x="32" y="662" width="1056" height="46" class="zone"/>
+  <text x="48" y="681" class="h2">W07 전송 암호화 경계 (정직 고지):</text>
+  <text x="278" y="681" class="mono">🔒 암호화 구간 — Client → Nginx(:443/:8443 TLS 1.2/1.3, 자체서명 SAN) · SSH(:2201~2204 Ed25519)</text>
+  <text x="48" y="699" class="mono-warn">🔓 TLS 종료 이후 내부 평문 구간 — Nginx → GW(:8000) · Edge → PG(:5432)/Redis(:6379)/Mock(:8001/:8002) · VPN → Grafana(:3000 HTTP)  [상용 전환 시 내부 mTLS·Grafana HTTPS 적용]</text>
 </svg>

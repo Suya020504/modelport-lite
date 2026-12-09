@@ -19,6 +19,14 @@ x-mock-hardening: &mock-hardening
   cap_drop: [ALL]
   security_opt:
     - no-new-privileges:true
+  deploy:
+    resources:
+      limits:
+        cpus: "0.35"
+        memory: 256M
+      reservations:
+        cpus: "0.10"
+        memory: 64M
   restart: unless-stopped
 
 x-ops-hosts: &ops-hosts
@@ -68,6 +76,14 @@ services:
       - ./config/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prom-data:/prometheus
     extra_hosts: *ops-hosts
+    deploy:
+      resources:
+        limits:
+          cpus: "0.60"
+          memory: 1024M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
     restart: unless-stopped
 
   grafana:
@@ -87,6 +103,14 @@ services:
     extra_hosts: *ops-hosts
     depends_on:
       - prometheus
+    deploy:
+      resources:
+        limits:
+          cpus: "0.40"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
     restart: unless-stopped
 
   node-exporter:
@@ -98,6 +122,11 @@ services:
       - --web.listen-address=:9100
     volumes:
       - /:/host:ro,rslave
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
     restart: unless-stopped
 
   # W13 staged load (10 -> 30 -> 60 VU) against the Keepalived VIP (opt-in profile)
@@ -112,6 +141,11 @@ services:
       API_KEYS: ${K6_API_KEYS:-}
       REPEAT_RATIO: ${K6_REPEAT_RATIO:-0.35}
     command: ["run", "/scripts/k6_load.js"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
 
 volumes:
   prom-data:

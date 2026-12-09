@@ -83,3 +83,29 @@ tests:
             exp_annotations:
               summary: "PII block spike for dept mkt (100 in 5m)"
               description: "Possible data exfiltration attempt or leaked department key. Consider POST /admin/keys/mkt/rotate."
+
+  # 5) W13 Slow Burn Rate: 4% 5xx (> 3% 6x slow burn, < 7.2% 14.4x fast burn) -> ticket after 15m, NO page
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="200"}'
+        values: '0+96x420'
+      - series: 'http_requests_total{job="modelport-gateway",method="POST",path="/v1/chat/completions",status="502"}'
+        values: '0+4x420'
+    alert_rule_test:
+      # Still PENDING before `for: 15m` elapses (W06 PENDING vs FIRING proof)
+      - eval_time: 10m
+        alertname: ModelPortAvailabilityBurnRateSlow
+        exp_alerts: []
+      # Fast burn (14.4x = 7.2%) must NOT page at 4% error ratio
+      - eval_time: 390m
+        alertname: ModelPortAvailabilityBurnRateHigh
+        exp_alerts: []
+      # Slow burn (6x = 3.0%) MUST fire as ticket once 6h+30m windows and 15m `for` hold
+      - eval_time: 390m
+        alertname: ModelPortAvailabilityBurnRateSlow
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "Gateway 5xx slow burn rate > 6x (SLO 99.5%)"
+              description: "6h error ratio=4% (30m window also above 3.0%). Investigate creeping upstream degradation or intermittent DB contention before budget exhausts."
