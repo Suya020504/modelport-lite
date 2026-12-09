@@ -1,15 +1,15 @@
-# PRD · ModelPort Lite (v1.0)
-## 기업 AI 예산 효율화(FinOps) · PII 보안 가드레일 · 무중단 AX 운영 포털
+# PRD · ModelPort Lite (v2.0 — 5-VM HA 최종 제출 기준)
+## 기업 AI 예산 효율화(FinOps) · PII 보안 가드레일 · 5-VM 고가용성 AX 운영 포털
 
 | 항목 | 내용 |
 |---|---|
 | **문서 성격** | 제품·인프라 통합 요구사항 정의서 (Product & Infrastructure Requirements Document) |
 | **대상 과목** | 단국대학교 2026학년도 2학기 「인프라 설계 및 구축」 최종 과제 (개인 과제) |
-| **제출 마감** | 2026-12-14(월) 12:00 정오 (Canvas `[학번]` 폴더 zip + Public GitHub 가산 `+2점`) |
-| **실행 환경** | Solid Cloud 2.0 (Apache CloudStack, Zone `DKU`, 학생 쿼터 `6 vCPU / 12 GiB`) |
-| **최종 배치** | 4-VM 3계층 (`Small × 3 + Medium × 1 = 5 vCPU / 10 GiB`), Docker Compose (`network_mode: host`) |
-| **작성 기준** | 과제 안내서(7쪽), Solid Cloud 매뉴얼, 1~14주차 강의 전사 31편, 핵심 실습 교안 9건 + W08 취업·보안 특강 자료(10건) 반영 |
-| **버전 / 일자** | `v1.0` · 2026-12-07 |
+| **제출 마감** | 2026-12-14(월) 12:00 정오 (Canvas `[학번]` 폴더 zip + Public GitHub `https://github.com/Suya020504/modelport-lite`) |
+| **실행 환경** | Solid Cloud 2.0 (Apache CloudStack, Zone `DKU`, 계정 가용 쿼터 `8 vCPU / 16 GiB`) |
+| **최종 배치 (v2)** | **5-VM HA 3계층** (`Medium × 3 + Small × 2 = 8 vCPU / 16 GiB / 100 GiB`, Edge 2대 + PG16 Primary/Async Standby 2대 + Ops 1대), Docker Compose (`network_mode: host`) *(※ 직전 v1 4-VM `5C/10G` 기준선은 `evidence/4vm_baseline_archive/` 보존)* |
+| **작성 기준** | 과제 안내서(7쪽), Solid Cloud 매뉴얼, 1~14주차 강의 전사 31편, 핵심 실습 교안 + W08 특강 자료 반영 |
+| **버전 / 일자** | `v2.0` · 2026-12-09 (v1.0 `2026-12-07` 초안에서 5-VM HA 실측 반영 갱신) |
 
 ---
 
@@ -46,9 +46,9 @@
 | 평균 처리량 / 피크 집중(10~15배) | 평시 1.74~10 RPS / **피크 50~150 RPS** | 출근(09~10시)·보고 마감 집중 + k6 `10→30→60 VU` 단계 부하 시험 |
 | 부서 내 반복 질의 비율 | **35%** | 사내 규정·공통 문서 요약·템플릿 질의 반복 가정 (민감도 0/20/35/50% 분석) |
 | 모의 토큰 단가 *(가정 단가표)* | Frontier `$3.00 / 1M`, sLLM `$0.40 / 1M` | 상용 대형 모델 대비 사내 경량 모델 약 7.5배 단가 격차 모델링 (평균 1,200 tokens/req) |
-| 동급 4-VM 클라우드 고정비 *(가정)* | **`$128 / 월`** | 상용 클라우드(NCP/AWS) Small×3 + Medium×1 + 80GB SSD 환산 |
+| 동급 5-VM HA 클라우드 고정비 *(가정)* | **`$202 / 월`** *(v1 4-VM `$128/월` 보존)* | 상용 클라우드(NCP/AWS) `Medium×3 ($144)` + `Small×2 ($48)` + `100GB SSD ($10)` 환산 |
 
-> **사전 FinOps 손익분기 모델 (`scripts/analyze_finops.py`)**: 5,000명·월 110만 건·sLLM 오프로딩 15% 가정 시 기준 월 API 비용은 `$3,960.00`. 캐시 적중률 35% 달성 시 4-VM 인프라 고정비(`$128`)를 차감하고도 월 **`$1,592.62` 순절감(40.2% 절감, 임직원 1인당 월 `$0.473`)**.
+> **FinOps 손익분기 모델 (`scripts/analyze_finops.py`, `docs/finops_analysis.md`)**: 5,000명·월 110만 건·sLLM 오프로딩 15% 가정 시 기준 월 API 비용은 `$3,960.00`. 캐시 적중률 35%(5-VM 실측 `34.39%`) 달성 시 5-VM HA 인프라 고정비(`$202`)를 차감하고도 월 **`$1,518.62` 순절감(38.3% 절감, 임직원 1인당 월 `$0.488`, 손익분기 `5.10%`)**.
 
 ### 2.2 우선순위 1·2위 및 핵심 트레이드오프
 - **1순위: 보안·규제** (PII 외부 유출 0건, 부서별 키 격리, append-only 감사 로그, Private 데이터망 분리)
@@ -59,8 +59,8 @@
 |---|---|---|---|
 | **보안 vs 지연** | PII 검사·예산 예약을 모델 호출 전 동기 실행(Fail-Closed) | 요청당 수 ms 지연 추가, DB 장애 시 호출 차단(`503`) | 기밀 유출·무제한 과금 방지가 최우선; 지연은 Redis 캐시로 상쇄 |
 | **캐시 정교함 vs 신뢰성** | 부서·모델·정책버전 기반 **정확일치 해시 캐시** | 유사 표현에 대한 시맨틱 캐시 적중 포기 | 벡터 DB 비용·오답 재사용·타 부서 정보 누출 원천 차단 |
-| **DB 고가용성 vs 4-VM 쿼터** | Edge/App 2대 이중화 + **DB 단일 노드 & 정기 `pg_dump` 복원** | DB 자동 승격(Patroni) 없음 (잔여 SPOF 명시) | 학생 쿼터(`6 vCPU/12 GiB`) 내에서 7일 내 100% 재현·RPO/RTO 실측 집중 |
-| **오케스트레이션 vs 재현성** | **Terraform(CloudStack) + Docker Compose(`host`)** | Kubernetes 오토스케일링(HPA) 제외 | 안내서상 K8s는 선택; 4-VM에서 `ufw` 망분리 + `destroy→apply` 재현성 극대화 |
+| **PG16 비동기 복제·수동 승격 vs 동기/Patroni** | Edge 2대 이중화 + **PG16 Primary/Async Hot Standby(`data-core-1/2`) + `pg_promote()` + `psycopg 3` 무재기동 복구** | 무인 자동 승격(Patroni) 및 동기 복제 지연 비용 미도입 (비동기 한계·Redis/Ops 단일 명시) | 계정 쿼터(`8 vCPU/16 GiB`, OPA `<=5 VMs`) 내에서 쓰기 지연 없이 `4s` 승격·`12s` 무재기동 쓰기 복구 실증 |
+| **오케스트레이션 vs 재현성** | **Terraform(CloudStack) + Docker Compose(`host`)** | Kubernetes 오토스케일링(HPA) 제외 | 안내서상 K8s는 선택; 5-VM에서 `ufw` 망분리 + 선언적 IaC 재현성 극대화 |
 
 ---
 
@@ -81,17 +81,18 @@
 
 ## 4. 인프라·보안·비기능 요구사항 (② 20점 · ③ 12점 · ⑤ 10점)
 
-### 4.1 Solid Cloud 4-VM 3계층 아키텍처 (`5 vCPU / 10 GiB <= 6 vCPU / 12 GiB`)
+### 4.1 Solid Cloud 5-VM HA 3계층 아키텍처 (`8 vCPU / 16 GiB / 100 GiB`)
 | VM | 오퍼링 | 고정 사설 IP | 역할 & 실행 스택 | `ufw` 인바운드 허용 (동-서 유일 방화벽) |
 |---|---|---|---|-|
-| `edge-app-1` | `Small` (1C/2G) | `192.168.10.10` | Nginx(TLS·LB) + Keepalived `MASTER`(110) + Gateway #1 + `node_exporter` | `22`(VR), `80/443`, `8000`(`edge`·`ops`), `9100`(`ops`), VRRP(`112`) |
-| `edge-app-2` | `Small` (1C/2G) | `192.168.10.11` | Nginx(TLS·LB) + Keepalived `BACKUP`(100) + Gateway #2 + `node_exporter` | `22`(VR), `80/443`, `8000`(`edge`·`ops`), `9100`(`ops`), VRRP(`112`) |
-| `data-core-1` | `Small` (1C/2G) | `192.168.10.20` | PostgreSQL 16 + Redis 7 + Exporters + 백업 크론 | `22`(VR), `5432/6379`(`edge-1/2`·`ops`만), `9100/9187/9121`(`ops`만) |
-| `model-ops-1` | `Medium` (2C/4G) | `192.168.10.30` | `mock-frontier`(:8001) + `mock-sllm`(:8002) + Prometheus(:9090) + Grafana(:3000) + k6 | `22`(VR), `3000`(VR), `8001/8002`(`edge-1/2`만), `9090`(서브넷) |
+| `edge-app-1` | `Medium` (2C/4G) | `192.168.10.10` | Nginx(TLS·LB) + Keepalived `MASTER`(110) + Gateway #1 + `node_exporter` | `22`(VPN/SNAT/VR), `80/443`, `8000`(`edge`·`ops`), `9100`(`ops`), VRRP(`112`) |
+| `edge-app-2` | `Medium` (2C/4G) | `192.168.10.11` | Nginx(TLS·LB) + Keepalived `BACKUP`(100) + Gateway #2 + `node_exporter` | `22`(VPN/SNAT/VR), `80/443`, `8000`(`edge`·`ops`), `9100`(`ops`), VRRP(`112`) |
+| `data-core-1` | `Small` (1C/2G) | `192.168.10.20` | PostgreSQL 16 Primary + Redis 7 + Exporters + 15분 백업 크론 | `22`(VPN/SNAT/VR), `5432`(`edge-1/2`·`data-core-2`·`ops`), `6379`(`edge-1/2`·`ops`), `9100/9187/9121`(`ops`) |
+| `data-core-2` | `Small` (1C/2G) | `192.168.10.21` | PostgreSQL 16 Async Hot Standby (`pg_basebackup -Fp -Xs -R`) + Exporters | `22`(VPN/SNAT/VR), `5432`(`edge-1/2`·`data-core-1`·`ops`), `9100/9187`(`ops`) |
+| `model-ops-1` | `Medium` (2C/4G) | `192.168.10.30` | `mock-frontier`(:8001) + `mock-sllm`(:8002) + Prometheus(:9090, 13타깃) + Grafana(:3000, 29패널) + k6 | `22`(VPN/SNAT/VR), `3000`(VPN/SNAT/VR), `8001/8002`(`edge-1/2`만), `9090`(서브넷) |
 
 - **수업 검증 Solid Cloud 제약 100% 반영**:
-  - `cloudstack/cloudstack ~> 0.5.0`, `DefaultIsolatedNetworkOfferingWithSourceNatService` 격리망(고정 사설 IP로 `destroy→apply` 시 설정 100% 유지), `expunge = true`(쿼터 즉시 회수), `data.cloudstack_ipaddress.source_nat` 우회 조회.
-  - `securitygroupsenabled = false` 대응: 4-VM Compose에 **`network_mode: host`**를 적용해 Docker가 `ufw`를 우회하지 못하도록 차단.
+  - `cloudstack/cloudstack ~> 0.5.0`, `DefaultIsolatedNetworkOfferingWithSourceNatService` 격리망(고정 사설 IP), `expunge = true`(쿼터 즉시 회수), `data.cloudstack_ipaddress.source_nat` 우회 조회.
+  - `securitygroupsenabled = false` 대응: 5-VM Compose에 **`network_mode: host`**를 적용해 Docker가 `ufw`를 우회하지 못하도록 차단.
   - SSH 하드닝: `/etc/ssh/sshd_config.d/00-modelport-hardening.conf`로 OpenSSH first-match-wins 원칙에 따라 `50-cloud-init.conf`보다 우선 적용 (`sshd -T` 검증).
   - 헬스체크 분리: `/healthz`에 DB/Redis 의존성을 제거해 캐시 장애가 VIP/앱 연쇄 다운으로 번지지 않도록 방지(`/readyz` 별도 분리).
 
@@ -102,7 +103,7 @@
 | **SEC-02** | 경계 최소 개방 & TLS | VR 방화벽은 VPN CIDR(`10.8.0.0/24`)만 허용, `5432/6379` 외부 포워딩 원천 금지, Egress는 `80/443/53/ICMP`만 허용, Nginx TLS 1.2/1.3 종료. |
 | **SEC-03** | Terraform 정적 분석 | `terraform fmt -check`, `terraform validate`, `tflint`, `trivy config terraform/` + `trivy config app/` (misconfig 0). |
 | **SEC-04** | Policy as Code (OPA) | `policy/terraform.rego` 5규칙(SSH `0.0.0.0/0` 차단, DB/Redis 포워딩 차단, `expunge=true`, 디스크≤40GB·VM≤5, Egress `all` 금지) — 정상 통과 + 위반 픽스처 차단 증빙. |
-| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 5잡(`gitleaks` · `fmt/validate/tflint/Blocking trivy config/conftest/promtool` · `멀티스테이지 빌드+SHA+Blocking trivy image` · `pytest(73건)` · `실 PG16 modelport_app 동시성(2건)` = 75건) 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
+| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 5잡(`gitleaks` · `fmt/validate/tflint/Blocking trivy config/conftest/promtool` · `멀티스테이지 빌드+SHA+Blocking trivy image` · `pytest(75건)` · `실 PG16 modelport_app 동시성(2건)` = 77건) 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
 | **SEC-06** | 시크릿 0건 & 라이선스 | `.gitignore` + `.claude/settings.json`(`deny`로 `tfvars`/`tfstate`/`.env`/키 차단) + `gitleaks` 0건 + `THIRD_PARTY.md` 핀 버전 정리. |
 
 ---
@@ -121,7 +122,7 @@ Client(HTTPS) → VR(443) → Keepalived VIP(.100) → Nginx LB(TLS·1차 Rate L
 ```text
 코드 수정(1파일 1AI) → git push → GitHub Actions CI(gitleaks · fmt · validate · tflint · trivy · conftest · pytest)
   → 사람 검토 후 VPN PC에서 `terraform plan -out=tf.plan` → `conftest test` → `terraform apply`
-  → `./scripts/deploy_to_vms.sh` (4-VM 동기화 · TLS 인증서 · host Compose · Keepalived 기동)
+  → `./scripts/deploy_to_vms.sh` (5-VM 동기화 · TLS 인증서 · PG16 Primary/Standby · host Compose · Keepalived 기동)
 ```
 
 ### 5.3 장애·보안 시나리오 대응 흐름

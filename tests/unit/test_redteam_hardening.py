@@ -387,6 +387,9 @@ async def test_console_separates_422_pii_and_idempotency_error_types(build_gatew
     assert '같은 요청 키에 다른 본문이 사용됨' in html
     assert 'evidence/s4_db_zero_raw_prompt.log' in html
     assert 'storeKind === "sqlite"' in html
+    # Generic 401 must be distinguished from post-rotation 401 (never overclaim key revocation)
+    assert 'opts.postRotation' in html
+    assert '인증 거부 (401)' in html
     # Ensure strict CSP stays intact with zero inline style attributes
     assert "default-src 'none'" in r.headers.get("Content-Security-Policy", "")
     assert ' style="' not in html

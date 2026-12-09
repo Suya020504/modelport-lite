@@ -16,7 +16,7 @@
   4. **S1d PostgreSQL 16 Primary 파괴적 중단 → Standby 승격 → 무재기동 자동 쓰기 복구 (`evidence/pg_replication_failover.log`)**: `data-core-1` PostgreSQL만 단독 중단(Redis 생존 분리 드릴) → Gateway Fail-Closed `HTTP 503` 확인 → `data-core-2` `SELECT pg_promote(true, 60)` (`4s`) → **게이트웨이 컨테이너 재기동·`.env` 수정 없이** `psycopg 3`(`PG_HOST=192.168.10.20,192.168.10.21`, `target_session_attrs=read-write`) 자동 Primary 재탐색으로 **`12초` 만에 양쪽 Edge 쓰기 복구 (`5/5` 사전 카나리 무손실)**.
 - **사용자 영향 (관측 계층·성공률 투명 분리)**:
   - **내부 VIP `/healthz` 1초 프로브 (`model-ops-1 → 192.168.10.100`)**: `edge-app-1` 전체 중단·복구 전 구간 **`55/55 HTTP 200 (0건 실패)`** (`ip -4 addr` 기준 VIP `.100` 소유권 `edge-app-1 → edge-app-2 → edge-app-1` 전환 실측).
-  - **동시 20-VU 실시간 채팅(`/v1/chat/completions`)**: 총 `905`건 중 **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건 · HTTP `429` 0건** *(전체 비-200 실패율 `2.65%` = `24/905`건은 서버 HTTP 5xx가 아니라 `13:22:15Z` VIP Failover 순간 `read: connection reset by peer` 및 `13:22:58~59Z` 선점형 Failback 순간 reset + `request timeout` 1건으로 발생한 진행 중 HTTP/2 TCP/TLS 세션 절단)*, **`396`건 `frontier → sllm` 자동 폴백 성공**, 성공 응답 `p95 = 438.55ms` (`< 500ms`). *(※ S1b의 **동시 장애는 Edge+업스트림 2종**이며, S1c Redis 중단 및 S1d PG16 Primary 중단은 독립 분리 드릴로 실측함.)*
+  - **동시 20-VU 실시간 채팅(`/v1/chat/completions`)**: 총 `905`건 중 **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건 · HTTP `429` 0건** *(전체 비-200 실패율 `2.65%` = `24/905`건은 서버 HTTP 5xx가 아니라 `13:22:15Z` VIP Failover 순간 `read: connection reset by peer` 및 `13:22:58~59Z` 선점형 Failback 순간 reset + `request timeout` 1건으로 발생한 진행 중 HTTP/2 TCP/TLS 세션 절단이며, 이로 인해 k6 `http_req_failed` 및 `checks` 임계값은 **`FAIL`** 판정됨)*, **`396`건 `frontier → sllm` 자동 폴백 성공**, **성공 응답(`expected_response:true`) `p95 = 434.03ms` (`PASS` < 500ms)** / 전체 요청 `p95 = 438.55ms`. *(※ S1b의 **동시 장애는 Edge+업스트림 2종**이며, S1c Redis 중단 및 S1d PG16 Primary 중단은 독립 분리 드릴로 실측함.)*
   - **서비스 가용성 SLI vs 30일 SLO 판정 구분**: 본 S1 드릴은 의도적 복합 장애 주입 시험이며, **30일 누적 가용성 목표 `99.5%`(에러버짓 216분 = 12,960초)의 실제 월간 달성 여부는 30일 운영 데이터가 없는 실습 환경이므로 미측정**으로 분리 표기한다. (단, 110초 정상 부하 구간에서는 `0/3,556`건 오류 및 Grafana 5m/15m/6h 번레이트 `0x` 유지.)
 
 ---
@@ -51,7 +51,7 @@
 
 ## 4. 잘된 점과 아쉬운 점 (What Went Well / What Went Poorly)
 - **잘된 점**:
-  - **Before vs After 정량 대조 확보**: 단일 Edge 중단 시 `20초` 전면 `HTTP 000`(`s1_before_single_edge.log`) 대비, 5-VM HA 동시 복합 장애에서 `/healthz` **`55/55 HTTP 200`**, 실시간 채팅 **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건**, **`396`건 `sllm` 자동 폴백** 및 `p95 438.55ms`를 동시 실증함.
+  - **Before vs After 정량 대조 확보**: 단일 Edge 중단 시 `20초` 전면 `HTTP 000`(`s1_before_single_edge.log`) 대비, 5-VM HA 동시 2중 장애에서 `/healthz` **`55/55 HTTP 200`**, 실시간 채팅 **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건**, **`396`건 `sllm` 자동 폴백** 및 성공 응답 `p95 434.03ms`(전체 `438.55ms`)를 동시 실증함.
   - **PostgreSQL 16 Primary→Standby 무재기동 자동 쓰기 복구 실증**: `data-core-2` Hot Standby(`replay_lag_bytes=0`)를 `4초` 만에 승격하고, 게이트웨이 재기동 없이 `psycopg 3` `target_session_attrs=read-write`로 **`12초` 만에 양쪽 Edge 쓰기 정상화 및 5/5 카나리 무손실**을 원시 로그로 증명함.
   - **`/healthz` vs `/readyz` 분리 & Fail-Closed/BYPASS 비대칭 설계**: Redis 중단 시 `BYPASS 200`으로 무중단 유지한 반면, PG Primary 중단 시에는 `503` Fail-Closed로 미청구 과금·키 우회를 **0건**으로 완벽 봉쇄함.
   - **W14 백업·복원 대규모 행 검증**: `31,059`행 감사 원장 백업·복원(`RPO 3s / RTO 2s`, 5/5 테이블 SHA-256 `OK`, 6B 변조 `exit 2`)을 실환경에서 재검증함.
@@ -68,7 +68,7 @@
 | 지표 | 개선 전 (단일 Edge · 폴백/복제 없음) | 개선 후 (5-VM HA · 동시 복합 장애 + PG16 Standby 실측) | 검증 근거 |
 |---|---:|---:|---|
 | Edge 중단 시 `/healthz` 연결 가용성 | **`19/28 HTTP 000` (`20초` 전면 중단)** | **`55/55 HTTP 200` (실패 0건, VIP `.100` 자동 전환)** | `s1_before_single_edge.log` vs `s1_curl_probe.log` |
-| 동시 20-VU 채팅 + Edge 중단 + `frontier 503` | 단일 Edge 중단 + 폴백 없음 시 `0%` | **`881/905 (97.35%) HTTP 200`**, **`5xx 0건`**, **`396`건 `sllm` 폴백**, `p95 438.55ms` *(24건은 VRRP in-flight TCP reset)* | `s1_simultaneous_drill.log` · `s1_simultaneous_k6.json` |
+| 동시 20-VU 채팅 + Edge 중단 + `frontier 503` | *미실측 (단일 Edge `/healthz` 20s 전면 `HTTP 000` 실측 기반 설계 대조; 폴백 미구현 시 `502`)* | **`881/905 (97.35%) HTTP 200`**, **`5xx 0건`**, **`396`건 `sllm` 폴백**, 성공 `p95 434.03ms` (전체 `438.55ms`, k6 `failed/checks FAIL`, 24건 VRRP TCP reset) | `s1_simultaneous_drill.log` · `s1_simultaneous_k6.json` |
 | Redis 중단 시 응답 상태 · 지연 | 로컬 닫힌 포트 기본 재시도 **`~7.6s`** | **`HTTP/2 200` (`Cache: BYPASS`)**, 로컬 Fail-Fast `<= 0.25s` | `s1_simultaneous_drill.log` · `test_cache.py` |
 | PG16 Primary 중단 시 미청구 호출 & 쓰기 복구 RTO | 단일 DB 시 `pg_dump` 복원까지 쓰기 중단 | 중단 중 **Fail-Closed `503` (미청구 0건)** → `pg_promote` **`4초`** → **무재기동 자동 쓰기 RTO `12초`** (`5/5` 카나리 무손실) | `evidence/pg_replication_failover.log` |
 | W14 `pg_dump` 백업·복원 정합성 | 수동 복원 | **설계 크론 RPO `<= 15m` / 카나리 실측 `RPO 3s · RTO 2s`** · `31,059`행 5/5 테이블 해시 `OK` · 변조 **`exit 2`** | `evidence/s1_backup_restore.log` |
@@ -89,7 +89,7 @@
 ## 7. 증빙 자료 목록
 - `evidence/s1_before_single_edge.log` — 개선 전 단일 Edge(`192.168.10.10`) 중단 실측 (`19/28 HTTP 000`, `20초` 전면 중단)
 - `evidence/s1_curl_probe.log` — 개선 후 내부 VIP(`192.168.10.100`) 1초 프로브 (`55/55 HTTP 200`, 실패 0건)
-- `evidence/s1_simultaneous_drill.log` · `evidence/s1_simultaneous_k6.json` — 동시 20-VU 채팅 + `edge-app-1` 전체 중단 + `mock-frontier 503` + Redis `BYPASS` 원본 로그 (`881/905 HTTP 200`, `0 5xx`, `396` 폴백, `p95 438.55ms`)
+- `evidence/s1_simultaneous_drill.log` · `evidence/s1_simultaneous_k6.json` — 동시 20-VU 채팅 + `edge-app-1` 전체 중단 + `mock-frontier 503` + 분리 Redis `BYPASS` 원본 로그 (`881/905 HTTP 200`, `0 5xx`, `396` 폴백, 성공 `p95 434.03ms` / 전체 `438.55ms`, k6 `failed/checks FAIL`)
 - `evidence/pg_replication_failover.log` — PG16 Primary 중단 → Fail-Closed `503` → `pg_promote(true, 60)` `4s` → 무재기동 양 Edge 자동 쓰기 복구 `12s` · `5/5` 카나리 무손실 원본 로그
 - `evidence/s1_backup_restore.log` — `31,059`행 백업·복원 `RPO=3s / RTO=2s`, 5개 테이블 SHA-256 해시 일치, Post-restore SELECT, 6B 변조 `exit 2`
 - `evidence/grafana_ax_portal_overview.png` · `evidence/grafana_ax_portal_infra.png` — 5-VM live Grafana 29패널(5-VM CPU/RAM/Disk I/O, Burn Rate `0x`, `frontier 503` 폴백 스파이크)

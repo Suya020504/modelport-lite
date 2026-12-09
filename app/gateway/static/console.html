@@ -2268,11 +2268,19 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       };
     }
     if (st === "401") {
+      if (opts.postRotation) {
+        return {
+          tone: "bad", badge: "폐기 키 즉시 차단",
+          before: "유출 키가 만료 전까지 계속 악용됨",
+          after: "키 교체 직후 이전 키 재접근 HTTP 401 거부",
+          artifact: "교체 직전 구 키로 재전송한 요청 차단 완료 (서버 오류: " + (errType || "invalid_api_key") + ")"
+        };
+      }
       return {
-        tone: "bad", badge: "폐기 키 즉시 차단",
-        before: "유출 키가 만료 전까지 계속 악용됨",
-        after: "1초 이내 폐기 반영 · 구 키 접근 100% HTTP 401 거부",
-        artifact: "SHA-256 해시 비활성화 확인 · 기존 키로 전송된 요청 즉시 차단 완료"
+        tone: "bad", badge: "인증 거부 (401)",
+        before: "미인증·오입력 키 요청이 본문 파싱·백엔드까지 전달됨",
+        after: "1단계 SHA-256 키 인증에서 본문 파싱 전 HTTP 401 즉시 차단",
+        artifact: "서버 반환 오류: " + (errType || "invalid_api_key") + (errMsg ? (" (" + errMsg + ")") : " (유효하지 않거나 폐기된 API 키)")
       };
     }
     if (st.charAt(0) === "2" && headers && headers.get("X-ModelPort-Policy-Routed") === "soft_budget_sllm") {
@@ -2311,7 +2319,9 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var model = headers && headers.get("X-ModelPort-Model");
     var cost = headers && headers.get("X-ModelPort-Cost-USD");
     var node = headers && headers.get("X-ModelPort-Node");
-    var info = buildCardInsight(status, headers, body, elapsedMs || 0);
+    var info = buildCardInsight(status, headers, body, elapsedMs || 0, {
+      postRotation: String(title || "").indexOf("06.") === 0
+    });
     var deptName = (DEPT_META[dept] && DEPT_META[dept].name) || dept;
 
     var cats = ["all"];

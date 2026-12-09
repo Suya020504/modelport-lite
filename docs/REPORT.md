@@ -251,8 +251,10 @@ terraform/
 
 | 이미지 (`docker-compose.*.yml`) | 크기 (`docker images`) | Cold `--no-cache` 빌드 | 소스만 변경 시 Cached 재빌드 | 실행 UID (`id`) | OCI 커밋 라벨 | `pip`/`setuptools` 잔존 |
 |---|---:|---:|---:|---|---|:-:|
-| `modelport/gateway:1.0.0` | **`413 MB`** | `87s` | **`8s` (`-90.8%` 단축)** | `uid=10001 gid=10001` | `508118d` | **`0` (완전 제거)** |
-| `modelport/mock-llm:1.0.0` | **`244 MB`** | *(공유 1회 선빌드)* | — | `uid=10001 gid=10001` | `508118d` | **`0` (완전 제거)** |
+| `modelport/gateway:1.0.0` | **`413 MB`** | `87s` | **`8s` (`-90.8%` 단축)** | `uid=10001 gid=10001` | `508118d` *(실측 당시 HEAD)* | **`0` (완전 제거)** |
+| `modelport/mock-llm:1.0.0` | **`244 MB`** | *(공유 1회 선빌드)* | — | `uid=10001 gid=10001` | `508118d` *(실측 당시 HEAD)* | **`0` (완전 제거)** |
+
+> *(※ `evidence/docker_multistage_metrics.log`의 `oci_revision=508118d`는 5-VM 실환경 빌드 시점의 Git `HEAD`이며, 최종 제출 커밋의 `org.opencontainers.image.revision=${{ github.sha }}` 일치 여부는 GitHub Actions CI 3번째 잡에서 매 푸시마다 자동 검증된다.)*
 
 ### 3.2 Solid Cloud 5-VM HA 실배포 현황 (`terraform apply` 11/11 성공, `NAT 10.0.1.105`)
 실제 배포 시 먼저 `-var="data_offering=medium"`(`10 vCPU / 20 GiB`)으로 쿼터 증설 적용 여부를 점검했고, Solid Cloud 계정 한도(`Account Resource Limit = 8 vCPU / 16 GiB`)가 확인되자 즉시 기본 5-VM HA 프로파일(`Medium×3 + Small×2 = 8 vCPU / 16 GiB`)로 수렴 실행(`evidence/terraform_apply.log`)해 **11개 CloudStack 리소스 전량 생성 및 5/5 VM `cloud-init: done`**을 확보했다.
@@ -493,13 +495,13 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
   1. **S1a 개선 전 대조군 (`evidence/s1_before_single_edge.log`)**: 단일 Edge 직접 경로(`https://192.168.10.10/healthz`)에서 `edge-app-1` 전체 중단 → `13:21:20Z~39Z` **19/28회 연속 `HTTP 000` (`20초` 전면 중단)**.
   2. **S1b 개선 후 동시 2중 장애 (`evidence/s1_curl_probe.log`, `s1_simultaneous_drill.log`, `s1_simultaneous_k6.json`)**: `20 VU` 실시간 채팅 부하(`905`건)가 흐르는 **동시에** `edge-app-1` 전체 스택 중단 + `mock-frontier force_503=true` 주입.
      - 내부 VIP `/healthz` 1초 프로브: **`55/55 HTTP 200` (실패 0건)**, `ip -4 addr` VIP 소유권 `edge-app-1 → edge-app-2 → edge-app-1` 전환 확인.
-     - 동시 20-VU 실시간 채팅: **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건 · HTTP `429` 0건** *(전체 비-200 실패율 `2.65%` = `24`건은 `13:22:15Z` VRRP 전환 및 `13:22:58~59Z` 선점형 Failback 순간의 진행 중 HTTP/2 TCP 소켓 reset/timeout — Keepalived `nopreempt` 튜닝 교훈 도출)*, **`396`건 `frontier→sllm` 자동 폴백**, 성공 응답 **`p95 = 438.55ms`** (`< 500ms`).
+     - 동시 20-VU 실시간 채팅: **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건 · HTTP `429` 0건** *(전체 비-200 실패율 `2.65%` = `24`건은 `13:22:15Z` VRRP 전환 및 `13:22:58~59Z` 선점형 Failback 순간의 진행 중 HTTP/2 TCP 소켓 reset/timeout — 이로 인해 k6 `http_req_failed`/`checks` 임계값은 **`FAIL`** 판정되었으며 Keepalived `nopreempt` 튜닝 교훈을 도출)*, **`396`건 `frontier→sllm` 자동 폴백**, **성공 응답(`expected_response:true`) `p95 = 434.03ms` (`PASS` < 500ms)** / 전체 요청(TCP reset 포함) `p95 = 438.55ms`.
   3. **S1c Redis 분리 드릴 & S1d PG16 비동기 Primary→Standby 분리 드릴**: Redis 중단 시 **`HTTP/2 200` (`Cache: BYPASS`)**; PG16 Primary 단독 중단 시 **Fail-Closed `HTTP 503`** → `data-core-2` `pg_promote(true, 60)` **`4초`** → **게이트웨이 무재기동·`.env` 무수정 자동 쓰기 복구 `12초`**(`edge-app-1`/`edge-app-2` 모두 `id=31093~31095` 기록, **`5/5` 사전 카나리 무손실**).
 
 | S1 개선 전후 비교 | 개선 전 (단일 Edge · 단일 DB · 폴백 없음) | 개선 후 (5-VM HA 실측) | 검증 근거 |
 |---|---:|---:|---|
 | Edge 중단 시 `/healthz` 가용성 | **`19/28 HTTP 000` (`20초` 전면 중단)** | **`55/55 HTTP 200` (실패 0건)** | `s1_before_single_edge.log` vs `s1_curl_probe.log` |
-| 동시 20-VU 채팅 + Edge 중단 + `frontier 503` | `0%` (`curl 000` / `502`) | **`881/905 (97.35%) HTTP 200`**, **`0 5xx`**, **`396`건 `sllm` 폴백**, `p95 438.55ms` | `s1_simultaneous_drill.log` · `s1_simultaneous_k6.json` |
+| 동시 20-VU 채팅 + Edge 중단 + `frontier 503` | *미실측 (단일 Edge `/healthz` 20s 전면 `HTTP 000` 실측 기반 설계 대조; 폴백 미구현 시 `502`)* | **`881/905 (97.35%) HTTP 200`**, **`0 5xx`**, **`396`건 `sllm` 폴백**, 성공 `p95 434.03ms` (전체 `438.55ms`, k6 `failed/checks FAIL`) | `s1_simultaneous_drill.log` · `s1_simultaneous_k6.json` |
 | Redis 중단 시 응답 · 지연 | 로컬 기본 재시도 **`~7.6s`** | **`HTTP/2 200` (`Cache: BYPASS`)**, 로컬 Fail-Fast `<= 0.25s` | `s1_simultaneous_drill.log` · `test_cache.py` |
 | PG16 Primary 중단 시 보호 & 복구 | `pg_dump` 복원까지 쓰기 중단 | **Fail-Closed `503` (미청구 0건)** → `pg_promote` **`4s`** → **무재기동 쓰기 RTO `12s`** (`5/5` 카나리) | `evidence/pg_replication_failover.log` |
 | W14 백업·복원 무결성 | 수동 복원 | `31,059`행 **`RPO 3s / RTO 2s`** · 5/5 테이블 SHA-256 `OK` · 변조 **`exit 2`** | `evidence/s1_backup_restore.log` |

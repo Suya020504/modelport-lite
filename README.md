@@ -1,6 +1,7 @@
 # ModelPort Lite — Enterprise AI FinOps, Security Guardrail & 5-VM HA Gateway
 
 > **Cloud SRE · Backend · AI Platform Engineering Portfolio**  
+> **Public GitHub Repository**: `https://github.com/Suya020504/modelport-lite` · **DevSecOps CI (5/5 GREEN)**: `https://github.com/Suya020504/modelport-lite/actions`  
 > *(2026-2 단국대학교 「인프라 설계 및 구축」 최종 프로젝트 — Solid Cloud 2.0 **5-VM HA `8 vCPU / 16 GiB`** 실측 완료 · 11/11 자원 정리 완료 · 직전 v1 4-VM 기준선 `evidence/4vm_baseline_archive/` 보존)*
 
 기업 전사에 생성형 AI(상용 Frontier LLM + 사내 경량 sLLM)를 도입할 때 발생하는 **3대 운영 리스크 — ① 동시성 예산 폭주(FinOps), ② 개인정보·비밀키(PII) 유출, ③ 서버·모델·캐시·DB 복합 장애**를 5단계 검문소 AI Gateway와 100% Terraform IaC(**5-VM HA: Edge 2대 + PostgreSQL 16 Primary/Standby 2대 + Ops 1대**) 위에서 통제하고 정량 수치로 실증한 AX 운영 플랫폼입니다.

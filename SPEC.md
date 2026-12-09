@@ -2,7 +2,9 @@
 
 > **Course**: Dankook Univ. 2026-2 Infrastructure Design & Implementation Final Assignment  
 > **Deadline**: 2026-12-14 12:00 KST (Canvas `[학번]` folder zip + Public GitHub `+2pt`)  
-> **Target Cloud**: Solid Cloud 2.0 (Apache CloudStack, Zone `DKU`, Student Quota `6 vCPU / 12 GiB`)  
+> **Target Cloud**: Solid Cloud 2.0 (Apache CloudStack, Zone `DKU`, Account Quota `8 vCPU / 16 GiB`)  
+> **Public GitHub**: `https://github.com/Suya020504/modelport-lite`  
+> **Final Submission Topology (v2)**: **5-VM HA** (`Medium×3 + Small×2 = 8 vCPU / 16 GiB / 100 GiB`, PG16 Primary `.20` → Async Hot Standby `.21`) *(v1 4-VM `5C/10G` archive preserved in `evidence/4vm_baseline_archive/`)*  
 > **Rule**: All data is 100% synthetic. Zero real secrets or real PII anywhere in code, tests, docs, or git history.
 
 ---
@@ -15,21 +17,24 @@
 
 ---
 
-## 2. Exact Solid Cloud 4-VM Topology (5 vCPU / 10 GiB — inside 6 vCPU / 12 GiB quota)
+## 2. Exact Solid Cloud 5-VM HA Topology (8 vCPU / 16 GiB — v2 Final Submission Baseline)
+
+> *Archived v1 baseline (4-VM `Small×3 + Medium×1 = 5 vCPU / 10 GiB`, commit `508118d`) is preserved under `evidence/4vm_baseline_archive/`.*
 
 | VM Name | Offering | vCPU / RAM | Role & Services | Exposed Ports (`ufw`) |
 |---|---|---:|---|---|
-| `edge-app-1` | `Small` | 1 / 2 GiB | Nginx (TLS + LB) + Keepalived VIP (Master) + FastAPI `modelport` #1 + `node_exporter` | 22(VPN), 80, 443, VRRP(112), 9100(ops only), 8000(LB/ops only) |
-| `edge-app-2` | `Small` | 1 / 2 GiB | Nginx (TLS + LB) + Keepalived VIP (Backup) + FastAPI `modelport` #2 + `node_exporter` | 22(VPN), 80, 443, VRRP(112), 9100(ops only), 8000(LB/ops only) |
-| `data-core` | `Small` | 1 / 2 GiB | PostgreSQL 16 + Redis 7 + Exporters + Backup Cron (`pg_dump` -> `.sql.gz/.sha256/.meta`) | 22(VPN), 5432(`edge-app` & `ops` only), 6379(`edge-app` & `ops` only), 9100/9187/9121(`ops` only) |
-| `model-ops` | `Medium` | 2 / 4 GiB | `mock-frontier` (:8001) + `mock-sllm` (:8002) + Prometheus (:9090) + Grafana (:3000, AX Portal) + k6 | 22(VPN), 3000(VPN), 9090(VPN), 8001/8002(`edge-app` only) |
+| `edge-app-1` | `Medium` | 2 / 4 GiB | Nginx (TLS + LB) + Keepalived VIP (Master `.100`) + FastAPI `modelport` #1 + `node_exporter` | 22(VPN), 80, 443, VRRP(112), 9100(ops only), 8000(LB/ops only) |
+| `edge-app-2` | `Medium` | 2 / 4 GiB | Nginx (TLS + LB) + Keepalived VIP (Backup `.100`) + FastAPI `modelport` #2 + `node_exporter` | 22(VPN), 80, 443, VRRP(112), 9100(ops only), 8000(LB/ops only) |
+| `data-core-1` | `Small` | 1 / 2 GiB | PostgreSQL 16 Primary (`wal_level=replica`, `modelport_repl`) + Redis 7 + Exporters + Backup Cron (`pg_dump`) | 22(VPN), 5432(`edge-1/2`, `data-core-2`, `ops`), 6379(`edge-1/2`, `ops`), 9100/9187/9121(`ops`) |
+| `data-core-2` | `Small` | 1 / 2 GiB | PostgreSQL 16 Async Hot Standby (`pg_basebackup -Fp -Xs -R`) + `postgres_exporter` + `node_exporter` | 22(VPN), 5432(`edge-1/2`, `data-core-1`, `ops`), 9100/9187(`ops`) |
+| `model-ops-1` | `Medium` | 2 / 4 GiB | `mock-frontier` (:8001) + `mock-sllm` (:8002) + Prometheus (:9090, 13 targets) + Grafana (:3000, 29 panels) + k6 | 22(VPN), 3000(VPN), 9090(subnet), 8001/8002(`edge-1/2` only) |
 
 > **Solid Cloud Verified Rules (from W03–W14 Labs)**:
 > - Provider: `cloudstack/cloudstack` version `~> 0.5.0`, `api_url = "https://dku.kloud.zone/client/api"`.
 > - Template regex anchor: `^Ubuntu_24.04$`, `root_disk_size = 20`, **`expunge = true`**.
-> - `securitygroupsenabled = false` on Solid Cloud -> **each VM's `ufw` is the sole East-West firewall**.
-> - SSH hardening: override `/etc/ssh/sshd_config.d/50-cloud-init.conf` (e.g., `99-hardening.conf` with `PasswordAuthentication no` when SSH key is supplied) and verify via `sshd -T`.
-> - `/healthz` MUST NOT check external Redis/DB so a cache outage does not cascade-kill healthy gateway instances. Add `/readyz` separately for dependency visibility.
+> - `securitygroupsenabled = false` on Solid Cloud -> **each VM's `ufw` is the sole East-West firewall** (`network_mode: host`).
+> - SSH hardening: `/etc/ssh/sshd_config.d/00-modelport-hardening.conf` (first-match-wins before `50-cloud-init.conf`, `PasswordAuthentication no`, `PermitRootLogin no`) verified via `sshd -T` on 5/5 VMs.
+> - `/healthz` MUST NOT check external Redis/DB so a cache outage does not cascade-kill healthy gateway instances. `/readyz` exposes both `checks` and actual connected `backends`.
 
 ---
 
@@ -94,21 +99,22 @@ modelport-lite/
 ├─ CLAUDE.md / AGENTS.md      # Owner: Gemini
 ├─ .claude/settings.json      # Owner: Gemini (W14 AIOps Harness)
 ├─ ai-log.md / THIRD_PARTY.md # Owner: Gemini
-├─ terraform/                 # Owner: Gemini (CloudStack ~> 0.5.0, 4-VM modules, cloud-init)
-├─ policy/                    # Owner: Gemini (OPA Conftest Rego rules + violation fixture)
-├─ .github/workflows/         # Owner: Gemini (CI: fmt, validate, trivy, conftest, pytest, gitleaks)
+├─ terraform/                 # Owner: Gemini (CloudStack ~> 0.5.0, 5-VM HA modules, cloud-init)
+├─ policy/                    # Owner: Gemini (OPA Conftest Rego rules + 5-VM valid & violation fixtures)
+├─ .github/workflows/         # Owner: Gemini (CI: gitleaks, fmt/validate/tflint/trivy/conftest/promtool, multi-stage image, pytest 75, PG16 2)
 ├─ app/                       # Owner: Opus 5.5 (Antigravity)
-│  ├─ gateway/                # FastAPI gateway, DB models, PII, cache, budget, static test UI
+│  ├─ gateway/                # FastAPI gateway, PG16 multi-host read-write, PII, cache, budget, PydanticAI HITL, static v6 console
 │  └─ mock_llm/               # Parameterized mock-frontier & mock-sllm FastAPI app
 ├─ config/                    # Owner: Opus 5.5 (Antigravity)
 │  ├─ nginx/                  # Reverse proxy, TLS, upstream LB, passive healthcheck
-│  ├─ keepalived/             # VRRP + vrrp_script healthcheck templates
-│  ├─ prometheus/             # prometheus.yml + W13 burn-rate/p95 alert rules
-│  └─ grafana/                # Provisioned datasource + AX Operations Portal dashboard JSON
+│  ├─ keepalived/             # VRRP + dual vrrp_script healthcheck templates
+│  ├─ prometheus/             # prometheus.yml (13 targets) + W13 21 rules (Fast+Slow burn-rate/p95)
+│  └─ grafana/                # Provisioned datasource + AX Operations Portal dashboard JSON (29 panels)
 ├─ docker-compose.yml         # Owner: Opus 5.5 (local all-in-one dev/test stack)
-├─ docker-compose.edge.yml    # Owner: Opus 5.5 (for VM1 & VM2)
-├─ docker-compose.data.yml    # Owner: Opus 5.5 (for VM3)
-├─ docker-compose.ops.yml     # Owner: Opus 5.5 (for VM4)
+├─ docker-compose.edge.yml    # Owner: Opus 5.5 (for edge-app-1 & edge-app-2)
+├─ docker-compose.data.yml    # Owner: Opus 5.5 (for data-core-1 PG16 Primary + Redis 7)
+├─ docker-compose.data-standby.yml # Owner: Opus 5.5 (for data-core-2 PG16 Async Hot Standby)
+├─ docker-compose.ops.yml     # Owner: Opus 5.5 (for model-ops-1)
 ├─ scripts/                   # Owner: Shared (Opus: backup/restore; Gemini: verify/analysis)
 └─ tests/                     # Owner: Opus 5.5 (pytest unit/concurrency + k6 load scripts)
 ```
