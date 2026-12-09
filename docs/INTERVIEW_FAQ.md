@@ -67,4 +67,4 @@
    - `중복결제 방지 키(Idempotency-Key) 포함` 체크 후 동일 질문 2회 전송 → `중복결제 차단 ($0 재과금 방지)` 증명.
    - 관리자 키 없이 `05 AI 장애 자동 전환` 클릭 → 막히지 않는 **Dry-Run 시뮬레이션** 또는 관리자 키 연결 후 실서버 `frontier 503 → sllm` 자동 폴백 시연.
 4. **2:15~3:00 — DevSecOps & Solid Cloud 실측 증빙 마무리**:
-   - GitHub Actions 5개 녹색 잡(Gitleaks, Blocking Trivy Config + OPA 5/5 차단 + Promtool 21규칙, **Multi-Stage Docker Build + Commit SHA + Blocking Trivy Image**, Unit 72건, **Real PostgreSQL 16 `modelport_app` 동시성·RBAC 2건 = 총 74건**)과 `docs/ADR.md`, `scenarios/S1`, `scenarios/S4` 제시로 마무리.
+   - GitHub Actions 5개 녹색 잡(Gitleaks, Blocking Trivy Config + OPA 5/5 차단 + Promtool 21규칙, **Multi-Stage Docker Build + Commit SHA + Blocking Trivy Image**, Unit 73건, **Real PostgreSQL 16 `modelport_app` 동시성·RBAC 2건 = 총 75건**)과 `docs/ADR.md`, `scenarios/S1`, `scenarios/S4` 제시로 마무리.

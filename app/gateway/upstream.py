@@ -120,7 +120,7 @@ class UpstreamClient:
             ],
         }
         if is_reasoning_series:
-            body["max_completion_tokens"] = max(max_tokens, 512)
+            body["max_completion_tokens"] = max(max_tokens, 1024)
             body["reasoning_effort"] = "low"
         else:
             body["max_tokens"] = max_tokens
@@ -188,7 +188,8 @@ class UpstreamClient:
                     },
                     json={
                         "model": self._anthropic_model,
-                        "max_tokens": max_tokens,
+                        "max_tokens": max(max_tokens, 512),
+                        "thinking": {"type": "disabled"},
                         "system": "당신은 기업용 AI 게이트웨이 ModelPort Lite의 경량 백업(sLLM) 어시스턴트입니다. 한국어로 간결하고 정확하게 핵심만 답하세요.",
                         "messages": [{"role": "user", "content": prompt}],
                     },

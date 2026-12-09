@@ -11,19 +11,19 @@
 
 | 항목 | 내용 |
 |---|---|
-| **프로젝트 한 줄 정의** | 전사 생성형 AI 도입 시 발생하는 **예산 폭주(FinOps)·개인정보(PII) 유출·서버/모델 장애**를 5단계 검문소 AI Gateway와 Grafana 5섹션 27지표 패널(총 32블록) AX 운영 포털로 통제하고, Solid Cloud 4-VM 3계층 IaC 환경에서 정량 실증하는 플랫폼 |
+| **프로젝트 한 줄 정의** | 전사 생성형 AI 도입 시 발생하는 **예산 폭주(FinOps)·개인정보(PII) 유출·서버/모델 장애**를 5단계 검문소 AI Gateway(OpenAI SSE · PydanticAI HITL 포함)와 Grafana 5섹션 29지표 패널(총 34블록) AX 운영 포털로 통제하고, Solid Cloud 4-VM 3계층 IaC 환경에서 정량 실증하는 플랫폼 |
 | **인프라 규모** | 4-VM 3계층 (`Small × 3 + Medium × 1 = 5 vCPU / 10 GiB`), 격리 네트워크 `192.168.10.0/24`, Virtual Router 캠퍼스 NAT `10.0.1.95`, Keepalived 내부 VIP `192.168.10.100` |
 | **핵심 우선순위** | **1순위: 보안·규제** (PII 선행 `422` 차단·원문 미저장, 망분리, OPA/Trivy/Gitleaks) · **2순위: 비용 효율(FinOps)** (동시성 안전 예산 예약, Redis 정확 캐시 `$0`, sLLM 폴백) · **보조: 가용성(SLO 99.5%)** |
 | **FinOps 경제성 (모의)** | 5,000명·월 110만 건·캐시 적중률 35%·미스 분모 sLLM 15% 가정 시 기준 월 API 비용 `$3,960.00` → 4-VM 인프라 고정비(`$128`) 포함 월 `$2,367.38` (**월 `$1,592.62` / 40.2% 순절감**, 임직원 1인당 월 `$0.473`, 손익분기 `3.23%`) |
-| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI **5개 잡 전량 녹색** — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy Config(`exit-code: 1`) PASS**, **Docker 멀티스테이지 빌드·커밋 SHA 추적·Blocking Trivy Image(`--ignore-unfixed`) PASS**, **OPA 화이트리스트 정상 6/6 + 위반 5/5 차단**, **Promtool 21규칙(Fast+Slow Burn) PASS**, **pytest 72/72(PydanticAI HITL·GPT-6.2-sol Responses 포함) + 실 PostgreSQL 16(`modelport_app` 최소권한) CI 2/2 = 74건 PASS** |
+| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI **5개 잡 전량 녹색** — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy Config(`exit-code: 1`) PASS**, **Docker 멀티스테이지 빌드·커밋 SHA 추적·Blocking Trivy Image(`--ignore-unfixed`) PASS**, **OPA 화이트리스트 정상 6/6 + 위반 5/5 차단**, **Promtool 21규칙(Fast+Slow Burn) PASS**, **pytest 73/73(PydanticAI HITL·GPT-6.2-sol Responses·OpenAI SSE 포함) + 실 PostgreSQL 16(`modelport_app` 최소권한) CI 2/2 = 75건 PASS** |
 | **Solid Cloud 실측 요약** | **전 항목 실환경 측정 완료 및 `terraform destroy` 정리 완료**: k6 4-VM 기준선 **`28.94 → 32.55 RPS (+12.5%)` · 평균 지연 `-32.2%` · 캐시 적중 `33.67%` · 모의 단가 `-28.6%`**, S1 순차 3중 드릴 내부 Keepalived VIP 전환 **`2초`**, S4 예약 로테이션 후 구 키 **`< 1초`**(`355/355` `401` · PII 원문 `0건`), W14 백업/복원 **설계 크론 `RPO ≤ 15분` / 카나리 실측 `RPO 2초 · DB 복원 RTO 2초`**(변조 `exit 2`), `destroy → apply → /readyz 200` **인프라 재구축 Cold RTO `506초(8분 26초)`** |
 
 | 평가 영역 | 배점 | 본 보고서 장 | 핵심 근거 및 증빙 |
 |---|---:|---|---|
 | ① 기획·요구사항 | 8 | 1장 | 규모 가정(5,000명/월 110만 건), 우선순위 1·2위, 4대 트레이드오프, 비범위 선언, FR-01~08 |
-| ② 인프라 설계 | 20 | 2장 | 4-VM 3계층 아키텍처 SVG, 5단계 파이프라인 SVG, `ufw` + `network_mode: host`, Keepalived 이중 헬스체크/Nginx HA, Grafana 5섹션 27패널(32블록), `docs/ADR.md` |
-| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 모듈화 IaC, 10/10 실생성, v5 AX 콘솔 로컬 Chrome 검증 캡처 2종, **`destroy→apply→/readyz` Cold RTO `506초` 실증** |
-| ④ 검증·수치 | 15 | 4장 | `pytest 72 + 실 PG16(modelport_app) CI 2 = 74건 PASS`, PydanticAI HITL·GPT-6.2-sol Responses 테스트, **k6 `+12.5% RPS / -32.2% avg / 33.67% HIT`**, SLI/SLO/SLA·Fast+Slow Burn, **W14 카나리 `RPO 2s / RTO 2s`** |
+| ② 인프라 설계 | 20 | 2장 | 4-VM 3계층 아키텍처 SVG(W07 암호화 경계), 5단계 파이프라인 SVG, `ufw` + `network_mode: host`, Keepalived 이중 헬스체크/Nginx HA, Grafana 5섹션 29패널(34블록, W02 RAM·Disk 포함), `docs/ADR.md` |
+| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 모듈화 IaC, 10/10 실생성, v6 실AI AX 콘솔 로컬 Chrome 검증 캡처 2종, **`destroy→apply→/readyz` Cold RTO `506초` 실증**, W09 멱등성·확장 검증 스크립트 |
+| ④ 검증·수치 | 15 | 4장 | `pytest 73 + 실 PG16(modelport_app) CI 2 = 75건 PASS`, PydanticAI HITL·GPT-6.2-sol·SSE 테스트, **k6 `+12.5% RPS / -32.2% avg / 33.67% HIT`**(`MODE=open` 지원), SLI/SLO/SLA·Fast+Slow Burn, **W14 카나리 `RPO 2s / RTO 2s`** |
 | ⑤ 보안·DevSecOps | 10 | 5장 | 5계층 심층방어, **W07 암호화 경계 고지**, **Blocking Trivy Config + Image(`--ignore-unfixed`)**, OPA 화이트리스트 `R1~R5` 5/5 차단, Promtool 21규칙, `sshd -T`/`ufw` 4-VM 실측, `THIRD_PARTY.md` |
 | ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` 개발 통제 + `PydanticAI` 런타임 HITL 분리, **실제 AI 오류 포착·교정 및 3-AI 감사 보완 11건** (`ai-log.md`) |
 | ⑦ 창의·상용화 | 7 | 7장 | **FinOps 2차원 민감도 SVG 차트(캐시×sLLM)**·손익분기(`3.23%`), 5만 명(10배) 상용 확장 로드맵 및 리스크 완화 |
@@ -94,9 +94,9 @@
 | **FR-02** | 선행·양방향 PII 가드레일 | 길이 상한 선검사(ReDoS 방지) 후 캐시 조회보다 먼저 실행. NFKC/Zero-width 정규화 + 주민번호(하이픈/무하이픈 13자리)·전화·이메일·**Luhn 카드(소수점 배제)**·더미키 `422` 차단(원문 저장 0건) + 업스트림 응답 `redact_pii()` 출력 마스킹 | `app/gateway/pii.py`, `test_pii.py`, `test_redteam_hardening.py` |
 | **FR-03** | 부서 격리 Redis 캐시 | `mp:v1:{dept}:{model}:{policy_ver}:{sha256}` TTL 600s(`maxmemory 256mb`, 5,000명 10분 워킹셋 `~4~10MB` 수용), 적중 시 `$0`·`X-ModelPort-Cache: HIT`, 장애 시 5초 서킷브레이커 우회(`<= 0.25s`) | `app/gateway/cache.py`, `test_cache.py`, `test_7_redis_down_graceful_degradation` |
 | **FR-04** | 동시성 안전 예산 제어 | `SELECT ... FOR UPDATE` + DB `CHECK(spent + reserved <= monthly_budget_usd)` + **UTC 월 자동 롤오버** + **`budget_reservations` 크래시 TTL 회수기** + **`Idempotency-Key` 이중결제 방지** + **80% Soft-Cap `sllm` 자동 다운그레이드**, DB 장애 시 Fail-Closed(`503`) | `app/gateway/store.py`, `sql/init.sql`, `tests/integration/test_postgres_concurrency.py` |
-| **FR-05** | 모의 AI 호출·자동 폴백 | OpenAI `messages[]`/`prompt` 양쪽 지원, `mock-frontier`(1.5s) 503/타임아웃 시 `mock-sllm` 1회 자동 폴백(`fallback=true`, 캐시 미저장), 양쪽 실패 시 예약금 해제 후 `502`, 예산 초과 정산분은 `modelport_budget_overrun_usd_total` 계측 | `app/gateway/upstream.py`, `app/mock_llm/main.py`, `test_6*_fallback*` |
-| **FR-06** | 관리자 운영·키 교체 | `X-Admin-Key` 보호: `/admin/summary`, `/admin/keys/{dept}/rotate`(즉시 폐기 + 선택적 무중단 `grace_seconds`), `/admin/reap-reservations`(만료 예약금 회수), `/admin/upstream-fault`(S1 장애 주입) | `app/gateway/main.py`, `test_8_key_rotation_old_401_new_200`, `test_redteam_hardening.py` |
-| **FR-07** | 운영 콘솔 & AX 포털 | 해시 기반 엄격 CSP 단일 HTML v5 콘솔(`GET /`, 보안 X-Ray·30셀 동시성 매트릭스·ROI 스케일러·15초 투어) + Grafana 5섹션 27지표 패널(총 32블록) AX 운영 포털 | `console.html`, `test_console_served_with_strict_csp` |
+| **FR-05** | 모의·실 AI 호출·SSE·자동 폴백 | OpenAI `messages[]`/`prompt` + **보안 우선 SSE 스트리밍(`stream=true`)** 지원, `frontier` 장애 시 `sllm` 1회 자동 폴백(`fallback=true`, 캐시 미저장), 양쪽 실패 시 예약금 해제 후 `502`, 예산 초과 정산분은 `modelport_budget_overrun_usd_total` 계측 | `app/gateway/upstream.py`, `app/gateway/main.py`, `test_agent_and_usage.py` |
+| **FR-06** | 관리자 운영·키 교체 | `X-Admin-Key` 보호: `/admin/summary`, `/admin/keys/{dept}/rotate`(즉시 폐기 + 선택적 무중단 `grace_seconds`), `/admin/reap-reservations`(만료 예약금 회수), `/admin/upstream-fault`(S1 장애 주입), `/admin/agent/diagnose`·`/decide` (`PydanticAI` HITL) | `app/gateway/main.py`, `app/gateway/agent.py`, `test_agent_and_usage.py` |
+| **FR-07** | 운영 콘솔 & AX 포털 | 해시 기반 엄격 CSP 단일 HTML v6 콘솔(`GET /`, 실 AI 응답·SSE 스트리밍·PydanticAI HITL 패널·보안 X-Ray·30셀 매트릭스·ROI 스케일러·15초 투어) + Grafana 5섹션 29지표 패널(총 34블록, W02 RAM·Disk 포함) AX 운영 포털 | `console.html`, `modelport-ax-portal.json`, `test_console_served_with_strict_csp` |
 | **FR-08** | W14 백업·복원 자동화 | `backup.sh`(`.sql.gz`/`.sha256`/`.meta` + 테이블 해시, `deploy_to_vms.sh`가 `/etc/cron.d/modelport-backup` 15분 크론 자동 설치) & `restore.sh`(체크섬 선검증·변조 시 `exit 2`·RPO/RTO 자동 계산) | `scripts/backup.sh`, `scripts/restore.sh`, `scripts/deploy_to_vms.sh` |
 
 ---
@@ -194,7 +194,7 @@ Solid Cloud 2.0은 **`securitygroupsenabled = false`** 환경이므로, 격리 �
 | CI `org.opencontainers.image.revision=${{ github.sha }}` | **GitOps 불변 이미지 태그 추적** | 실행 중 이미지가 정확히 어느 커밋·코드에서 빌드됐는지 즉시 역추적 |
 | 정적 Edge 2대 (`edge-app-1/2`) | **`HPA` (수평 자동 확장)** | 상용 확장 시 CPU 70% · `/v1/*` RPS · `p95 > 400ms` 지표 기반으로 Edge 파드 자동 증설 |
 
-- **관측성 격리 및 Grafana AX 운영 포털**: Prometheus(`:9090`)와 Grafana(`:3000`)를 별도 VM(`model-ops-1`)에 배치해 Edge 노드 장애(S1) 중에도 실시간 메트릭 수집과 경보 발화가 끊기지 않는다. Prometheus에는 W13 표준 **21개 레코딩·알림 규칙**(`config/prometheus/alerts.yml`, Fast 14.4x `page` + Slow 6x `ticket`, 분모 0 방지 `or vector(0)` 보강 및 CI `promtool` 자동 검증)을 적용했고, Grafana는 프로비저닝 JSON(`modelport-ax-portal.json`)으로 **5개 섹션 Row + 27개 지표 패널(총 32블록)**을 자동 배포한다.
+- **관측성 격리 및 Grafana AX 운영 포털**: Prometheus(`:9090`)와 Grafana(`:3000`)를 별도 VM(`model-ops-1`)에 배치해 Edge 노드 장애(S1) 중에도 실시간 메트릭 수집과 경보 발화가 끊기지 않는다. Prometheus에는 W13 표준 **21개 레코딩·알림 규칙**(`config/prometheus/alerts.yml`, Fast 14.4x `page` + Slow 6x `ticket`, 분모 0 방지 `or vector(0)` 보강 및 CI `promtool` 자동 검증)을 적용했고, Grafana는 프로비저닝 JSON(`modelport-ax-portal.json`)으로 **5개 섹션 Row + 29개 지표 패널(총 34블록, W02 RAM·Disk I/O 및 Slow Burn 6h 곡선 포함)**을 자동 배포한다.
 
 ---
 
@@ -247,11 +247,11 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
   3. **3단계 — VM 내부 로컬 HTTP 응답 확인**: `curl -sf http://127.0.0.1:8000/readyz` 및 `curl -skI https://127.0.0.1/healthz`로 앱·Nginx 자체 정상 여부 격리 판별.
   4. **4단계 — VPN 클라이언트 PC 원격 응답 확인**: `curl -skI https://10.0.1.95/healthz`로 Virtual Router 포트포워딩·Ingress 방화벽·`ufw` 구간 이상 여부 최종 확인.
 
-아래는 레드팀 UX/보안 개편을 완료한 `app/gateway/static/console.html`(v5)을 **로컬 FastAPI + Chrome Playwright 실구동 환경**에서 검증한 화면 캡처이다. 해시 기반 엄격 CSP(`default-src 'none'`, 외부 CDN·인라인 `style` 속성 **0건**, CSP 오류 **0건**) 아래에서 `/readyz` 3분할 헬스 스트립, 5단계 파이프라인 기술 스펙 인스펙터, 실시간 **보안 X-Ray(전각 우회 감지)**, **Before/After 비교 카드**, **30셀 동시성 레이스 매트릭스(`18 승인 / 12 HTTP 429 차단`)**, **기업 규모(`1× / 10만 / 100만 콜`) ROI 환산기**가 정상 동작함을 확인했다. *(※ Solid Cloud 4-VM은 실측 완료 후 비용·쿼터 정리 원칙에 따라 `terraform destroy` 완료되었으므로 본 v5 UI 캡처는 로컬 실구동 검증 증빙임을 명시한다.)*
+아래는 레드팀 UX/보안 개편과 실 LLM·에이전트 통합을 완료한 `app/gateway/static/console.html`(v6)을 **로컬 FastAPI(`gpt-6.2-sol` ↔ `claude-haiku-5-5` · 로컬 TTL 캐시 · `PydanticAI` `OpenAIResponsesModel`) + Chrome Playwright 실구동 환경**에서 검증한 화면 캡처이다. 해시 기반 엄격 CSP(`default-src 'none'`, 외부 CDN·인라인 `style` 속성 **0건**, CSP·콘솔 오류 **0건**) 아래에서 `/readyz` 실시간 헬스 스트립, **실 `gpt-6.2-sol` 답변·SSE 스트리밍(`stream=true`)**, **중복 질문 `HIT $0` Before/After 비교 카드**, **실시간 보안 X-Ray(전각 우회 감지)**, **30셀 동시성 레이스 매트릭스**, **`PydanticAI` HITL AIOps SRE 에이전트(`openai-responses:gpt-6.2-sol` 3도구 실호출)**, **기업 규모(`1× / 10만 / 100만 콜`) ROI 환산기**가 정상 동작함을 확인했다. *(※ Solid Cloud 4-VM은 실측 완료 후 비용·쿼터 정리 원칙에 따라 `terraform destroy` 완료되었으므로 본 v6 UI 캡처는 로컬 실구동 검증 증빙임을 명시한다.)*
 
-![ModelPort Lite v5 AX 운영 콘솔 로컬 실구동 화면 (Studio Light — 5단계 Cache HIT $0 · 실시간 보안 X-Ray 전각 감지 · Before/After 비교 · 월 100만 콜 FinOps ROI 환산)](../evidence/console_paper_report.png)
+![ModelPort Lite v6 AX 운영 콘솔 로컬 실구동 화면 (Studio Light — 실 gpt-6.2-sol 응답 · SSE 스트리밍 · Cache HIT $0 · 실시간 보안 X-Ray · 30셀 매트릭스 · PydanticAI SRE 진단)](../evidence/console_paper_report.png)
 
-![ModelPort Lite v5 AX 운영 콘솔 로컬 실구동 화면 (True Obsidian Dark — 동일 검증 세션)](../evidence/console_graphite_live.png)
+![ModelPort Lite v6 AX 운영 콘솔 로컬 실구동 화면 (True Obsidian Dark — 동일 검증 세션)](../evidence/console_graphite_live.png)
 
 ### 3.4 `terraform destroy → terraform apply` 완전 재현성 실측 (W09 기준)
 실제 Solid Cloud 2.0 환경에서 기존 10개 리소스를 전량 삭제한 뒤 `terraform apply` → 4-VM `cloud-init status --wait` → `scripts/deploy_to_vms.sh` → `/readyz 200` 복구 → 최종 `terraform destroy` 정리까지 전 과정을 무개입으로 실측했다(`evidence/terraform_repro_rto.log`, `2026-12-08T15:48:54Z ~ 15:58:34Z`).
@@ -265,14 +265,14 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 | **합계 (인프라 Cold RTO)** | `apply` 개시 ~ 전 계층 `/readyz 200` 복구 *(데이터 복원 별도)* | **`506s` (8분 26초)** | 증빙 로그: `evidence/terraform_repro_rto.log` *(신규 DB 복원 RTO `2초`는 §4.4 별도 실측)* |
 | 5. 최종 자원 정리 | 실측 종료 후 `terraform destroy -auto-approve` | **`36s`** | 10/10 삭제·`expunge` 완료 (`#공지사항 11/25` 미사용 VM 정리 원칙 준수, 잔여 자원 0개) |
 
-> **W09 재구축(506s) vs 선언적 멱등성(`plan -detailed-exitcode`) 구분**: 위 `506초`는 빈 상태에서의 전체 인프라 재구축(Cold Rebuild) 실측이며, Terraform 선언적 멱등성 검증(`apply` 직후 `terraform plan -detailed-exitcode` 종료코드 `0` / `No changes.`)과는 별개 지표이다. 현재 Solid Cloud VM은 미사용 자원 정리 원칙에 따라 `destroy` 완료되었으므로 차기 실배포 재실측 시 `plan -detailed-exitcode` 로그와 함께 `count` 확장(Edge 2→3대 `1 to add`) 시뮬레이션도 병행 검증하도록 런북에 명시했다.
+> **W09 재구축(506s) vs 선언적 멱등성(`plan -detailed-exitcode`) 구분**: 위 `506초`는 빈 상태에서의 전체 인프라 재구축(Cold Rebuild) 실측이며, Terraform 선언적 멱등성 검증(`apply` 직후 `terraform plan -detailed-exitcode` 종료코드 `0` / `No changes.`)과는 별개 지표이다. 이를 단일 명령으로 재현할 수 있도록 `scripts/verify_terraform_idempotence.sh`(`plan -detailed-exitcode` + `edge_app_ips` 2→3 `count` 확장 `1 to add` 사전 검증)를 구현했으며, 현재 Solid Cloud VM은 미사용 자원 정리 원칙에 따라 `destroy` 완료되었으므로 차기 실배포 시 실행 대상임을 명시한다.
 
 ---
 
 ## 4. 검증 · 수치 (배점 15점)
 
-### 4.1 단위 · 동시성 · 보안 · PydanticAI HITL 자동 테스트 (`pytest 72 + 실 PG16(modelport_app) CI 2 = 74건 PASS`)
-로컬 환경(Windows Python 3.13) 및 GitHub Actions CI(Ubuntu Python 3.12 + `postgres:16-alpine` 서비스 컨테이너 + `02-app-role.sh` 최소권한 `modelport_app` 부트스트랩) 양쪽에서 **72개 단위·하드닝·에이전트·GPT-6 테스트와 2개 실 PostgreSQL 16 동시성·RBAC 통합 테스트(총 74건)** 전량 통과를 검증했다.
+### 4.1 단위 · 동시성 · 보안 · PydanticAI HITL 자동 테스트 (`pytest 73 + 실 PG16(modelport_app) CI 2 = 75건 PASS`)
+로컬 환경(Windows Python 3.13) 및 GitHub Actions CI(Ubuntu Python 3.12 + `postgres:16-alpine` 서비스 컨테이너 + `02-app-role.sh` 최소권한 `modelport_app` 부트스트랩) 양쪽에서 **73개 단위·하드닝·에이전트·GPT-6·SSE 테스트와 2개 실 PostgreSQL 16 동시성·RBAC 통합 테스트(총 75건)** 전량 통과를 검증했다.
 
 | 테스트 스위트 | 건수 | 핵심 검증 내용 | 실행 결과 |
 |---|---:|---|---|
@@ -282,7 +282,7 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 | `tests/unit/test_mock_llm.py` | 4 | 결정적 응답(프롬프트 미에코), 런타임 `force_503` 토글, fault 토큰 보호, `FAIL_RATE=1` | **4 / 4 PASS** |
 | `tests/unit/test_cache.py` | 3 | 부서·모델·정책 키 격리, **실제 닫힌 포트 Redis Fail-Fast(`<= 0.25s`)**, 서킷브레이커 복구 | **3 / 3 PASS** |
 | `tests/unit/test_store.py` | 3 | PostgreSQL 불능 시 Fail-Closed, 정산/해제 불변식 유지, **`audit_logs` 스키마에 프롬프트 원문 컬럼 부재** | **3 / 3 PASS** |
-| `tests/unit/test_agent_and_usage.py` | 7 | **오픈소스 `PydanticAI` HITL SRE 에이전트**(`@agent.tool` 읽기 3종 · `requires_approval=True` 정지→승인 실행 / 거부 취소 · `UsageLimits`), **`GET /v1/usage/me` 팀 셀프 사용량 & OpenAI SDK `Bearer` 호환**, **OpenAI → Anthropic Claude 크로스벤더 자동 폴백 + `genai-prices` 단가 정산**, **OpenAI GPT-6(`gpt-6.2-sol`) `max_completion_tokens` + `OpenAIResponsesModel`(`reasoning_effort="low"`) 계약 검증** | **7 / 7 PASS** |
+| `tests/unit/test_agent_and_usage.py` | 8 | **오픈소스 `PydanticAI` HITL SRE 에이전트**(`@agent.tool` 읽기 3종 · `requires_approval=True` 정지→승인 실행 / 거부 취소 · `UsageLimits`), **`GET /v1/usage/me` 팀 셀프 사용량 & OpenAI SDK `Bearer` 호환**, **OpenAI → Anthropic Claude 크로스벤더 자동 폴백 + `genai-prices` 단가 정산**, **OpenAI GPT-6(`gpt-6.2-sol`) `max_completion_tokens` + `OpenAIResponsesModel`(`reasoning_effort="low"`) + 보안 우선 OpenAI SSE `stream=true` 계약 검증** | **8 / 8 PASS** |
 | `tests/integration/test_postgres_concurrency.py` | 2 | **GitHub Actions 실 `postgres:16-alpine` + `modelport_app` 최소권한 환경**: 20스레드 `FOR UPDATE` Barrier + `DELETE audit_logs` 거부(append-only 실증) + 월 롤오버 + 회수 후 지연 정산 안전성 + 원자적 멱등성 + 유예 키 교체 | **2 / 2 PASS (CI PG16)** |
 | **정적·컨테이너 공급망 사전 검증** | 6종 | **Blocking Trivy Config (`terraform/`·`app/`·`docker-compose.yml`)**, **Docker 멀티스테이지 빌드 + OCI SHA 추적 + Blocking `trivy image --ignore-unfixed`**, **CI `promtool check/test rules`(21 rules, 5 unit cases PASS)**, `nginx -t`(**OK**), `pglast`(**SQL OK**), `OPA Conftest`(화이트리스트 **6/6 + 5/5**) | **전 항목 PASS** |
 
@@ -362,7 +362,7 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 | **1. 시크릿 스캔** | `gitleaks/gitleaks-action@v2` (`fetch-depth: 0`) | **PASS** — 전체 Git 이력 `no leaks found` (SARIF 업로드) |
 | **2. IaC · 설정 · 정책 · 알림** | `Terraform 1.9.8` · `TFLint v0.54.0` · **Blocking `trivy config` (`v0.35.0`, `exit-code: "1"`)** · `OPA Conftest v0.56.0` · `Promtool v2.55.1` | **PASS** — `fmt/validate/tflint` 0건 · `terraform/`·`app/`·`docker-compose.yml` HIGH/CRITICAL 0건 · OPA 화이트리스트 정상 6/6 + 위반 5/5 차단 · Promtool 21규칙 5/5 단위 테스트 PASS |
 | **3. 컨테이너 공급망 & 이미지 스캔** | **멀티스테이지 `docker build --build-arg GIT_SHA=${{ github.sha }}`** + **Blocking `trivy image` (`ignore-unfixed: true`, `exit-code: "1"`)** | **PASS** — `gateway`·`mock-llm` OCI 커밋 SHA 라벨 일치 검증 + 수정 버전이 존재하는 CRITICAL/HIGH 취약점 **0건(차단형)** |
-| **4. 단위 · 하드닝 · HITL · GPT-6** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **72 passed, 0 failed** |
+| **4. 단위 · 하드닝 · HITL · GPT-6 · SSE** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **73 passed, 0 failed** |
 | **5. 실 PostgreSQL 16 동시성·RBAC** | `postgres:16-alpine` + `02-app-role.sh`(`modelport_app`) | **PASS** — **2 passed** (`FOR UPDATE` 20스레드 · `DELETE audit_logs` 거부 · 월 롤오버 · 회수 후 지연 정산 · 원자적 멱등성 · 유예 키 교체) |
 
 #### DevSecOps · 정적 보안 분석 초기 약점 → 교정 전후 비교표 (Shift Left 실증)
@@ -388,7 +388,7 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 
 ### 5.4 시크릿 격리 및 오픈소스 라이선스 관리
 - **4중 시크릿 유출 차단**: ① `.gitignore`(`terraform.tfvars`, `*.tfstate*`, `.env*`, `*.pem`, `*.key`, `*.sqlite3`), ② `.claude/settings.json` `deny` 규칙으로 AI 에이전트의 민감 파일 읽기 자체 차단, ③ GitHub Actions `Gitleaks` 커밋 전수 스캔(`0 leaks`), ④ `scripts/package_submission.ps1`의 ZIP 압축 직전 금지 파일·시크릿 정규식 자동 감사.
-- **라이선스·출처 고지**: `THIRD_PARTY.md`에 모든 Python 패키지(12종), 컨테이너 이미지(8종, `docker-compose.*.yml` 핀 버전 100% 일치), IaC/보안 도구(6종)의 버전·라이선스·공식 업스트림 URL과 수업 참고 레포(`dku-infra-course/lab1`) 출처를 명시했다.
+- **라이선스·출처 고지**: `THIRD_PARTY.md`에 모든 Python 패키지(17종), 컨테이너 이미지(8종, `docker-compose.*.yml` 핀 버전 100% 일치), IaC/보안 도구(7종)의 버전·라이선스·공식 업스트림 URL과 수업 참고 레포(`dku-infra-course/lab1`) 출처를 명시했다.
 
 ---
 
@@ -535,7 +535,7 @@ AI에게 코드를 무분별하게 위임하지 않고, **사전 설계 지침�
 
 ### A.2 제3자(조교/평가자) 재현 실행 순서
 ```bash
-# 1. 로컬 단위·동시성·보안·PydanticAI HITL·GPT-6 테스트 (72/72 PASS, 실 PG16 modelport_app CI 2/2 PASS = 74건)
+# 1. 로컬 단위·동시성·보안·PydanticAI HITL·GPT-6·SSE 테스트 (73/73 PASS, 실 PG16 modelport_app CI 2/2 PASS = 75건)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
 

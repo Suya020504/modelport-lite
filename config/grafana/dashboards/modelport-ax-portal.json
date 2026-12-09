@@ -758,7 +758,7 @@
     {
       "id": 13,
       "type": "timeseries",
-      "title": "에러버짓 번레이트 (page 임계 14.4x)",
+      "title": "에러버짓 번레이트 (Fast 14.4x page · Slow 6x ticket)",
       "description": "error_ratio / (1 - 0.995)",
       "datasource": {
         "type": "prometheus",
@@ -777,7 +777,7 @@
             "uid": "prometheus"
           },
           "expr": "(modelport:sli_error_ratio:rate5m or vector(0)) / 0.005",
-          "legendFormat": "5m burn",
+          "legendFormat": "5m fast burn",
           "refId": "A",
           "range": true
         },
@@ -787,8 +787,18 @@
             "uid": "prometheus"
           },
           "expr": "(modelport:sli_error_ratio:rate15m or vector(0)) / 0.005",
-          "legendFormat": "15m burn",
+          "legendFormat": "15m fast burn",
           "refId": "B",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(modelport:sli_error_ratio:rate6h or vector(0)) / 0.005",
+          "legendFormat": "6h slow burn (ticket 6x)",
+          "refId": "C",
           "range": true
         }
       ],
@@ -1888,6 +1898,125 @@
           "custom": {
             "lineWidth": 2,
             "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "type": "timeseries",
+      "title": "노드 메모리 사용률 % (W02 RAM 사이징 관측)",
+      "description": "할당 사양(Small 2GiB / Medium 4GiB) 대비 실사용률",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+          "legendFormat": "{{host}} RAM %",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "노드 디스크 I/O 사용률 % (W02 Disk I/O 관측)",
+      "description": "VM별 디스크 I/O 포화도 (node_disk_io_time_seconds_total)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 65,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum by (host) (rate(node_disk_io_time_seconds_total[1m]))",
+          "legendFormat": "{{host}} Disk I/O %",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {

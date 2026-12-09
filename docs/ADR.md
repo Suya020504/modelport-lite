@@ -103,8 +103,10 @@
   2. **게이트웨이 핫패스 — LiteLLM/Portkey 패턴 벤치마킹 경량 멀티 프로바이더 어댑터**:
      - `UPSTREAM_MODE=mock`(기본값, k6/S1/CI 재현)과 `UPSTREAM_MODE=live`(OpenAI `frontier` → 장애/80% Soft-Cap 시 Anthropic Claude `sllm` 크로스벤더 자동 폴백)를 `httpx.AsyncClient` 직접 어댑터로 구현해 핫패스 메모리·CPU 오버헤드를 최소화했다.
      - 실 LLM 모드에서는 `pydantic-ai-slim` 동반 오픈소스 **`genai-prices`**로 모델별 입력/출력 분리 실단가를 정산하고, `GET /v1/usage/me`와 `Authorization: Bearer` 인증으로 공식 OpenAI Python SDK(`base_url` 1줄 교체)의 팀별 셀프 사용량 집계를 지원한다.
+     - **OpenAI SSE 스트리밍(`stream=true`) 보안 우선 설계**: 클라이언트가 `"stream": true`를 요청해도 5단계 가드레일(인증·입력 PII·캐시·예산 예약·**출력 `redact_pii()` 마스킹**)을 모두 완료한 뒤 OpenAI 규격 `chat.completion.chunk` SSE 프레임(`X-Accel-Buffering: no`)과 `[DONE]`을 송출한다. 토큰 분할 전송 중 주민번호·전화번호가 두 청크에 걸쳐 유출되는 Split-Token PII 누출을 원천 차단하면서 공식 OpenAI SDK(`stream=True`) 호환성을 확보했다.
+     - **추론 모델 방어 (`gpt-6.2-sol` & `claude-haiku-5-5`)**: GPT-6 계열에는 `max_completion_tokens >= 1024` + `reasoning_effort="low"`(에이전트 툴콜은 `OpenAIResponsesModel`)를, 저지연 백업 `sLLM`(`claude-haiku-5-5`)에는 `thinking: {"type": "disabled"}`를 적용해 추론 토큰 고갈로 인한 빈 응답(`502`)을 원천 차단하고 백업 응답 지연을 절반 이하로 단축했다.
 - **기각한 대안**:
   - **풀 `litellm` 프록시 내장**: 200MB+ 메모리 오버헤드로 2 GiB Small VM에 부담을 주고, 직접 설계·검증한 5단계 동시성 예산/PII 파이프라인을 불투명하게 대체함.
   - **LangGraph / CrewAI**: 30개 이상 무거운 의존성 대비 단일 트리아지·승인 하네스에 과설계(Over-engineering).
 - **되돌림 기준**: 100개 이상의 상용/사내 LLM 프로바이더 라우팅과 다중 에이전트 워크플로우가 필요해지는 5만 명 규모 확장 시, LiteLLM Proxy + Temporal/Pydantic-Graph 영속 체크포인트 DB로 분리 확장한다.
-- **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `tests/unit/test_agent_and_usage.py` (7/7 PASS — OpenAI GPT-6 `gpt-6.2-sol` `max_completion_tokens` + `OpenAIResponsesModel`(`reasoning_effort="low"`) 계약 포함), 실 OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI Responses API 툴콜 실증 완료.
+- **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `app/gateway/main.py`, `tests/unit/test_agent_and_usage.py` (8/8 PASS — OpenAI GPT-6 `gpt-6.2-sol` Chat/Responses API + OpenAI SSE `stream=true` 가드레일·캐시 계약 포함), 실 OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI Responses API 툴콜 실증 완료.

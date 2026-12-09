@@ -43,10 +43,10 @@ All third-party open-source packages, container images, Terraform providers, and
 |---|---|---|---|---|
 | Terraform Provider for CloudStack | `~> 0.5.0` | MPL-2.0 | https://registry.terraform.io/providers/cloudstack/cloudstack | Solid Cloud 4-VM IaC provisioning |
 | TFLint | `v0.54.0` (pinned in CI) | MPL-2.0 | https://github.com/terraform-linters/tflint | Terraform static linting |
-| Trivy | `v0.35.0` action (`exit-code: 1` blocking) | Apache-2.0 | https://github.com/aquasecurity/trivy | Blocking Terraform & Dockerfile IaC security scan |
+| Trivy | `v0.35.0` action (`exit-code: 1` blocking) | Apache-2.0 | https://github.com/aquasecurity/trivy | Blocking IaC (`terraform`/`app`/`compose`) & multi-stage container image CVE scan (`--ignore-unfixed`) |
 | OPA Conftest | `v0.56.0` | Apache-2.0 | https://github.com/open-policy-agent/conftest | Policy as Code whitelist enforcement on Terraform plans |
 | Promtool (Prometheus) | `v2.55.1` (pinned in CI) | Apache-2.0 | https://prometheus.io/ | CI Prometheus alert rule syntax & unit testing |
 | Gitleaks | `8.30.1` / `gitleaks-action@v2` | MIT | https://github.com/gitleaks/gitleaks | Git full-history secret scanning |
-| k6 | `0.5x` | AGPL-3.0-only | https://k6.io/ | Staged load & S4 security simulation tool (test CLI only) |
+| k6 | `0.53.0` (`grafana/k6:0.53.0`) | AGPL-3.0-only | https://k6.io/ | Staged Closed/Open-Model load & S4 security simulation tool (test CLI only) |
 
 > **Reference Notice**: Solid Cloud CloudStack provider compatibility patterns (`cloudstack/cloudstack ~> 0.5.0`, `is_source_nat` data source workaround) were verified against the Dankook University course reference repository (`https://github.com/dku-infra-course/lab1`). All ModelPort Lite application source code, Terraform configurations, OPA policies, Grafana dashboards, tests, and documentation were authored independently for this individual assignment.

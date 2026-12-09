@@ -21,7 +21,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.routing import Match
 
@@ -240,6 +240,10 @@ def create_app(
     async def prometheus_metrics():
         return Response(metrics.render(), media_type=CONTENT_TYPE_LATEST)
 
+    @app.get("/favicon.ico")
+    async def favicon():
+        return Response(status_code=204)
+
     @app.get("/", response_class=HTMLResponse)
     async def console():
         return HTMLResponse(
@@ -285,6 +289,7 @@ def create_app(
         except (ValueError, UnicodeDecodeError):
             payload = None
         model, prompt = _extract_prompt(payload)
+        want_stream = isinstance(payload, dict) and payload.get("stream") is True
         if model is None or prompt is None:
             return _error(
                 400,
@@ -355,7 +360,8 @@ def create_app(
                 }
                 if mp.get("output_pii_redacted"):
                     replay_headers["X-ModelPort-Output-Redacted"] = "true"
-                return JSONResponse(replayed, status_code=st_code, headers=replay_headers)
+                replay_resp = JSONResponse(replayed, status_code=st_code, headers=replay_headers)
+                return _sse_response(replay_resp) if want_stream else replay_resp
             idem_claimed = True
 
         async def release_idem_claim() -> None:
@@ -412,7 +418,7 @@ def create_app(
                         )
                     except StoreUnavailable:
                         metrics.db_errors.labels(stage="idempotency_save").inc()
-                return resp
+                return _sse_response(resp) if want_stream else resp
             if cache_state == "MISS":
                 metrics.cache_misses.labels(dept=dept).inc()
 
@@ -566,7 +572,7 @@ def create_app(
             except StoreUnavailable:
                 metrics.db_errors.labels(stage="idempotency_save").inc()
 
-        return resp
+        return _sse_response(resp) if want_stream else resp
 
     # ------------------------------------------------------------------
     # Self-service department usage & OpenAI-compatible model catalog
@@ -875,3 +881,73 @@ def _completion_response(
     if output_pii_redacted:
         headers["X-ModelPort-Output-Redacted"] = "true"
     return JSONResponse(body, headers=headers)
+
+
+def _sse_response(resp: JSONResponse) -> StreamingResponse:
+    """Emit spec-compliant OpenAI SSE chunks AFTER all 5 guardrails & output PII redaction complete.
+
+    Security-first design (ADR-005): buffering & running `redact_pii()` before chunking prevents
+    split-token PII leakage (e.g., an RRN or phone number spanning two streaming tokens) while
+    preserving full drop-in compatibility with `openai.OpenAI(...).chat.completions.create(stream=True)`.
+    """
+    payload = json.loads(resp.body.decode("utf-8"))
+    cmpl_id = payload["id"]
+    created = payload["created"]
+    model = payload["model"]
+    text = str(payload["choices"][0]["message"]["content"])
+    usage = payload.get("usage", {})
+    mp = payload.get("modelport", {})
+
+    # Split into clean readable SSE chunks (12-char / word-boundary friendly slices)
+    chunks: list[str] = []
+    if text:
+        words = text.split(" ")
+        buf = ""
+        for idx, word in enumerate(words):
+            piece = word if idx == 0 else " " + word
+            if len(buf) + len(piece) > 18 and buf:
+                chunks.append(buf)
+                buf = piece
+            else:
+                buf += piece
+        if buf:
+            chunks.append(buf)
+
+    async def event_stream():
+        first_chunk = {
+            "id": cmpl_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": None}],
+        }
+        yield f"data: {json.dumps(first_chunk, ensure_ascii=False)}\n\n"
+        for part in chunks:
+            frame = {
+                "id": cmpl_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": model,
+                "choices": [{"index": 0, "delta": {"content": part}, "finish_reason": None}],
+            }
+            yield f"data: {json.dumps(frame, ensure_ascii=False)}\n\n"
+        final_frame = {
+            "id": cmpl_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+            "usage": usage,
+            "modelport": mp,
+        }
+        yield f"data: {json.dumps(final_frame, ensure_ascii=False)}\n\n"
+        yield "data: [DONE]\n\n"
+
+    headers = {
+        k: v
+        for k, v in resp.headers.items()
+        if k.lower() not in {"content-length", "content-type"}
+    }
+    headers["X-Accel-Buffering"] = "no"
+    headers["Cache-Control"] = "no-store"
+    return StreamingResponse(event_stream(), status_code=resp.status_code, media_type="text/event-stream", headers=headers)

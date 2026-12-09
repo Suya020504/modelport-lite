@@ -125,7 +125,7 @@
   <text x="594" y="500" class="mono">192.168.10.30 — Grafana :3000만 VPN 경유 공개</text>
   <text x="594" y="524" class="txt">• mock-frontier (:8001, $3.00/1M, 350ms) + /admin/fault (S1 503 주입)</text>
   <text x="594" y="544" class="txt">• mock-sllm (:8002, $0.40/1M, 180ms) — Frontier 장애 시 1회 자동 폴백</text>
-  <text x="594" y="564" class="txt">• Prometheus (:9090, 21규칙: Fast 14.4x + Slow 6x) + Grafana (:3000, 27패널)</text>
+  <text x="594" y="564" class="txt">• Prometheus (:9090, 21규칙: Fast 14.4x + Slow 6x) + Grafana (:3000, 29패널)</text>
   <text x="594" y="584" class="txt">• k6 부하 시험(10→30→60 VU) + S1 내부 VIP 프로브 + S4 공격 실행</text>
   <rect x="594" y="594" width="454" height="24" class="badge-vpn"/>
   <text x="604" y="610" class="mono">UFW: 8001/8002는 .10/.11만 허용 | 3000은 VPN/VR만 허용</text>

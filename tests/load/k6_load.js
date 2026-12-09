@@ -17,7 +17,7 @@
 //   DEPTS         departments to spread load over (default mkt,dev,fin — hr has a tiny demo budget)
 //   MODEL         frontier | sllm (default frontier)
 //   REPEAT_RATIO  0..1 (default 0.35)
-//   MODE          full (10->30->60, ~1m50s) | short (30->60, ~1m15s)
+//   MODE          full (10->30->60 VU closed, ~1m50s) | short (30->60 VU) | open (15->35->55 req/s Open-Model arrival rate)
 //   SUMMARY_PATH  optional JSON summary output file
 import http from 'k6/http';
 import { check, sleep } from 'k6';
@@ -75,16 +75,42 @@ const STAGES = {
   ],
 };
 
-export const options = {
-  stages: STAGES[MODE] || STAGES.full,
-  insecureSkipTLSVerify: true, // self-signed lab certificate (W07)
-  thresholds: {
-    'http_req_duration{expected_response:true}': ['p(95)<500'], // SLO p95 < 0.5s
-    http_req_failed: ['rate<0.005'],                           // SLO 99.5%
-    checks: ['rate>0.99'],
-  },
-  summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
-};
+export const options = MODE === 'open'
+  ? {
+      // W13 Open-Model (ramping-arrival-rate): eliminates Coordinated Omission to measure true saturation knee point
+      scenarios: {
+        open_arrival: {
+          executor: 'ramping-arrival-rate',
+          startRate: 15,
+          timeUnit: '1s',
+          preAllocatedVUs: 30,
+          maxVUs: 120,
+          stages: [
+            { duration: '20s', target: 15 },
+            { duration: '30s', target: 35 },
+            { duration: '30s', target: 55 },
+            { duration: '15s', target: 0 },
+          ],
+        },
+      },
+      insecureSkipTLSVerify: true,
+      thresholds: {
+        'http_req_duration{expected_response:true}': ['p(95)<500'],
+        http_req_failed: ['rate<0.005'],
+        checks: ['rate>0.99'],
+      },
+      summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
+    }
+  : {
+      stages: STAGES[MODE] || STAGES.full,
+      insecureSkipTLSVerify: true, // self-signed lab certificate (W07)
+      thresholds: {
+        'http_req_duration{expected_response:true}': ['p(95)<500'], // SLO p95 < 0.5s
+        http_req_failed: ['rate<0.005'],                           // SLO 99.5%
+        checks: ['rate>0.99'],
+      },
+      summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
+    };
 
 http.setResponseCallback(http.expectedStatuses(200));
 
@@ -119,7 +145,9 @@ export default function () {
   if (res.status === 429) status429.add(1, { dept });
   if (res.status >= 500) status5xx.add(1, { dept });
 
-  sleep(0.5 + Math.random() * 0.5);
+  if (MODE !== 'open') {
+    sleep(0.5 + Math.random() * 0.5);
+  }
 }
 
 function fmt(v, digits = 2) { return (v === undefined || v === null) ? '-' : Number(v).toFixed(digits); }

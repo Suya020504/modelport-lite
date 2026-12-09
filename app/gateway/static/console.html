@@ -982,6 +982,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
   color: var(--ink);
   word-break: keep-all;
 }
+[hidden] { display: none !important; }
 .hitl-gate {
   padding: 12px 14px;
   border-radius: var(--r-box);
@@ -1269,7 +1270,11 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
         <div class="send-meta-row">
           <label class="idem-check">
             <input type="checkbox" id="idem-toggle">
-            <span>중복결제 방지 키(Idempotency-Key) 포함</span>
+            <span>중복결제 방지 키(Idempotency-Key)</span>
+          </label>
+          <label class="idem-check">
+            <input type="checkbox" id="stream-toggle">
+            <span>OpenAI SSE 스트리밍(stream=true)</span>
           </label>
           <span class="rem-pill mono" id="dept-rem-pill">잔여 $50.00 / $50.00</span>
         </div>
@@ -2168,11 +2173,12 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       };
     }
     if (fb) {
+      var fbModel = (body && body.modelport && body.modelport.upstream) || "mock-sllm";
       return {
         tone: "warn", badge: "백업 AI 자동 전환",
         before: "메인 모델 503 장애 · 사용자 에러 화면 노출",
-        after: "백업 경량 모델(sLLM) 무중단 전환 · 단가 87% 절감",
-        artifact: "응답 서명 #" + shortId + " · 모델 mock-sllm · " + tokens + "토큰 · 비용 $" + fmtUsd(cost)
+        after: "백업 경량 모델(" + fbModel + ") 자동 전환 · 단가 87% 절감",
+        artifact: "응답 서명 #" + shortId + " · 모델 " + fbModel + " · " + tokens + "토큰 · 비용 $" + fmtUsd(cost)
       };
     }
     if (st === "422") {
@@ -2210,12 +2216,13 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       };
     }
     if (st.charAt(0) === "2") {
+      var okModel = (body && body.modelport && body.modelport.upstream) || ("mock-" + (model || "frontier"));
       return {
         tone: "ok", badge: "정상 답변 완료",
         before: "보안 검사·예산 통제 없이 외부 AI 직송",
         after: "5단계 검사 통과 · $" + fmtUsd(cost) + " 정산 · 다음 동일 질문 $0",
         artifact: shortId
-          ? ("응답 서명 #" + shortId + " · 모델 mock-" + (model || "frontier") + " · " + tokens + "토큰 · " + elapsedMs + "ms")
+          ? ("응답 서명 #" + shortId + " · 모델 " + okModel + " · " + tokens + "토큰 · " + elapsedMs + "ms")
           : "관리자 명령 정상 반영 완료"
       };
     }
@@ -2302,6 +2309,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var chips = el("div", "fc-chips");
     var stCls = info.tone === "ok" ? "pill--ok" : info.tone === "sky" ? "pill--sky" : info.tone === "warn" ? "pill--warn" : "pill--bad";
     chips.appendChild(el("span", "pill " + stCls, info.badge));
+    if (body && body._streamChunks) chips.appendChild(el("span", "pill pill--sky mono", "SSE " + body._streamChunks + "청크"));
     if (model) chips.appendChild(el("span", "pill mono", upstreamModel || (model === "frontier" ? "고성능 모델" : "경량 백업 AI")));
     var replay = headers && headers.get("X-ModelPort-Idempotent-Replay") === "true";
     if (cost !== null && cost !== undefined) chips.appendChild(el("span", "pill mono " + (cache === "HIT" || replay ? "pill--sky" : ""), replay ? "$0 중복방지" : cache === "HIT" ? "$0 무료" : ("$" + fmtUsd(cost))));
@@ -2384,7 +2392,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var hrKey = ensureDeptKey("hr");
     var okCnt = 0, blkCnt = 0, sampleBlocked = null, sampleAny = null;
     var jobs = [];
-    var hrPayload = "인사팀 2026년 하반기 전사 신입·경력 채용 프로세스, 직군별 코딩·시스템 설계 인터뷰 루브릭, 90일 온보딩 멘토링 체크리스트, 반기 성과평가 캘리브레이션 가이드, 사내 AI 도구 보안 준수 수칙, 원격근무·유연근무제 운영 기준, 사내 교육비·자격증 지원 정책 및 부서별 AI 예산 거버넌스 보고서 핵심 요약 초안을 5개 항목으로 상세 정리해 주세요. (동시성 예산 경합 검증 케이스 #";
+    var hrPayload = "인사팀 동시성 예산 제어 테스트 — 확인 한 단어만 답해줘. (케이스 #";
     for (var j = 0; j < 30; j++) {
       (function (idx) {
         jobs.push(
@@ -2422,15 +2430,49 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
 
     var t0 = performance.now();
     var signal = (tourAbort && tourAbort.controller) ? tourAbort.controller.signal : undefined;
+    var reqBody = { model: opts.model || $("model").value, prompt: prompt };
+    if (opts.stream) reqBody.stream = true;
     var res = await fetch("/v1/chat/completions", {
       method: "POST",
       headers: headers,
       signal: signal,
-      body: JSON.stringify({ model: opts.model || $("model").value, prompt: prompt })
+      body: JSON.stringify(reqBody)
     });
     var elapsedMs = Math.max(1, Math.round(performance.now() - t0));
-    var text = await res.text(), body;
-    try { body = JSON.parse(text); } catch (e) { body = text; }
+    var ctype = (res.headers.get("content-type") || "").toLowerCase();
+    var body;
+    if (res.status === 200 && ctype.indexOf("text/event-stream") !== -1) {
+      var rawSse = await res.text();
+      var lines = rawSse.split(/\r?\n/);
+      var contentBuf = "";
+      var lastChunk = null;
+      var chunkCount = 0;
+      for (var li = 0; li < lines.length; li++) {
+        var ln = lines[li].trim();
+        if (ln.indexOf("data: ") !== 0) continue;
+        var payloadStr = ln.slice(6);
+        if (payloadStr === "[DONE]") break;
+        try {
+          var ev = JSON.parse(payloadStr);
+          chunkCount++;
+          lastChunk = ev;
+          var delta = ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content;
+          if (delta) contentBuf += delta;
+        } catch (e) {}
+      }
+      body = {
+        id: (lastChunk && lastChunk.id) || "",
+        object: "chat.completion",
+        model: (lastChunk && lastChunk.model) || reqBody.model,
+        choices: [{ index: 0, message: { role: "assistant", content: contentBuf }, finish_reason: "stop" }],
+        usage: (lastChunk && lastChunk.usage) || {},
+        modelport: (lastChunk && lastChunk.modelport) || {},
+        _streamChunks: chunkCount
+      };
+    } else {
+      var text = await res.text();
+      try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
     var out = { status: res.status, headers: res.headers, body: body, elapsedMs: elapsedMs, dept: dept };
     recordLocalMetric(dept, out);
     return out;
@@ -2467,8 +2509,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       } else {
         lastIdemKey = "";
       }
-      var r = await chat(p, { idemKey: idem });
-      addFeedCard("직접 질문 전송", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
+      var r = await chat(p, { idemKey: idem, stream: $("stream-toggle").checked });
+      addFeedCard($("stream-toggle").checked ? "직접 질문 전송 (SSE 스트리밍)" : "직접 질문 전송", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
       updatePipelineFromResponse(r, r.elapsedMs);
     } finally {
       setGlobalBusy(false);
@@ -2644,8 +2686,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
         $("h-ai").setAttribute("data-h", "ok");
         var optF = $("model").querySelector('option[value="frontier"]');
         var optS = $("model").querySelector('option[value="sllm"]');
-        if (optF && prov.frontier) optF.textContent = "고성능 · " + prov.frontier + " (실AI)";
-        if (optS && prov.sllm) optS.textContent = "경량 백업 · " + prov.sllm + " (실AI)";
+        if (optF && prov.frontier) optF.textContent = "고성능 · " + prov.frontier.replace(/^openai:/, "");
+        if (optS && prov.sllm) optS.textContent = "경량 · " + prov.sllm.replace(/^anthropic:/, "");
       } else {
         $("h-ai-t").textContent = "MOCK 실증 모드";
         $("h-ai").setAttribute("data-h", "ok");

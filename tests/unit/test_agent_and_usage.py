@@ -325,3 +325,52 @@ def test_agent_resolves_openai_responses_model_for_gpt6_series():
     assert isinstance(model4, OpenAIChatModel)
     assert label4 == "openai:gpt-4o-mini"
     assert settings4 is None
+
+
+@pytest.mark.anyio
+async def test_openai_sse_streaming_enforces_guardrails_redaction_and_cache_hit(build_gateway):
+    """stream=true must emit spec-compliant OpenAI SSE chunks AFTER PII guardrail, redaction & caching."""
+    gw = build_gateway()
+
+    # 1) Input PII must still be blocked with 422 BEFORE streaming starts
+    r_pii = await gw.client.post(
+        "/v1/chat/completions",
+        headers={"Authorization": f"Bearer {gw.key('mkt')}"},
+        json={"model": "frontier", "stream": True, "messages": [{"role": "user", "content": "고객 연락처 010-1234-5678"}]},
+    )
+    assert r_pii.status_code == 422
+
+    # 2) Normal stream=true call -> text/event-stream with chat.completion.chunk + [DONE]
+    req_body = {"model": "frontier", "stream": True, "messages": [{"role": "user", "content": "스트리밍 캐시 검증 질문"}]}
+    r1 = await gw.client.post(
+        "/v1/chat/completions",
+        headers={"Authorization": f"Bearer {gw.key('mkt')}"},
+        json=req_body,
+    )
+    assert r1.status_code == 200
+    assert r1.headers["content-type"].startswith("text/event-stream")
+    assert r1.headers["X-ModelPort-Cache"] == "MISS"
+    assert r1.headers.get("X-Accel-Buffering") == "no"
+    events = [line[6:] for line in r1.text.splitlines() if line.startswith("data: ")]
+    assert events[-1] == "[DONE]"
+    parsed = [json.loads(e) for e in events[:-1]]
+    assert all(p["object"] == "chat.completion.chunk" for p in parsed)
+    reconstructed = "".join(p["choices"][0]["delta"].get("content", "") for p in parsed)
+    assert len(reconstructed) > 0
+    assert parsed[-1]["choices"][0]["finish_reason"] == "stop"
+    assert parsed[-1]["modelport"]["cache"] == "MISS"
+
+    # 3) Second identical stream=true request -> Cache HIT $0 still streamed cleanly!
+    r2 = await gw.client.post(
+        "/v1/chat/completions",
+        headers={"Authorization": f"Bearer {gw.key('mkt')}"},
+        json=req_body,
+    )
+    assert r2.status_code == 200
+    assert r2.headers["content-type"].startswith("text/event-stream")
+    assert r2.headers["X-ModelPort-Cache"] == "HIT"
+    assert float(r2.headers["X-ModelPort-Cost-USD"]) == 0.0
+    events2 = [line[6:] for line in r2.text.splitlines() if line.startswith("data: ")]
+    assert events2[-1] == "[DONE]"
+    reconstructed2 = "".join(json.loads(e)["choices"][0]["delta"].get("content", "") for e in events2[:-1])
+    assert reconstructed2 == reconstructed
