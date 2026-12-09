@@ -109,5 +109,5 @@
   <line x1="1000" y1="202" x2="1000" y2="234" class="arr"/>
 
   <!-- Footer Note -->
-  <text x="28" y="346" class="sub">불변식 검증: pytest 71/71(PydanticAI HITL · GPT-6.2-sol 포함) + 실 PG16(modelport_app) CI 2/2 = 73건 PASS | Nginx 웹캐시 미사용(Step 1·2 우회 방지)</text>
+  <text x="28" y="346" class="sub">불변식 검증: pytest 72/72(PydanticAI HITL · GPT-6.2-sol Responses 포함) + 실 PG16(modelport_app) CI 2/2 = 74건 PASS | Nginx 웹캐시 미사용(Step 1·2 우회 방지)</text>
 </svg>

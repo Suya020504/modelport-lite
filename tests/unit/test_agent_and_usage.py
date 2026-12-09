@@ -294,3 +294,34 @@ async def test_live_openai_gpt6_uses_max_completion_tokens_and_low_reasoning_eff
         assert sent["max_completion_tokens"] >= 512
         assert sent["reasoning_effort"] == "low"
     await app.state.upstream.aclose()
+
+
+def test_agent_resolves_openai_responses_model_for_gpt6_series():
+    """PydanticAI must select OpenAIResponsesModel + low reasoning effort for GPT-6 tool calling."""
+    from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
+
+    from app.gateway.agent import SREAgentController
+
+    ctrl_gpt6 = SREAgentController(
+        Settings(
+            agent_model="auto",
+            openai_api_key="sk-test-synthetic-openai-key",
+            openai_model="gpt-6.2-sol",
+        )
+    )
+    model6, settings6, label6 = ctrl_gpt6._resolve_model()
+    assert isinstance(model6, OpenAIResponsesModel)
+    assert label6 == "openai-responses:gpt-6.2-sol"
+    assert settings6 is not None and settings6.get("openai_reasoning_effort") == "low"
+
+    ctrl_legacy = SREAgentController(
+        Settings(
+            agent_model="openai:gpt-4o-mini",
+            openai_api_key="sk-test-synthetic-openai-key",
+            openai_model="gpt-4o-mini",
+        )
+    )
+    model4, settings4, label4 = ctrl_legacy._resolve_model()
+    assert isinstance(model4, OpenAIChatModel)
+    assert label4 == "openai:gpt-4o-mini"
+    assert settings4 is None

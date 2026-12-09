@@ -378,47 +378,60 @@ class SREAgentController:
         self._agent = build_sre_agent()
         self._pending: dict[str, PendingAgentRun] = {}
         self._lock = threading.Lock()
-        self._limits = UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)
+        self._limits = UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=12000)
 
-    def _resolve_model(self) -> tuple[Any, str]:
+    @staticmethod
+    def _build_openai_model(model_name: str, api_key: str, base_url: str) -> tuple[Any, Any, str]:
+        from pydantic_ai.providers.openai import OpenAIProvider
+
+        prov = OpenAIProvider(api_key=api_key, base_url=base_url)
+        # OpenAI rejects tool-calling with reasoning enabled on GPT-5/GPT-6/o-series over Chat Completions;
+        # use the official Responses API (`OpenAIResponsesModel`) with low reasoning effort instead.
+        if model_name.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")):
+            from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
+
+            return (
+                OpenAIResponsesModel(model_name, provider=prov),
+                OpenAIResponsesModelSettings(openai_reasoning_effort="low"),
+                f"openai-responses:{model_name}",
+            )
+        from pydantic_ai.models.openai import OpenAIChatModel
+
+        return OpenAIChatModel(model_name, provider=prov), None, f"openai:{model_name}"
+
+    def _resolve_model(self) -> tuple[Any, Any, str]:
         spec = (self._settings.agent_model or "deterministic").strip()
         if spec == "deterministic":
-            return FunctionModel(_deterministic_sre_brain), "pydantic-ai:function-model"
+            return FunctionModel(_deterministic_sre_brain), None, "pydantic-ai:function-model"
         if spec == "auto":
             if self._settings.openai_api_key:
-                from pydantic_ai.models.openai import OpenAIChatModel
-                from pydantic_ai.providers.openai import OpenAIProvider
-
-                prov = OpenAIProvider(
-                    api_key=self._settings.openai_api_key,
-                    base_url=self._settings.openai_base_url,
+                return self._build_openai_model(
+                    self._settings.openai_model,
+                    self._settings.openai_api_key,
+                    self._settings.openai_base_url,
                 )
-                return OpenAIChatModel(self._settings.openai_model, provider=prov), f"openai:{self._settings.openai_model}"
             if self._settings.anthropic_api_key:
                 from pydantic_ai.models.anthropic import AnthropicModel
                 from pydantic_ai.providers.anthropic import AnthropicProvider
 
                 prov = AnthropicProvider(api_key=self._settings.anthropic_api_key)
-                return AnthropicModel(self._settings.anthropic_model, provider=prov), f"anthropic:{self._settings.anthropic_model}"
-            return FunctionModel(_deterministic_sre_brain), "pydantic-ai:function-model"
+                return AnthropicModel(self._settings.anthropic_model, provider=prov), None, f"anthropic:{self._settings.anthropic_model}"
+            return FunctionModel(_deterministic_sre_brain), None, "pydantic-ai:function-model"
         if spec.startswith("openai:") and self._settings.openai_api_key:
-            from pydantic_ai.models.openai import OpenAIChatModel
-            from pydantic_ai.providers.openai import OpenAIProvider
-
             model_name = spec.split(":", 1)[1]
-            prov = OpenAIProvider(
-                api_key=self._settings.openai_api_key,
-                base_url=self._settings.openai_base_url,
+            return self._build_openai_model(
+                model_name,
+                self._settings.openai_api_key,
+                self._settings.openai_base_url,
             )
-            return OpenAIChatModel(model_name, provider=prov), spec
         if spec.startswith("anthropic:") and self._settings.anthropic_api_key:
             from pydantic_ai.models.anthropic import AnthropicModel
             from pydantic_ai.providers.anthropic import AnthropicProvider
 
             model_name = spec.split(":", 1)[1]
             prov = AnthropicProvider(api_key=self._settings.anthropic_api_key)
-            return AnthropicModel(model_name, provider=prov), spec
-        return FunctionModel(_deterministic_sre_brain), "pydantic-ai:function-model"
+            return AnthropicModel(model_name, provider=prov), None, spec
+        return FunctionModel(_deterministic_sre_brain), None, "pydantic-ai:function-model"
 
     @staticmethod
     def _usage_dict(usage_obj: Any) -> dict[str, Any]:
@@ -428,7 +441,7 @@ class SREAgentController:
             "input_tokens": int(getattr(usage_obj, "input_tokens", 0) or 0),
             "output_tokens": int(getattr(usage_obj, "output_tokens", 0) or 0),
             "total_tokens": int(getattr(usage_obj, "total_tokens", 0) or 0),
-            "limits": {"request_limit": 5, "tool_calls_limit": 8, "total_tokens_limit": 6000},
+            "limits": {"request_limit": 5, "tool_calls_limit": 8, "total_tokens_limit": 12000},
         }
 
     def _prune_pending(self) -> None:
@@ -443,12 +456,13 @@ class SREAgentController:
 
     async def diagnose(self, question: str, deps: SREAgentDeps) -> dict[str, Any]:
         self._prune_pending()
-        model, model_label = self._resolve_model()
+        model, model_settings, model_label = self._resolve_model()
         try:
             result = await self._agent.run(
                 question,
                 deps=deps,
                 model=model,
+                model_settings=model_settings,
                 usage_limits=self._limits,
             )
         except Exception as exc:  # noqa: BLE001 - fall back to deterministic FunctionModel if live vendor fails
@@ -527,9 +541,10 @@ class SREAgentController:
             resolved[cid] = bool(approvals.get(cid, False))
 
         # Resume with the exact model (or FunctionModel fallback) and DeferredToolResults
-        model, model_label = self._resolve_model()
+        model, model_settings, model_label = self._resolve_model()
         if "function-model" in pending.model_used:
             model = FunctionModel(_deterministic_sre_brain)
+            model_settings = None
             model_label = pending.model_used
 
         deferred_results = DeferredToolResults(approvals=resolved)
@@ -537,6 +552,7 @@ class SREAgentController:
             result = await self._agent.run(
                 deps=deps,
                 model=model,
+                model_settings=model_settings,
                 message_history=pending.message_history,
                 deferred_tool_results=deferred_results,
                 usage_limits=self._limits,

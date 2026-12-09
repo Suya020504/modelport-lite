@@ -30,7 +30,7 @@
 | **Zero-Persistence PII Security** | 전각·제로폭·유니코드 대시·혼합구분자·`+82`·15자리 Amex 우회 유출, 소수점 카드 오탐, 응답 PII 에코, ReDoS | 길이 상한 선검사 + NFKC/ZW/유니코드 대시 정규화 + **Luhn(15/16자리) & 소수점 배제** + 출력 `redact_pii()`(`X-ModelPort-Output-Redacted: true`) + 원문 컬럼 제거 append-only `audit_logs` | Solid Cloud S4 **PII `200` 통과 0건 · DB/Redis 원문 0건** · 검증 코퍼스(2차 레드팀 우회 5종 포함) 100% 차단 · 유출 키 **`< 1초` `355/355` `401`** · 정기 교체 `grace_seconds` 지원 |
 | **Performance & FinOps ROI** | 사내 반복 질의의 고단가 중복 과금 및 지연 | 부서 격리 Redis 정확 캐시(`mp:v1:{dept}:{model}:{ver}:{sha256}`, TTL 600s) + Redis 장애 `<= 0.25s` 5s 서킷브레이커 우회 | Solid Cloud k6 실측<sup>1</sup>: **`28.94 → 32.55 RPS (+12.5%)`**, 평균 지연 **`-32.2%`**, 캐시 적중 **`33.67%`**, 모의 단가 **`-28.6%`** |
 | **3-Layer HA & DR** | Edge 중단, 상용 LLM `503`, Redis 중단, DB 손상/변조 | Keepalived VRRP(Nginx+Gateway 이중 헬스체크) + Nginx LB + `sllm` 1회 자동 폴백 + W14 체크섬 검증 `backup/restore.sh` + 크론 자동화 | Solid Cloud 실측: 내부 VIP 전환 **`2s`**(`curl 000→200`) · `sllm` 폴백 **`100%`** · 카나리 복원 **`RPO 2s / RTO 2s`**(설계 크론 `<=15m`) · 변조 **`exit 2`** |
-| **PydanticAI HITL AIOps Agent & Multi-Vendor Live LLM** | W14 AIOps 읽기/변경 권한 분리, 실 LLM 크로스벤더 장애 대응, 셀프 팀 사용량 집계 | 오픈소스 **`pydantic-ai-slim==2.79.0`** (`@agent.tool` 읽기 3종 + `requires_approval=True` 변경 3종 → `DeferredToolRequests` / `DeferredToolResults` + `UsageLimits`) · **OpenAI `gpt-6.2-sol`(`reasoning_effort="low"`) ↔ Anthropic `claude-haiku-5-5` 크로스벤더 자동 폴백** · `genai-prices` 실단가 · `GET /v1/usage/me` · OpenAI SDK `Bearer` 호환 | 단위 **71/71 PASS** (HITL 정지·승인·거부 + OpenAI→Claude 폴백 + GPT-6 계약) · 로컬 `.env` 실 `gpt-6.2-sol` ↔ `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI 툴콜 실증 |
+| **PydanticAI HITL AIOps Agent & Multi-Vendor Live LLM** | W14 AIOps 읽기/변경 권한 분리, 실 LLM 크로스벤더 장애 대응, 셀프 팀 사용량 집계 | 오픈소스 **`pydantic-ai-slim==2.79.0`** (`OpenAIResponsesModel` + `@agent.tool` 읽기 3종 + `requires_approval=True` 변경 3종 → `DeferredToolRequests` / `DeferredToolResults` + `UsageLimits`) · **OpenAI `gpt-6.2-sol`(`reasoning_effort="low"`) ↔ Anthropic `claude-haiku-5-5` 크로스벤더 자동 폴백** · `genai-prices` 실단가 · `GET /v1/usage/me` · OpenAI SDK `Bearer` 호환 | 단위 **72/72 PASS** (HITL 정지·승인·거부 + OpenAI→Claude 폴백 + GPT-6 Chat/Responses 계약) · 로컬 `.env` 실 `gpt-6.2-sol` ↔ `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI 툴콜 실증 |
 | **100% IaC & Blocking DevSecOps** | 콘솔 수동 드리프트, Docker의 `ufw` 우회, 취약 설정·이미지·시크릿 유출 | CloudStack Terraform 모듈 + `00-` SSH 하드닝 + `network_mode: host` + `ufw` + **멀티스테이지 Docker & Compose 자원 상한** + **Blocking Trivy Config & Image(`--ignore-unfixed`)** + **OPA Whitelist (`R1~R5`)** + **Promtool(21규칙 Fast+Slow Burn)** + **Gitleaks** | Solid Cloud `destroy → apply → /readyz 200` **인프라 Cold RTO `506s` (8m 26s)** · GitHub Actions **5개 잡 전량 GREEN** |
 
 > <sup>1</sup> **측정 방법론 투명 공개**: k6 실측은 고정 VU(`10→30→60 VU`) Closed-Model 기준이므로 캐시 적중으로 평균 지연이 감소한 만큼 처리량(RPS)이 상승했습니다. 나머지 `66.33%` 고유 질의(MISS)는 `mock-frontier(350±50ms)`를 경유하므로 `p95`는 `424.9 → 423.7ms`로 유지됩니다. 자세한 분석은 [`docs/ADR.md`](docs/ADR.md)와 [`docs/INTERVIEW_FAQ.md`](docs/INTERVIEW_FAQ.md)를 참고하세요.
@@ -77,7 +77,7 @@
 ## 6. 30-Second Local Quickstart
 
 ```bash
-# 1. 의존성 설치 및 단위·보안·동시성·PydanticAI HITL·GPT-6 테스트 (71 passed; 실 PG16 modelport_app CI 2 passed = 73건)
+# 1. 의존성 설치 및 단위·보안·동시성·PydanticAI HITL·GPT-6 테스트 (72 passed; 실 PG16 modelport_app CI 2 passed = 74건)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
 
@@ -106,14 +106,14 @@ terraform apply tf.plan
 modelport-lite/
 ├─ README.md · SPEC.md · CLAUDE.md · AGENTS.md · ai-log.md · THIRD_PARTY.md
 ├─ .claude/settings.json        # W14 AIOps 3단계 하네스 (deny → ask → allow)
-├─ .github/workflows/ci.yml     # Gitleaks · Terraform/TFLint/Blocking Trivy Config/OPA/Promtool · Multi-Stage Image/Trivy · Unit(71) · Real PG16 RBAC & Concurrency
+├─ .github/workflows/ci.yml     # Gitleaks · Terraform/TFLint/Blocking Trivy Config/OPA/Promtool · Multi-Stage Image/Trivy · Unit(72) · Real PG16 RBAC & Concurrency
 ├─ terraform/                   # Solid Cloud CloudStack ~> 0.5.0 4-VM 모듈 + cloud-init(00- SSH 하드닝) + UFW
 ├─ policy/                      # OPA Conftest 화이트리스트 정책(terraform.rego) + 정상/위반 픽스처
 ├─ app/                         # FastAPI Gateway (5단계 파이프라인 + PydanticAI HITL + Strict-CSP v6 콘솔) & Mock LLM 2종 (멀티스테이지 Dockerfile)
 ├─ config/                      # Nginx(TLS/LB) · Keepalived(이중 헬스체크) · Prometheus(21규칙 Fast+Slow Burn) · Grafana(5섹션 27패널)
 ├─ docker-compose*.yml          # 로컬 통합 + VM별(edge/data/ops) host-network Compose (전 서비스 CPU/RAM 자원 상한 적용)
 ├─ scripts/                     # deploy_to_vms.sh · run_solidcloud_all.sh · backup/restore.sh · build_report_pdf.py · package_submission.ps1
-├─ tests/                       # unit(71건) · integration(실 PostgreSQL 16 modelport_app 최소권한 동시성 2건) · prometheus(promtool 5건) · k6 load/S4
+├─ tests/                       # unit(72건) · integration(실 PostgreSQL 16 modelport_app 최소권한 동시성 2건) · prometheus(promtool 5건) · k6 load/S4
 ├─ docs/                        # REPORT.md/pdf · ADR.md · INTERVIEW_FAQ.md · finops_analysis.md · diagrams/
 ├─ scenarios/                   # S1(3중 복합 장애) · S4(보안 사고) W14 7섹션·원인 3분류 포스트모템
 └─ evidence/                    # 마스킹된 콘솔/Grafana 캡처 · CI/OPA 로그 · Solid Cloud 실측 원본 10종

@@ -36,7 +36,7 @@ class UpstreamFailed(Exception):
 @dataclass
 class UpstreamResult:
     model_used: str  # "frontier" | "sllm"
-    upstream_name: str  # e.g. "mock-frontier" | "gpt-4o-mini" | "claude-haiku-5-5"
+    upstream_name: str  # e.g. "mock-frontier" | "gpt-6.2-sol" | "claude-haiku-5-5"
     completion: str
     prompt_tokens: int
     completion_tokens: int
