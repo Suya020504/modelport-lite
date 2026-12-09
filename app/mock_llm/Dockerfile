@@ -14,7 +14,11 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt && \
+    rm -rf /opt/venv/lib/python*/site-packages/pip* \
+           /opt/venv/lib/python*/site-packages/setuptools* \
+           /opt/venv/lib/python*/site-packages/wheel* \
+           /opt/venv/bin/pip*
 
 FROM python:3.12-slim AS runtime
 
@@ -28,11 +32,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     PORT=8001
 
-# Apply latest Debian security patches & patch base setuptools CVE-2025-47273 (W10 Trivy CVE hygiene)
+# Apply Debian security patches & strip build-time packaging tools (eliminates setuptools CVE-2025-47273 & shrinks runtime attack surface)
 RUN apt-get update -qq && \
     apt-get upgrade -y -qq --no-install-recommends && \
-    rm -rf /var/lib/apt/lists/* && \
-    /usr/local/bin/python -m pip install --no-cache-dir --upgrade "setuptools>=78.1.1" pip
+    rm -rf /var/lib/apt/lists/* \
+           /usr/local/lib/python*/ensurepip \
+           /usr/local/lib/python*/site-packages/pip* \
+           /usr/local/lib/python*/site-packages/setuptools* \
+           /usr/local/lib/python*/site-packages/wheel* \
+           /usr/local/bin/pip*
 
 WORKDIR /srv
 COPY --from=builder /opt/venv /opt/venv

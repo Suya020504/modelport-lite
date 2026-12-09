@@ -105,6 +105,8 @@ jobs:
           GW_REV=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' modelport/gateway:${{ github.sha }})
           echo "Verified OCI revision label: $GW_REV"
           test "$GW_REV" = "${{ github.sha }}"
+          docker run --rm modelport/gateway:${{ github.sha }} python -c "from gateway.main import create_app; from gateway.config import Settings; create_app(Settings()); print('GATEWAY_RUNTIME_OK')"
+          docker run --rm modelport/mock-llm:${{ github.sha }} python -c "from mock_llm.main import create_app; create_app(); print('MOCK_LLM_RUNTIME_OK')"
 
       - name: Trivy image vulnerability scan — gateway (blocking on fixable CRITICAL/HIGH)
         uses: aquasecurity/trivy-action@v0.35.0

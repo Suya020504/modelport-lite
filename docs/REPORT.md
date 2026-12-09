@@ -368,7 +368,7 @@ Terraform 완료 후 DKU OpenVPN(`10.8.0.0/24`)이 연결된 상태에서 단일
 #### DevSecOps · 정적 보안 분석 초기 약점 → 교정 전후 비교표 (Shift Left 실증)
 | 점검 항목 | 1차 구현 시 발견된 약점 (Before) | 교정 조치 (After) | 최종 검증 |
 |---|---|---|---|
-| **Trivy IaC/이미지 스캔** | `exit-code: "0"` 비차단 경고 모드; 최초 `trivy image` 도입 시(CI `#48252534092`) 베이스 이미지 `setuptools 70.3.0`에서 **`CVE-2025-47273` (HIGH, Path Traversal, 수정버전 `78.1.1`)** 실탐지·차단됨 | `terraform`·`app`·`docker-compose.yml` 및 멀티스테이지 이미지(`scanners: vuln --ignore-unfixed`) 전량 `exit-code: "1"` 차단 + 런타임 `apt-get upgrade` & **`setuptools>=78.1.1` 패치** | **Before 1 HIGH → After 0 CRITICAL/HIGH (CI 5잡 GREEN)** |
+| **Trivy IaC/이미지 스캔** | `exit-code: "0"` 비차단 경고 모드; 최초 `trivy image` 도입 시(CI `#48252534092`) 베이스 이미지 `setuptools 70.3.0`에서 **`CVE-2025-47273` (HIGH, Path Traversal, 수정버전 `78.1.1`)** 실탐지·차단됨 | `terraform`·`app`·`docker-compose.yml` 및 멀티스테이지 이미지(`scanners: vuln --ignore-unfixed`) 전량 `exit-code: "1"` 차단 + 런타임 `apt-get upgrade` & **빌드 전용 `pip`/`setuptools`/`wheel`/`ensurepip` 제거(공격 표면 축소)** | **Before 1 HIGH → After 0 CRITICAL/HIGH (CI 5잡 GREEN)** |
 | **OPA 정책 (`terraform.rego`)** | SSH만 블랙리스트 검사 → 비인가 포트(`8000/9090`)·Egress 우회 가능 | `R1`(전 포트 `0.0.0.0/0` 금지)·`R2`(`{22,443,3000}` 화이트리스트)·`R5`(Egress `80/443/53` 화이트리스트) 강화 | 정상 6/6 PASS · 위반 5/5 차단 |
 | **컨테이너 격리·자원 상한** | 단일 스테이지 Dockerfile, Compose `deploy.resources.limits` 부재 | `builder→runtime` 멀티스테이지 + `USER 10001` + `read_only` + `cap_drop: ALL` + 전 Compose CPU/RAM 상한 | CI 빌드·Trivy Image PASS |
 | **호스트 SSH / UFW** | `99-modelport-hardening.conf`(first-match-wins 위험), `ufw 22/3000 Anywhere` | **`00-modelport-hardening.conf`**(사전순 최우선) + `ufw` VPN/SNAT/VR CIDR 한정 | `sshd -T` 3종 실측 + IaC 반영 |
