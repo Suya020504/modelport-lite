@@ -28,10 +28,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
-# Apply latest Debian security patches in runtime layer (W10 Trivy CVE hygiene)
+# Apply latest Debian security patches & patch base setuptools CVE-2025-47273 (W10 Trivy CVE hygiene)
 RUN apt-get update -qq && \
     apt-get upgrade -y -qq --no-install-recommends && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    /usr/local/bin/python -m pip install --no-cache-dir --upgrade "setuptools>=78.1.1" pip
 
 WORKDIR /srv
 COPY --from=builder /opt/venv /opt/venv
