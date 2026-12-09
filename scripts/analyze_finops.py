@@ -26,8 +26,12 @@ class PricingAssumptions:
     sllm_usd_per_1m_tokens: float = 0.40
     avg_tokens_per_request: int = 1200  # e.g., 900 prompt + 300 completion
     monthly_requests_5000_users: int = 1_100_000  # 2,500 DAU * 20 req/day * 22 workdays
-    # Commercial equivalent breakdown: Small(1C/2G) x3 ($24*3=$72) + Medium(2C/4G) x1 ($48) + 80GB SSD ($8) = $128/mo
-    infra_fixed_monthly_usd_4vm: float = 128.0
+    # Commercial equivalent breakdown (5-VM HA):
+    #   Medium(2C/4G) x3 (edge-app-1/2 + model-ops-1: $48*3=$144)
+    #   + Small(1C/2G) x2 (data-core-1 Primary + data-core-2 Standby: $24*2=$48)
+    #   + 100GB Root SSD ($0.10*100=$10) = $202/mo
+    #   (Archived 4-VM v1 baseline: Small x3 + Medium x1 + 80GB = $128/mo; +$74/mo HA delta)
+    infra_fixed_monthly_usd_5vm: float = 202.0
 
 
 def load_k6_summary(path: Path) -> dict[str, Any]:
@@ -69,7 +73,7 @@ def compute_finops_sensitivity(
             (frontier_tokens / 1_000_000.0) * assumptions.frontier_usd_per_1m_tokens
             + (sllm_tokens / 1_000_000.0) * assumptions.sllm_usd_per_1m_tokens
         )
-        total_cost = api_cost + assumptions.infra_fixed_monthly_usd_4vm
+        total_cost = api_cost + assumptions.infra_fixed_monthly_usd_5vm
         gross_savings = baseline_api_cost - api_cost
         net_savings = baseline_api_cost - total_cost
         cost_per_user = total_cost / 5000.0
@@ -79,7 +83,7 @@ def compute_finops_sensitivity(
                 "sllm_offload_pct": sllm_offload_rate * 100.0,
                 "baseline_api_usd": round(baseline_api_cost, 2),
                 "optimized_api_usd": round(api_cost, 2),
-                "infra_fixed_usd": round(assumptions.infra_fixed_monthly_usd_4vm, 2),
+                "infra_fixed_usd": round(assumptions.infra_fixed_monthly_usd_5vm, 2),
                 "total_monthly_usd": round(total_cost, 2),
                 "gross_api_savings_usd": round(gross_savings, 2),
                 "net_savings_after_infra_usd": round(net_savings, 2),
@@ -92,10 +96,10 @@ def compute_finops_sensitivity(
 
 def render_finops_svg(
     assumptions: PricingAssumptions,
-    measured_hit_pct: float = 33.67,
+    measured_hit_pct: float = 34.39,
 ) -> str:
     """Render a clean, zero-dependency publication SVG sensitivity & break-even chart."""
-    hit_grid = (0.0, 0.10, 0.20, 0.35, 0.50)
+    hit_grid = (0.0, 0.10, 0.20, 35.0 / 100.0, 0.50)
     series_cfg = [
         (0.00, "#64748B", "sLLM 오프로딩 0% (캐시 단독 · 보수)", "6 4"),
         (0.15, "#1D4ED8", "sLLM 오프로딩 15% (목표 모델 · Soft-Cap+폴백)", ""),
@@ -103,7 +107,8 @@ def render_finops_svg(
     ]
     total_tokens = assumptions.monthly_requests_5000_users * assumptions.avg_tokens_per_request
     baseline_usd = (total_tokens / 1_000_000.0) * assumptions.frontier_usd_per_1m_tokens
-    breakeven_pct = (assumptions.infra_fixed_monthly_usd_4vm / baseline_usd) * 100.0
+    breakeven_pct = (assumptions.infra_fixed_monthly_usd_5vm / baseline_usd) * 100.0
+    target_row = [r for r in compute_finops_sensitivity(assumptions, hit_rates=(0.35,), sllm_offload_rate=0.15)][0]
 
     # Chart viewport geometry
     w, h = 960, 460
@@ -138,7 +143,7 @@ def render_finops_svg(
         "  </defs>",
         f'  <rect class="bg" width="{w}" height="{h}" />',
         '  <text x="32" y="34" class="title">ModelPort Lite — 캐시 적중률 × sLLM 오프로딩 월 총비용 민감도 및 손익분기</text>',
-        '  <text x="32" y="54" class="sub">가정: 임직원 5,000명 · 월 110만 건 · 1,200 tok/req · Frontier $3.00/1M · sLLM $0.40/1M(캐시 미스 분모) · 4-VM 고정비 $128/월 (합성 단가표)</text>',
+        f'  <text x="32" y="54" class="sub">가정: 임직원 5,000명 · 월 110만 건 · 1,200 tok/req · Frontier $3.00/1M · sLLM $0.40/1M(캐시 미스 분모) · 5-VM HA 고정비 ${assumptions.infra_fixed_monthly_usd_5vm:.0f}/월 (합성 단가)</text>',
         f'  <rect class="plot" x="{ml}" y="{mt}" width="{pw}" height="{ph}" />',
     ]
 
@@ -167,7 +172,7 @@ def render_finops_svg(
     # Measured k6 hit rate marker (33.67%)
     mx = sx(measured_hit_pct)
     lines.append(f'  <line x1="{mx:.1f}" y1="{mt}" x2="{mx:.1f}" y2="{mt + ph}" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="4 3" />')
-    lines.append(f'  <text x="{mx - 6:.1f}" y="{mt + ph - 10}" text-anchor="end" font-family="Noto Sans KR, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#0F766E">Solid Cloud k6 실측 HIT {measured_hit_pct:.2f}%</text>')
+    lines.append(f'  <text x="{mx - 6:.1f}" y="{mt + ph - 10}" text-anchor="end" font-family="Noto Sans KR, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#0F766E">5-VM Solid Cloud k6 실측 HIT {measured_hit_pct:.2f}%</text>')
 
     # Series curves
     for offload, color, _label, dash in series_cfg:
@@ -188,7 +193,7 @@ def render_finops_svg(
     lines.append(f'  <line class="axis" x1="{ml}" y1="{mt}" x2="{ml}" y2="{mt + ph}" />')
     lines.append(f'  <line class="axis" x1="{ml}" y1="{mt + ph}" x2="{ml + pw}" y2="{mt + ph}" />')
     lines.append(f'  <text x="{ml + pw / 2:.1f}" y="{h - 24}" text-anchor="middle" class="lbl">부서 격리 Redis 정확일치 캐시 적중률 (%)</text>')
-    lines.append(f'  <text x="24" y="{mt + ph / 2:.1f}" text-anchor="middle" class="lbl" transform="rotate(-90 24 {mt + ph / 2:.1f})">월 총비용 (API + 4-VM $128, USD)</text>')
+    lines.append(f'  <text x="24" y="{mt + ph / 2:.1f}" text-anchor="middle" class="lbl" transform="rotate(-90 24 {mt + ph / 2:.1f})">월 총비용 (API + 5-VM HA ${assumptions.infra_fixed_monthly_usd_5vm:.0f}, USD)</text>')
 
     # Legend & KPI Summary Card on right side
     lx = ml + pw + 18
@@ -205,10 +210,10 @@ def render_finops_svg(
     ky = mt + 190
     lines.append(f'  <rect class="card" x="{lx}" y="{ky}" width="218" height="124" />')
     lines.append(f'  <text x="{lx + 14}" y="{ky + 22}" class="lbl">목표(HIT 35% · sLLM 15%)</text>')
-    lines.append(f'  <text x="{lx + 14}" y="{ky + 44}" class="mono">월 총비용: $2,367.38</text>')
-    lines.append(f'  <text x="{lx + 14}" y="{ky + 64}" class="note">순절감: -$1,592.62/월 (40.2%)</text>')
-    lines.append(f'  <text x="{lx + 14}" y="{ky + 84}" class="mono">연 순절감: $19,111.44</text>')
-    lines.append(f'  <text x="{lx + 14}" y="{ky + 104}" class="sub">임직원 1인당: $0.473/월</text>')
+    lines.append(f'  <text x="{lx + 14}" y="{ky + 44}" class="mono">월 총비용: ${target_row["total_monthly_usd"]:,.2f}</text>')
+    lines.append(f'  <text x="{lx + 14}" y="{ky + 64}" class="note">순절감: -${target_row["net_savings_after_infra_usd"]:,.2f}/월 ({target_row["savings_pct"]:.1f}%)</text>')
+    lines.append(f'  <text x="{lx + 14}" y="{ky + 84}" class="mono">연 순절감: ${target_row["net_savings_after_infra_usd"] * 12:,.2f}</text>')
+    lines.append(f'  <text x="{lx + 14}" y="{ky + 104}" class="sub">임직원 1인당: ${target_row["cost_per_employee_usd"]:.3f}/월</text>')
 
     lines.append("</svg>")
     return "\n".join(lines) + "\n"
@@ -227,25 +232,29 @@ def render_markdown_report(
     if baseline and improved:
         rps_gain = ((improved["rps"] - baseline["rps"]) / baseline["rps"] * 100.0) if baseline["rps"] else 0.0
         p95_drop = ((baseline["p95_ms"] - improved["p95_ms"]) / baseline["p95_ms"] * 100.0) if baseline["p95_ms"] else 0.0
-        lines.append("## 1. k6 부하 테스트 실측 비교 (Baseline vs Improved)\n")
-        lines.append("| 지표 | Baseline (단일·캐시 OFF) | Improved (이중화·Redis ON) | 변화 |")
+        lines.append("## 1. k6 부하 테스트 실측 비교 (5-VM HA · 두 변경 합산: Baseline vs Improved)\n")
+        lines.append("> 주의: 아래 표는 `1 App·캐시 OFF` → `2 Apps·캐시 ON` 두 변경의 합산 효과이며, 개별 기여도 분리는 `evidence/w13_factorial_2x2.log` 2×2 통제 요인 실험에서 검증함.\n")
+        lines.append("| 지표 | Baseline (1 App·캐시 OFF) | Improved (2 Apps·Redis ON) | 변화 |")
         lines.append("|---|---:|---:|---:|")
-        lines.append(f"| 처리량 (RPS) | {baseline['rps']:.1f} | {improved['rps']:.1f} | +{rps_gain:.1f}% |")
-        lines.append(f"| 응답지연 p95 (ms) | {baseline['p95_ms']:.1f} | {improved['p95_ms']:.1f} | -{p95_drop:.1f}% |")
-        lines.append(f"| 오류율 (%) | {baseline['error_rate_pct']:.2f}% | {improved['error_rate_pct']:.2f}% | - |")
-        lines.append(f"| 캐시 적중률 (%) | {baseline['cache_hit_pct']:.1f}% | {improved['cache_hit_pct']:.1f}% | - |\n")
+        lines.append(f"| 총 요청 수 (110s 창) | {baseline['total_requests']:,}건 | {improved['total_requests']:,}건 | +{improved['total_requests'] - baseline['total_requests']:,}건 |")
+        lines.append(f"| 처리량 (RPS) | {baseline['rps']:.2f} | {improved['rps']:.2f} | +{rps_gain:.1f}% |")
+        lines.append(f"| 응답지연 p95 (ms) | {baseline['p95_ms']:.2f} | {improved['p95_ms']:.2f} | -{p95_drop:.1f}% |")
+        lines.append(f"| 시험 구간 HTTP 오류율 | {baseline['error_rate_pct']:.2f}% (0/{baseline['total_requests']:,}) | {improved['error_rate_pct']:.2f}% (0/{improved['total_requests']:,}) | - |")
+        lines.append(f"| 캐시 적중률 (%) | {baseline['cache_hit_pct']:.2f}% | {improved['cache_hit_pct']:.2f}% | - |\n")
 
+    measured_hit_val = improved["cache_hit_pct"] if improved and improved["cache_hit_pct"] > 0 else 34.39
     lines.append("## 2. 캐시 적중률별 월 AI 비용 및 손익분기 민감도 (5,000명 · 월 110만 건 가정)\n")
     lines.append(
         f"- 가정 단가: Frontier `${assumptions.frontier_usd_per_1m_tokens:.2f}/1M`, "
         f"sLLM `${assumptions.sllm_usd_per_1m_tokens:.2f}/1M`, 평균 `{assumptions.avg_tokens_per_request}` tokens/req\n"
         f"- **sLLM 오프로딩 15% 분모**: 캐시 적중 후 남은 **캐시 미스(uncached) 토큰**의 15%가 경량 sLLM으로 라우팅됨을 가정\n"
-        f"- **4-VM 인프라 고정비 `${assumptions.infra_fixed_monthly_usd_4vm:.0f}/월` 산출 근거**: "
-        f"`Small(1C/2G) × 3` (`$24×3=$72`) + `Medium(2C/4G) × 1` (`$48`) + `80GB SSD` (`$8`) = **`$128/월`** (NCP/AWS 동급 환산)\n"
-        f"- **실측 vs 사업 모델 구분**: Solid Cloud k6 실측 캐시 적중률은 **`33.67%`**이며, 아래 민감도 표의 `35%`는 사업 모델 목표치임\n"
+        f"- **5-VM HA 인프라 고정비 `${assumptions.infra_fixed_monthly_usd_5vm:.0f}/월` 산출 근거**: "
+        f"`Medium(2C/4G) × 3` (`$48×3=$144`: edge-app-1/2 + model-ops-1) + `Small(1C/2G) × 2` (`$24×2=$48`: data-core-1 Primary + data-core-2 Standby) + `100GB SSD` (`$10`) = **`$202/월`** "
+        f"(참고: 보존된 4-VM v1 기준선 `$128/월` 대비 Edge 2C 상향 + PG16 Standby 추가 증분 `+$74/월`, 손익분기 캐시 적중률 `5.10%`)\n"
+        f"- **실측 vs 사업 모델 구분**: 5-VM Solid Cloud k6 실측 캐시 적중률은 **`{measured_hit_val:.2f}%`**이며, 아래 민감도 표의 `35%`는 사업 모델 목표치임\n"
     )
     lines.append(
-        "| 캐시 적중률 | 기준 API 비용 | 최적화 API 비용 | 4-VM 인프라 고정비 | 총 월 비용 | 인프라 차감 순절감 | 순절감률 | 임직원 1인당 월 비용 |"
+        "| 캐시 적중률 | 기준 API 비용 | 최적화 API 비용 | 5-VM HA 인프라 고정비 | 총 월 비용 | 인프라 차감 순절감 | 순절감률 | 임직원 1인당 월 비용 |"
     )
     lines.append("|---:|---:|---:|---:|---:|---:|---:|---:|")
     for r in sensitivity_rows:
@@ -288,7 +297,7 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report, encoding="utf-8")
 
-    measured_hit = improved["cache_hit_pct"] if improved and improved["cache_hit_pct"] > 0 else 33.67
+    measured_hit = improved["cache_hit_pct"] if improved and improved["cache_hit_pct"] > 0 else 34.39
     svg_text = render_finops_svg(assumptions, measured_hit_pct=measured_hit)
     args.svg.parent.mkdir(parents=True, exist_ok=True)
     args.svg.write_text(svg_text, encoding="utf-8")

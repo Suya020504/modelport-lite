@@ -230,6 +230,7 @@ class PostgresStore:
                         password=self._s.pg_password,
                         dbname=self._s.pg_db,
                         connect_timeout=max(1, math.ceil(self._s.pg_connect_timeout_s)),
+                        target_session_attrs="read-write",
                         application_name=f"modelport-{self._s.node_name}"[:63],
                     )
                     pool = ConnectionPool(

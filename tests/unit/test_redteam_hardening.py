@@ -363,3 +363,31 @@ async def test_output_pii_redacted_emits_header(build_gateway, monkeypatch):
     assert r.headers.get("X-ModelPort-Output-Redacted") == "true"
     assert "010-1234-5678" not in r.json()["choices"][0]["message"]["content"]
     assert "[REDACTED:PHONE]" in r.json()["choices"][0]["message"]["content"]
+
+
+@pytest.mark.anyio
+async def test_readyz_reports_actual_store_and_cache_backends(build_gateway):
+    gw = build_gateway()
+    r = await gw.client.get("/readyz")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["backends"]["store"] == "sqlite"
+    assert data["backends"]["cache"] == "redis"
+    assert data["checks"]["postgres"] == "ok"
+
+
+@pytest.mark.anyio
+async def test_console_separates_422_pii_and_idempotency_error_types(build_gateway):
+    gw = build_gateway()
+    r = await gw.client.get("/")
+    assert r.status_code == 200
+    html = r.text
+    assert 'errType === "pii_detected"' in html
+    assert 'errType === "idempotency_payload_mismatch"' in html
+    assert '같은 요청 키에 다른 본문이 사용됨' in html
+    assert 'evidence/s4_db_zero_raw_prompt.log' in html
+    assert 'storeKind === "sqlite"' in html
+    # Ensure strict CSP stays intact with zero inline style attributes
+    assert "default-src 'none'" in r.headers.get("Content-Security-Policy", "")
+    assert ' style="' not in html
+

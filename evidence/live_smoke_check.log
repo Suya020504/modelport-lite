@@ -1,26 +1,41 @@
-# ModelPort Lite Live Smoke & Readiness Check
-captured_utc=2026-12-08T15:34:29Z
-edge-app-1 /healthz: {"status":"ok","node":"edge-app-2","version":"1.0.0"}
-edge-app-1 /readyz:  {"status":"ready","node":"edge-app-1","checks":{"postgres":"ok","redis":"ok"}}
-edge-app-2 /healthz: {"status":"ok","node":"edge-app-1","version":"1.0.0"}
-edge-app-2 /readyz:  {"status":"ready","node":"edge-app-2","checks":{"postgres":"ok","redis":"ok"}}
+# ModelPort Lite 5-VM Live Smoke, Readiness & PG16 Streaming Replication Check
+captured_utc=2026-12-09T13:07:09Z
+edge-app-1 /healthz: {"status":"ok","node":"edge-app-1","version":"1.0.0"}
+edge-app-1 /readyz:  {"status":"ready","node":"edge-app-2","upstream_mode":"mock","providers":{"frontier":"mock-frontier","sllm":"mock-sllm"},"agent_harness":"pydantic-ai","backends":{"store":"postgresql","cache":"redis"},"checks":{"postgres":"ok","redis":"ok"}}
+edge-app-2 /healthz: {"status":"ok","node":"edge-app-2","version":"1.0.0"}
+edge-app-2 /readyz:  {"status":"ready","node":"edge-app-1","upstream_mode":"mock","providers":{"frontier":"mock-frontier","sllm":"mock-sllm"},"agent_harness":"pydantic-ai","backends":{"store":"postgresql","cache":"redis"},"checks":{"postgres":"ok","redis":"ok"}}
 grafana /api/health: {
   "database": "ok",
   "version": "11.2.0",
   "commit": "2a88694fd3ced0335bf3726cc5d0adc2d1858855"
 }
 --- Keepalived VIP owner check ---
-    inet 192.168.10.100/32 scope global ens3
-{"status":"ok","node":"edge-app-1","version":"1.0.0"}
+edge-app-1:     inet 192.168.10.100/32 scope global ens3
+edge-app-2: no VIP
+VIP https from model-ops: {"status":"ok","node":"edge-app-1","version":"1.0.0"}
+--- PG16 Primary pg_stat_replication (data-core-1) ---
+ application_name |  client_addr  |   state   | sync_state | sent_lsn  | flush_lsn | replay_lsn | replay_lag_bytes 
+------------------+---------------+-----------+------------+-----------+-----------+------------+------------------
+ walreceiver      | 192.168.10.21 | streaming | async      | 0/3027AB8 | 0/3027AB8 | 0/3027AB8  |                0
+(1 row)
+
+--- PG16 Standby recovery & WAL receiver (data-core-2) ---
+ pg_is_in_recovery |  status   |  sender_host  | flushed_lsn | replay_lsn 
+-------------------+-----------+---------------+-------------+------------
+ t                 | streaming | 192.168.10.20 | 0/3027AB8   | 0/3027AB8
+(1 row)
+
 --- Prometheus active targets ---
-mock-llm:http://mock-frontier:8001/metrics -> up
-mock-llm:http://mock-sllm:8002/metrics -> up
-modelport-gateway:http://edge-app-1:8000/metrics -> up
-modelport-gateway:http://edge-app-2:8000/metrics -> up
-node:http://edge-app-1:9100/metrics -> up
-node:http://edge-app-2:9100/metrics -> up
-node:http://data-core:9100/metrics -> up
-node:http://model-ops:9100/metrics -> up
-postgres:http://data-core:9187/metrics -> up
-prometheus:http://localhost:9090/metrics -> up
-redis:http://data-core:9121/metrics -> up
+mock-llm:http://mock-frontier:8001/metrics (model-ops) -> up
+mock-llm:http://mock-sllm:8002/metrics (model-ops) -> up
+modelport-gateway:http://edge-app-2:8000/metrics (edge-app-2) -> up
+modelport-gateway:http://edge-app-1:8000/metrics (edge-app-1) -> up
+node:http://edge-app-1:9100/metrics (edge-app-1) -> up
+node:http://edge-app-2:9100/metrics (edge-app-2) -> up
+node:http://data-core:9100/metrics (data-core-1) -> up
+node:http://data-core-2:9100/metrics (data-core-2) -> up
+node:http://model-ops:9100/metrics (model-ops) -> up
+postgres:http://data-core:9187/metrics (data-core-1) -> up
+postgres:http://data-core-2:9187/metrics (data-core-2) -> up
+prometheus:http://localhost:9090/metrics () -> up
+redis:http://data-core:9121/metrics (data-core-1) -> up

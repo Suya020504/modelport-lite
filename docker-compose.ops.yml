@@ -33,6 +33,7 @@ x-ops-hosts: &ops-hosts
   - "edge-app-1:${EDGE_APP_1_IP:?set EDGE_APP_1_IP in .env}"
   - "edge-app-2:${EDGE_APP_2_IP:?set EDGE_APP_2_IP in .env}"
   - "data-core:${DATA_CORE_IP:?set DATA_CORE_IP in .env}"
+  - "data-core-2:${DATA_CORE_2_IP:-192.168.10.21}"
   - "model-ops:127.0.0.1"
   - "mock-frontier:127.0.0.1"
   - "mock-sllm:127.0.0.1"

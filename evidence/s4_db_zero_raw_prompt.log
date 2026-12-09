@@ -1,5 +1,5 @@
 # ModelPort Lite S4 Zero-Raw-Prompt & Egress Enforcement Proof
-captured_utc=2026-12-08T15:40:32Z
+captured_utc=2026-12-09T13:25:52Z
 --- PostgreSQL audit_logs schema (no prompt column) & PII summary ---
                                           Table "public.audit_logs"
       Column       |           Type           | Collation | Nullable |                Default                 
@@ -27,34 +27,34 @@ Indexes:
     "audit_logs_dept_ts_idx" btree (dept_id, ts DESC)
     "audit_logs_event_idx" btree (event_type, ts DESC)
 Check constraints:
-    "audit_logs_event_type_check" CHECK (event_type::text = ANY (ARRAY['completion'::character varying, 'cache_hit'::character varying, 'pii_blocked'::character varying, 'budget_blocked'::character varying, 'upstream_failed'::character varying, 'key_rotated'::character varying]::text[]))
+    "audit_logs_event_type_check" CHECK (event_type::text = ANY (ARRAY['completion'::character varying, 'cache_hit'::character varying, 'pii_blocked'::character varying, 'budget_blocked'::character varying, 'upstream_failed'::character varying, 'key_rotated'::character varying, 'reservation_reaped'::character varying]::text[]))
 Foreign-key constraints:
     "audit_logs_dept_id_fkey" FOREIGN KEY (dept_id) REFERENCES departments(dept_id)
 
  dept_id | status_code | pii_type | count 
 ---------+-------------+----------+-------
- dev     |         200 |          |  2273
- fin     |         200 |          |  2267
- mkt     |         200 |          |  2354
+ dev     |         200 |          | 10284
+ fin     |         200 |          | 10268
+ mkt     |         200 |          | 10429
  mkt     |         422 | api_key  |    24
  mkt     |         422 | rrn      |    14
  mkt     |         422 | phone    |    14
  mkt     |         422 | email    |    14
- mkt     |         422 | card     |   140
+ mkt     |         422 | card     |    12
 (8 rows)
 
 --- Redis key pattern check (SHA-256 hashed keys only, 0 PII strings) ---
-mp:v1:mkt:frontier:p1:1cb8b7bf2baeffb91a514706797cb77917192b6d09b1b21760572be7d6ae678d
-mp:v1:mkt:frontier:p1:169889d12aca3cdeee45663a8e0c4b0b21c7f9c7aae5128806fd49caa4d6a4c5
-mp:v1:mkt:frontier:p1:70acd9ae371ab928be7876b39a9ed8c6c53b664626e8c4a6a76be4a8b2c04a0a
-mp:v1:mkt:frontier:p1:c8ce57852c9032118b6a399f930b5a78f7290f53edb13ade0b691d8c6b25417c
-mp:v1:mkt:frontier:p1:ce754f9b6d3b1c0bb4d6d85fb6e7ebabb50ff69a5b510e9c0263083fa8e1dbb7
-mp:v1:mkt:frontier:p1:feaee5f1509c61fce013a3ebb435e949dcf6af47fbd9cfdfb3e91ad6d65e6429
-mp:v1:mkt:frontier:p1:26cf2f458586f0d729283952f03a5bffb4593e12ae209ab7cf11d85b27ff3fc0
-mp:v1:mkt:frontier:p1:94d9a8c7439a4b8a844bc96120191fe2cd0d287fccd50506880ef4f529c45163
-mp:v1:mkt:frontier:p1:0138fa6b08105d8ec51c87b81b052a90320a37801c6e371bd31bde667ac9188c
-mp:v1:mkt:frontier:p1:815ee5e957788ae6adbef8ee7f84a039ff8cc17832e7c4eee5a134a76ea4df11
+mp:v1:mkt:frontier:p1:4044d7612d184b3c6fb9cdcaf73ff2521b3a9d8278a65cd0b2fc3c2b90735dd9
+mp:v1:mkt:frontier:p1:1bd88545c687a57ddf710268394e93cfb349956b73783415e6b540e3b481cc60
+mp:v1:mkt:frontier:p1:5e69af0c42a45e891036b6e7ac134b08e8092f0ac85edb61127649c254a01be4
+mp:v1:mkt:frontier:p1:915df6e37fa6a077934c288f039db0ee4d04d0ea213f1a148a290d1a37207150
+mp:v1:mkt:frontier:p1:e7892579d1dc1e37175860326ab62d91d95583d293a4fac9b5414a4605589531
+mp:v1:mkt:frontier:p1:c3400f3719d4772d8387841e3c36ce93c695d3c5acdf9aac734eae9c68813f96
+mp:v1:mkt:frontier:p1:fa3d2ed12ad8db8d18705cc7e9887b0e071a0b56496746ec1a9e3cd968aa91be
+mp:v1:mkt:frontier:p1:57719333e7304467f3c0369aca8358616587b1e5a97d6ccf23fe2f9c6ca451fb
+mp:v1:mkt:frontier:p1:c5feb602612ee2d18603a512a3cf52bd3d660295271a54cb3615ba3c55cd04ea
+mp:v1:mkt:frontier:p1:b6dfe84cf44fa80de0b3d4c618e16df0d8c05a6a61d980a86a4fdc992e9541a9
 0
---- Egress Firewall enforcement (allowed 443 vs blocked non-whitelist port 25/8443) ---
+--- Egress Firewall enforcement (allowed HTTPS 443 vs blocked TCP 25 SMTP) ---
 HTTP/2 200 
 BLOCKED_OK: TCP 25 egress dropped by CloudStack egress firewall

@@ -63,6 +63,8 @@ write_files:
       %{ if role == "data-core" ~}
       ufw allow from ${edge1_ip} to any port 5432 proto tcp comment 'edge-app-1 to Postgres'
       ufw allow from ${edge2_ip} to any port 5432 proto tcp comment 'edge-app-2 to Postgres'
+      ufw allow from ${data1_ip} to any port 5432 proto tcp comment 'data-core-1 PG16 replication peer'
+      ufw allow from ${data2_ip} to any port 5432 proto tcp comment 'data-core-2 PG16 replication peer'
       ufw allow from ${ops_ip} to any port 5432 proto tcp comment 'ops backup/check to Postgres'
       ufw allow from ${edge1_ip} to any port 6379 proto tcp comment 'edge-app-1 to Redis'
       ufw allow from ${edge2_ip} to any port 6379 proto tcp comment 'edge-app-2 to Redis'

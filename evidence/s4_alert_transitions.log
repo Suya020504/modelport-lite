@@ -1,0 +1,7 @@
+# Prometheus /api/v1/alerts transition log (3s polling interval; activeAt = Prometheus pending activation)
+poll_utc,alertname,state,active_at,severity,dept
+2026-12-09T13:23:35Z,NONE,inactive,,,
+2026-12-09T13:23:53Z,ModelPortPIIBlockSpike,pending,2026-12-09T13:23:51.588633769Z,page,mkt
+2026-12-09T13:23:53Z,ModelPortAuthFailureSpike,pending,2026-12-09T13:23:51.588633769Z,ticket,
+2026-12-09T13:24:53Z,ModelPortPIIBlockSpike,firing,2026-12-09T13:23:51.588633769Z,page,mkt
+2026-12-09T13:24:53Z,ModelPortAuthFailureSpike,firing,2026-12-09T13:23:51.588633769Z,ticket,

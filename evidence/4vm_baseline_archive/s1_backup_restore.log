@@ -1,0 +1,22 @@
+﻿==================== ModelPort Lite restore report ====================
+backup        : modelport-20261208T154038Z.sql.gz  (sha256 verified)
+target db     : modelport_restore
+backup_utc    : 2026-12-08T15:40:38Z
+T0 (incident) : 2026-12-08T15:40:40Z
+T1 (restored) : 2026-12-08T15:40:42Z
+RPO = T0 - backup_utc : 2s  (0h 00m 02s)   <- writes after backup_utc are lost
+RTO = T1 - T0         : 2s  (0h 00m 02s)
+row counts / content hashes (backup vs restored):
+  api_keys     expected=5        restored=5        hash=532b1bbc68be  OK
+  audit_logs   expected=7100     restored=7100     hash=82bb89e71cb0  OK
+  departments  expected=4        restored=4        hash=cd5112d433a4  OK
+result        : PASS — restored data matches the backup
+=======================================================================
+
+--- Negative Test: Tampered backup archive must exit 2 ---
+[restore 2026-12-08T15:40:42Z] WARN no T0 given (--t0 / $T0 / /tmp/tmp.x8CV6uqjgL/T0): using now -> RTO covers the restore only
+[restore 2026-12-08T15:40:42Z] verifying checksum modelport-20261208T154038Z.sha256
+modelport-20261208T154038Z.sql.gz: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+[restore] ERROR: CHECKSUM MISMATCH — backup is corrupt or tampered; aborting
+tamper_exit_code=2 (expected 2)

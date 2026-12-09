@@ -1,0 +1,77 @@
+﻿# ModelPort Lite — W09/W14 Terraform Reproducibility (destroy -> apply -> deploy -> readyz) Log
+started_utc=2026-12-08T15:48:54Z
+[Repro 1/5] Running terraform destroy -auto-approve ...
+module.data_core.cloudstack_instance.this[0]: Still destroying... [id=a69a5692-8491-4d81-af16-2ad0c5ef9232, 00m10s elapsed]
+module.model_ops.cloudstack_instance.this[0]: Still destroying... [id=1c747c6f-f19b-419a-abd8-8ead5f655a11, 00m10s elapsed]
+module.edge_app.cloudstack_instance.this[1]: Still destroying... [id=d3675116-53ad-4610-93a4-5014ba521feb, 00m10s elapsed]
+module.edge_app.cloudstack_instance.this[0]: Still destroying... [id=29fc2c34-b2b7-4aad-a3b0-d423eef307f6, 00m10s elapsed]
+module.data_core.cloudstack_instance.this[0]: Destruction complete after 16s
+module.edge_app.cloudstack_instance.this[1]: Destruction complete after 16s
+module.model_ops.cloudstack_instance.this[0]: Destruction complete after 16s
+module.edge_app.cloudstack_instance.this[0]: Destruction complete after 16s
+cloudstack_network.modelport: Destroying... [id=37d6e7fe-139a-4abc-8e4c-78ae337f3bc9]
+cloudstack_network.modelport: Destruction complete after 6s
+
+Destroy complete! Resources: 10 destroyed.
+measured_destroy_seconds=38s
+
+[Repro 2/5] Running fresh terraform apply -auto-approve ...
+EOT
+data_core_ip = "192.168.10.20"
+edge_app_ips = [
+  "192.168.10.10",
+  "192.168.10.11",
+]
+model_ops_ip = "192.168.10.30"
+network_id = "94db4fbb-520e-4410-a6f6-e37996ec4a64"
+service_urls = {
+  "gateway_https" = "https://10.0.1.95"
+  "grafana_ax" = "http://10.0.1.95:3000"
+}
+source_nat_ip = "10.0.1.95"
+ssh_commands = {
+  "data_core" = "ssh -p 2203 ubuntu@10.0.1.95"
+  "edge_app_1" = "ssh -p 2201 ubuntu@10.0.1.95"
+  "edge_app_2" = "ssh -p 2202 ubuntu@10.0.1.95"
+  "model_ops" = "ssh -p 2204 ubuntu@10.0.1.95"
+}
+vip_address = "192.168.10.100"
+new_source_nat_ip=10.0.1.95
+measured_apply_seconds=85s
+
+[Repro 3/5] Waiting for SSH & cloud-init status --wait on all 4 VMs ...
+  edge-app-1 (:2201) -> ...........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................status: done
+Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+  edge-app-2 (:2202) -> status: done
+Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+  data-core-1 (:2203) -> status: done
+Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+  model-ops-1 (:2204) -> .............................................................status: done
+Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+measured_cloud_init_wait_seconds=262s
+
+[Repro 4/5] Deploying full 4-VM stack via scripts/deploy_to_vms.sh ...
+edge-app-1 /readyz: {"status":"ready","node":"edge-app-2","checks":{"postgres":"ok","redis":"ok"}}
+edge-app-2 /readyz: {"status":"ready","node":"edge-app-2","checks":{"postgres":"ok","redis":"ok"}}
+grafana /api/health: {   "database": "ok",   "version": "11.2.0",   "commit": "2a88694fd3ced0335bf3726cc5d0adc2d1858855" }
+measured_deploy_to_readyz_seconds=159s
+=== Reproducibility Summary (IaC Cold RTO) ===
+destroy_seconds=38s
+apply_seconds=85s
+cloud_init_wait_seconds=262s
+deploy_readyz_seconds=159s
+total_cold_rto_seconds=506s
+
+[Repro 5/5] Final clean shutdown: terraform destroy -auto-approve ...
+module.data_core.cloudstack_instance.this[0]: Still destroying... [id=a01a2fba-fa70-4fa7-b6a5-45a475a48ecd, 00m10s elapsed]
+module.edge_app.cloudstack_instance.this[0]: Still destroying... [id=65b931d5-0ecd-4104-a424-d002bea72bbc, 00m10s elapsed]
+module.data_core.cloudstack_instance.this[0]: Destruction complete after 16s
+module.edge_app.cloudstack_instance.this[1]: Destruction complete after 16s
+module.edge_app.cloudstack_instance.this[0]: Destruction complete after 16s
+module.model_ops.cloudstack_instance.this[0]: Destruction complete after 16s
+cloudstack_network.modelport: Destroying... [id=94db4fbb-520e-4410-a6f6-e37996ec4a64]
+cloudstack_network.modelport: Destruction complete after 6s
+
+Destroy complete! Resources: 10 destroyed.
+final_shutdown_destroy_seconds=36s
+completed_utc=2026-12-08T15:58:34Z

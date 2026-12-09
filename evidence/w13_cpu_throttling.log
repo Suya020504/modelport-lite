@@ -1,0 +1,301 @@
+# W12/W13 Container CPU Limit Throttling Lab (Single Gateway Direct :8000, REPEAT_RATIO=1.0 CPU-bound)
+captured_utc=2026-12-09T13:19:31Z
+independent_variable=GATEWAY_CPU_LIMIT (0.25 vs 1.00) | target=http://192.168.10.10:8000 | mode=cpu_bench (60 VU, 30s)
+
+=== Experiment: GATEWAY_CPU_LIMIT=0.25 ===
+cgroup_dir=/sys/fs/cgroup/system.slice/docker-35be40f2991e13f80714c327e5448dce6012f4ce148c66e70fbc4278f4a4b101.scope
+cpu.max=25000 100000
+--- cpu.stat BEFORE ---
+nr_periods 122
+nr_throttled 116
+throttled_usec 11786667
+
+          /\      |‾‾| /‾‾/   /‾‾/   
+     /\  /  \     |  |/  /   /  /    
+    /  \/    \    |     (   /   ‾‾\  
+   /          \   |  |\  \ |  (‾)  | 
+  / __________ \  |__| \__\ \_____/ .io
+
+     execution: local
+        script: /scripts/k6_load.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 60 max VUs, 1m5s max duration (incl. graceful stop):
+              * default: Up to 60 looping VUs for 35s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 12/60 VUs, 0 complete and 0 interrupted iterations
+default   [   3% ] 12/60 VUs  01.0s/35.0s
+
+running (0m02.0s), 24/60 VUs, 0 complete and 0 interrupted iterations
+default   [   6% ] 24/60 VUs  02.0s/35.0s
+
+running (0m03.0s), 36/60 VUs, 24 complete and 0 interrupted iterations
+default   [   8% ] 36/60 VUs  03.0s/35.0s
+
+running (0m04.0s), 47/60 VUs, 65 complete and 0 interrupted iterations
+default   [  11% ] 47/60 VUs  04.0s/35.0s
+
+running (0m05.0s), 59/60 VUs, 108 complete and 0 interrupted iterations
+default   [  14% ] 59/60 VUs  05.0s/35.0s
+
+running (0m06.0s), 60/60 VUs, 156 complete and 0 interrupted iterations
+default   [  17% ] 60/60 VUs  06.0s/35.0s
+
+running (0m07.0s), 60/60 VUs, 207 complete and 0 interrupted iterations
+default   [  20% ] 60/60 VUs  07.0s/35.0s
+
+running (0m08.0s), 60/60 VUs, 257 complete and 0 interrupted iterations
+default   [  23% ] 60/60 VUs  08.0s/35.0s
+
+running (0m09.0s), 60/60 VUs, 305 complete and 0 interrupted iterations
+default   [  26% ] 60/60 VUs  09.0s/35.0s
+
+running (0m10.0s), 60/60 VUs, 342 complete and 0 interrupted iterations
+default   [  28% ] 60/60 VUs  10.0s/35.0s
+
+running (0m11.0s), 60/60 VUs, 397 complete and 0 interrupted iterations
+default   [  31% ] 60/60 VUs  11.0s/35.0s
+
+running (0m12.0s), 60/60 VUs, 462 complete and 0 interrupted iterations
+default   [  34% ] 60/60 VUs  12.0s/35.0s
+
+running (0m13.0s), 60/60 VUs, 489 complete and 0 interrupted iterations
+default   [  37% ] 60/60 VUs  13.0s/35.0s
+
+running (0m14.0s), 60/60 VUs, 519 complete and 0 interrupted iterations
+default   [  40% ] 60/60 VUs  14.0s/35.0s
+
+running (0m15.0s), 60/60 VUs, 554 complete and 0 interrupted iterations
+default   [  43% ] 60/60 VUs  15.0s/35.0s
+
+running (0m16.0s), 60/60 VUs, 587 complete and 0 interrupted iterations
+default   [  46% ] 60/60 VUs  16.0s/35.0s
+
+running (0m17.0s), 60/60 VUs, 657 complete and 0 interrupted iterations
+default   [  48% ] 60/60 VUs  17.0s/35.0s
+
+running (0m18.0s), 60/60 VUs, 715 complete and 0 interrupted iterations
+default   [  51% ] 60/60 VUs  18.0s/35.0s
+
+running (0m19.0s), 60/60 VUs, 763 complete and 0 interrupted iterations
+default   [  54% ] 60/60 VUs  19.0s/35.0s
+
+running (0m20.0s), 60/60 VUs, 804 complete and 0 interrupted iterations
+default   [  57% ] 60/60 VUs  20.0s/35.0s
+
+running (0m21.0s), 60/60 VUs, 854 complete and 0 interrupted iterations
+default   [  60% ] 60/60 VUs  21.0s/35.0s
+
+running (0m22.0s), 60/60 VUs, 908 complete and 0 interrupted iterations
+default   [  63% ] 60/60 VUs  22.0s/35.0s
+
+running (0m23.0s), 60/60 VUs, 964 complete and 0 interrupted iterations
+default   [  66% ] 60/60 VUs  23.0s/35.0s
+
+running (0m24.0s), 60/60 VUs, 1025 complete and 0 interrupted iterations
+default   [  68% ] 60/60 VUs  24.0s/35.0s
+
+running (0m25.0s), 60/60 VUs, 1086 complete and 0 interrupted iterations
+default   [  71% ] 60/60 VUs  25.0s/35.0s
+
+running (0m26.0s), 60/60 VUs, 1146 complete and 0 interrupted iterations
+default   [  74% ] 60/60 VUs  26.0s/35.0s
+
+running (0m27.0s), 60/60 VUs, 1181 complete and 0 interrupted iterations
+default   [  77% ] 60/60 VUs  27.0s/35.0s
+
+running (0m28.0s), 60/60 VUs, 1216 complete and 0 interrupted iterations
+default   [  80% ] 60/60 VUs  28.0s/35.0s
+
+running (0m29.0s), 60/60 VUs, 1260 complete and 0 interrupted iterations
+default   [  83% ] 60/60 VUs  29.0s/35.0s
+
+running (0m30.0s), 60/60 VUs, 1284 complete and 0 interrupted iterations
+default   [  86% ] 60/60 VUs  30.0s/35.0s
+
+running (0m31.0s), 52/60 VUs, 1355 complete and 0 interrupted iterations
+default   [  88% ] 52/60 VUs  31.0s/35.0s
+
+running (0m32.0s), 43/60 VUs, 1417 complete and 0 interrupted iterations
+default   [  91% ] 43/60 VUs  32.0s/35.0s
+
+running (0m33.0s), 29/60 VUs, 1472 complete and 0 interrupted iterations
+default   [  94% ] 29/60 VUs  33.0s/35.0s
+
+running (0m34.0s), 15/60 VUs, 1546 complete and 0 interrupted iterations
+default   [  97% ] 15/60 VUs  34.0s/35.0s
+
+running (0m35.0s), 01/60 VUs, 1605 complete and 0 interrupted iterations
+default   [ 100% ] 01/60 VUs  35.0s/35.0s
+
+=== ModelPort Lite k6 summary ===
+target            : http://192.168.10.10:8000  mode=cpu_bench  model=frontier  repeat_ratio=1
+requests          : 1606  (45.87 req/s)
+dropped iters     : 0
+latency ms        : avg 1132.95  p90 1694.67  p95 1803.79  p99 2000.05  max 2294.03
+failed (non-200)  : 0.00 %
+cache hit rate    : 100.00 %
+fallbacks         : 0
+429 / 5xx         : 0 / 0
+mock cost/request : avg $0.000000
+thresholds        : checks=PASS  http_req_duration{expected_response:true}=FAIL  http_req_failed=PASS
+
+running (0m35.0s), 00/60 VUs, 1606 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/60 VUs  35s
+--- cpu.stat AFTER ---
+nr_periods 492
+nr_throttled 470
+throttled_usec 61420406
+--- docker stats snapshot ---
+NAME                       CPU %     MEM USAGE / LIMIT
+modelport-edge-gateway-1   0.33%     95.12MiB / 1GiB
+
+=== Experiment: GATEWAY_CPU_LIMIT=1.00 ===
+cgroup_dir=/sys/fs/cgroup/system.slice/docker-64b55e96cd44021ce3ea5cc933c6341a39464b525b72d42b167663d59144939a.scope
+cpu.max=100000 100000
+--- cpu.stat BEFORE ---
+nr_periods 29
+nr_throttled 0
+throttled_usec 0
+
+          /\      |‾‾| /‾‾/   /‾‾/   
+     /\  /  \     |  |/  /   /  /    
+    /  \/    \    |     (   /   ‾‾\  
+   /          \   |  |\  \ |  (‾)  | 
+  / __________ \  |__| \__\ \_____/ .io
+
+     execution: local
+        script: /scripts/k6_load.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 60 max VUs, 1m5s max duration (incl. graceful stop):
+              * default: Up to 60 looping VUs for 35s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 12/60 VUs, 124 complete and 0 interrupted iterations
+default   [   3% ] 12/60 VUs  01.0s/35.0s
+
+running (0m02.0s), 24/60 VUs, 326 complete and 0 interrupted iterations
+default   [   6% ] 24/60 VUs  02.0s/35.0s
+
+running (0m03.0s), 36/60 VUs, 569 complete and 0 interrupted iterations
+default   [   9% ] 36/60 VUs  03.0s/35.0s
+
+running (0m04.0s), 47/60 VUs, 788 complete and 0 interrupted iterations
+default   [  11% ] 47/60 VUs  04.0s/35.0s
+
+running (0m05.0s), 59/60 VUs, 1018 complete and 0 interrupted iterations
+default   [  14% ] 59/60 VUs  05.0s/35.0s
+
+running (0m06.0s), 60/60 VUs, 1254 complete and 0 interrupted iterations
+default   [  17% ] 60/60 VUs  06.0s/35.0s
+
+running (0m07.0s), 60/60 VUs, 1472 complete and 0 interrupted iterations
+default   [  20% ] 60/60 VUs  07.0s/35.0s
+
+running (0m08.0s), 60/60 VUs, 1717 complete and 0 interrupted iterations
+default   [  23% ] 60/60 VUs  08.0s/35.0s
+
+running (0m09.0s), 60/60 VUs, 1960 complete and 0 interrupted iterations
+default   [  26% ] 60/60 VUs  09.0s/35.0s
+
+running (0m10.0s), 60/60 VUs, 2192 complete and 0 interrupted iterations
+default   [  29% ] 60/60 VUs  10.0s/35.0s
+
+running (0m11.0s), 60/60 VUs, 2407 complete and 0 interrupted iterations
+default   [  31% ] 60/60 VUs  11.0s/35.0s
+
+running (0m12.0s), 60/60 VUs, 2597 complete and 0 interrupted iterations
+default   [  34% ] 60/60 VUs  12.0s/35.0s
+
+running (0m13.0s), 60/60 VUs, 2824 complete and 0 interrupted iterations
+default   [  37% ] 60/60 VUs  13.0s/35.0s
+
+running (0m14.0s), 60/60 VUs, 3053 complete and 0 interrupted iterations
+default   [  40% ] 60/60 VUs  14.0s/35.0s
+
+running (0m15.0s), 60/60 VUs, 3266 complete and 0 interrupted iterations
+default   [  43% ] 60/60 VUs  15.0s/35.0s
+
+running (0m16.0s), 60/60 VUs, 3492 complete and 0 interrupted iterations
+default   [  46% ] 60/60 VUs  16.0s/35.0s
+
+running (0m17.0s), 60/60 VUs, 3739 complete and 0 interrupted iterations
+default   [  49% ] 60/60 VUs  17.0s/35.0s
+
+running (0m18.0s), 60/60 VUs, 3975 complete and 0 interrupted iterations
+default   [  51% ] 60/60 VUs  18.0s/35.0s
+
+running (0m19.0s), 60/60 VUs, 4181 complete and 0 interrupted iterations
+default   [  54% ] 60/60 VUs  19.0s/35.0s
+
+running (0m20.0s), 60/60 VUs, 4419 complete and 0 interrupted iterations
+default   [  57% ] 60/60 VUs  20.0s/35.0s
+
+running (0m21.0s), 60/60 VUs, 4665 complete and 0 interrupted iterations
+default   [  60% ] 60/60 VUs  21.0s/35.0s
+
+running (0m22.0s), 60/60 VUs, 4910 complete and 0 interrupted iterations
+default   [  63% ] 60/60 VUs  22.0s/35.0s
+
+running (0m23.0s), 60/60 VUs, 5057 complete and 0 interrupted iterations
+default   [  66% ] 60/60 VUs  23.0s/35.0s
+
+running (0m24.0s), 60/60 VUs, 5284 complete and 0 interrupted iterations
+default   [  69% ] 60/60 VUs  24.0s/35.0s
+
+running (0m25.0s), 60/60 VUs, 5523 complete and 0 interrupted iterations
+default   [  71% ] 60/60 VUs  25.0s/35.0s
+
+running (0m26.0s), 60/60 VUs, 5760 complete and 0 interrupted iterations
+default   [  74% ] 60/60 VUs  26.0s/35.0s
+
+running (0m27.0s), 60/60 VUs, 5979 complete and 0 interrupted iterations
+default   [  77% ] 60/60 VUs  27.0s/35.0s
+
+running (0m28.0s), 60/60 VUs, 6220 complete and 0 interrupted iterations
+default   [  80% ] 60/60 VUs  28.0s/35.0s
+
+running (0m29.0s), 60/60 VUs, 6448 complete and 0 interrupted iterations
+default   [  83% ] 60/60 VUs  29.0s/35.0s
+
+running (0m30.0s), 60/60 VUs, 6693 complete and 0 interrupted iterations
+default   [  86% ] 60/60 VUs  30.0s/35.0s
+
+running (0m31.0s), 49/60 VUs, 6916 complete and 0 interrupted iterations
+default   [  89% ] 49/60 VUs  31.0s/35.0s
+
+running (0m32.0s), 37/60 VUs, 7161 complete and 0 interrupted iterations
+default   [  91% ] 37/60 VUs  32.0s/35.0s
+
+running (0m33.0s), 26/60 VUs, 7413 complete and 0 interrupted iterations
+default   [  94% ] 26/60 VUs  33.0s/35.0s
+
+running (0m34.0s), 13/60 VUs, 7583 complete and 0 interrupted iterations
+default   [  97% ] 13/60 VUs  34.0s/35.0s
+
+running (0m35.0s), 01/60 VUs, 7761 complete and 0 interrupted iterations
+default   [ 100% ] 01/60 VUs  35.0s/35.0s
+
+=== ModelPort Lite k6 summary ===
+target            : http://192.168.10.10:8000  mode=cpu_bench  model=frontier  repeat_ratio=1
+requests          : 7763  (221.69 req/s)
+dropped iters     : 0
+latency ms        : avg 232.41  p90 290.55  p95 340.73  p99 391.83  max 602.54
+failed (non-200)  : 0.00 %
+cache hit rate    : 100.00 %
+fallbacks         : 0
+429 / 5xx         : 0 / 0
+mock cost/request : avg $0.000000
+thresholds        : http_req_duration{expected_response:true}=PASS  http_req_failed=PASS  checks=PASS
+
+running (0m35.0s), 00/60 VUs, 7763 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/60 VUs  35s
+--- cpu.stat AFTER ---
+nr_periods 399
+nr_throttled 336
+throttled_usec 8890147
+--- docker stats snapshot ---
+NAME                       CPU %     MEM USAGE / LIMIT
+modelport-edge-gateway-1   0.67%     98.05MiB / 1GiB

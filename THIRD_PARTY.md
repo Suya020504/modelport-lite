@@ -41,7 +41,7 @@ All third-party open-source packages, container images, Terraform providers, and
 
 | Tool | Version | License | Source / Upstream | Role |
 |---|---|---|---|---|
-| Terraform Provider for CloudStack | `~> 0.5.0` | MPL-2.0 | https://registry.terraform.io/providers/cloudstack/cloudstack | Solid Cloud 4-VM IaC provisioning |
+| Terraform Provider for CloudStack | `~> 0.5.0` | MPL-2.0 | https://registry.terraform.io/providers/cloudstack/cloudstack | Solid Cloud 5-VM HA IaC provisioning |
 | TFLint | `v0.54.0` (pinned in CI) | MPL-2.0 | https://github.com/terraform-linters/tflint | Terraform static linting |
 | Trivy | `v0.35.0` action (`exit-code: 1` blocking) | Apache-2.0 | https://github.com/aquasecurity/trivy | Blocking IaC (`terraform`/`app`/`compose`) & multi-stage container image CVE scan (`--ignore-unfixed`) |
 | OPA Conftest | `v0.56.0` | Apache-2.0 | https://github.com/open-policy-agent/conftest | Policy as Code whitelist enforcement on Terraform plans |

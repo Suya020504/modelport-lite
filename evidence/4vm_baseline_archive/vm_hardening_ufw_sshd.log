@@ -1,0 +1,102 @@
+﻿# ModelPort Lite 4-VM Hardening Verification (cloud-init · sshd · ufw)
+captured_utc=2026-12-08T15:32:36Z
+
+=== edge-app-1 (SSH port 2201) ===
+--- cloud-init ---
+status: done
+--- sshd effective policy ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+--- ufw status ---
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    Anywhere                   # SSH via VR port-forward
+[ 2] 80/tcp                     ALLOW IN    Anywhere                   # HTTP redirect
+[ 3] 443/tcp                    ALLOW IN    Anywhere                   # HTTPS gateway
+[ 4] 8000/tcp                   ALLOW IN    192.168.10.10              # LB to peer gateway
+[ 5] 8000/tcp                   ALLOW IN    192.168.10.11              # LB to peer gateway
+[ 6] 8000/tcp                   ALLOW IN    192.168.10.30              # Prometheus scrape gateway
+[ 7] 9100/tcp                   ALLOW IN    192.168.10.30              # Prometheus scrape node_exporter
+[ 8] 80/tcp                     ALLOW IN    192.168.10.0/24            # Internal VIP check
+[ 9] 443/tcp                    ALLOW IN    192.168.10.0/24            # Internal VIP HTTPS
+[10] 22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH via VR port-forward
+[11] 80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP redirect
+[12] 443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS gateway
+
+
+=== edge-app-2 (SSH port 2202) ===
+--- cloud-init ---
+status: done
+--- sshd effective policy ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+--- ufw status ---
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    Anywhere                   # SSH via VR port-forward
+[ 2] 80/tcp                     ALLOW IN    Anywhere                   # HTTP redirect
+[ 3] 443/tcp                    ALLOW IN    Anywhere                   # HTTPS gateway
+[ 4] 8000/tcp                   ALLOW IN    192.168.10.10              # LB to peer gateway
+[ 5] 8000/tcp                   ALLOW IN    192.168.10.11              # LB to peer gateway
+[ 6] 8000/tcp                   ALLOW IN    192.168.10.30              # Prometheus scrape gateway
+[ 7] 9100/tcp                   ALLOW IN    192.168.10.30              # Prometheus scrape node_exporter
+[ 8] 80/tcp                     ALLOW IN    192.168.10.0/24            # Internal VIP check
+[ 9] 443/tcp                    ALLOW IN    192.168.10.0/24            # Internal VIP HTTPS
+[10] 22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH via VR port-forward
+[11] 80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP redirect
+[12] 443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS gateway
+
+
+=== data-core-1 (SSH port 2203) ===
+--- cloud-init ---
+status: done
+--- sshd effective policy ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+--- ufw status ---
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    Anywhere                   # SSH via VR port-forward
+[ 2] 5432/tcp                   ALLOW IN    192.168.10.10              # edge-app-1 to Postgres
+[ 3] 5432/tcp                   ALLOW IN    192.168.10.11              # edge-app-2 to Postgres
+[ 4] 5432/tcp                   ALLOW IN    192.168.10.30              # ops backup/check to Postgres
+[ 5] 6379/tcp                   ALLOW IN    192.168.10.10              # edge-app-1 to Redis
+[ 6] 6379/tcp                   ALLOW IN    192.168.10.11              # edge-app-2 to Redis
+[ 7] 6379/tcp                   ALLOW IN    192.168.10.30              # ops monitor to Redis
+[ 8] 9100/tcp                   ALLOW IN    192.168.10.30              # node_exporter
+[ 9] 9187/tcp                   ALLOW IN    192.168.10.30              # postgres_exporter
+[10] 9121/tcp                   ALLOW IN    192.168.10.30              # redis_exporter
+[11] 22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH via VR port-forward
+
+
+=== model-ops-1 (SSH port 2204) ===
+--- cloud-init ---
+status: error
+--- sshd effective policy ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+--- ufw status ---
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    Anywhere                   # SSH via VR port-forward
+[ 2] 8001/tcp                   ALLOW IN    192.168.10.10              # edge-app-1 to mock-frontier
+[ 3] 8001/tcp                   ALLOW IN    192.168.10.11              # edge-app-2 to mock-frontier
+[ 4] 8002/tcp                   ALLOW IN    192.168.10.10              # edge-app-1 to mock-sllm
+[ 5] 8002/tcp                   ALLOW IN    192.168.10.11              # edge-app-2 to mock-sllm
+[ 6] 3000/tcp                   ALLOW IN    Anywhere                   # Grafana AX Portal via VR firewall
+[ 7] 9090/tcp                   ALLOW IN    192.168.10.0/24            # Prometheus internal
+[ 8] 22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH via VR port-forward
+[ 9] 3000/tcp (v6)              ALLOW IN    Anywhere (v6)              # Grafana AX Portal via VR firewall
+

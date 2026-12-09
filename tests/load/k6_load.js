@@ -73,6 +73,16 @@ const STAGES = {
     { duration: '10s', target: 60 }, { duration: '25s', target: 60 },
     { duration: '10s', target: 0 },
   ],
+  cpu_bench: [
+    { duration: '5s', target: 60 },
+    { duration: '25s', target: 60 },
+    { duration: '5s', target: 0 },
+  ],
+  s1_drill: [
+    { duration: '5s', target: 20 },
+    { duration: '45s', target: 20 },
+    { duration: '5s', target: 0 },
+  ],
 };
 
 export const options = MODE === 'open'
@@ -145,7 +155,7 @@ export default function () {
   if (res.status === 429) status429.add(1, { dept });
   if (res.status >= 500) status5xx.add(1, { dept });
 
-  if (MODE !== 'open') {
+  if (MODE !== 'open' && MODE !== 'cpu_bench') {
     sleep(0.5 + Math.random() * 0.5);
   }
 }
@@ -161,6 +171,7 @@ export function handleSummary(data) {
     '=== ModelPort Lite k6 summary ===',
     `target            : ${BASE_URL}  mode=${MODE}  model=${MODEL}  repeat_ratio=${REPEAT_RATIO}`,
     `requests          : ${fmt(reqs.count, 0)}  (${fmt(reqs.rate)} req/s)`,
+    `dropped iters     : ${fmt(m.dropped_iterations ? m.dropped_iterations.values.count : 0, 0)}`,
     `latency ms        : avg ${fmt(dur.avg)}  p90 ${fmt(dur['p(90)'])}  p95 ${fmt(dur['p(95)'])}  p99 ${fmt(dur['p(99)'])}  max ${fmt(dur.max)}`,
     `failed (non-200)  : ${fmt(m.http_req_failed ? m.http_req_failed.values.rate * 100 : 0)} %`,
     `cache hit rate    : ${fmt(m.modelport_cache_hit_rate ? m.modelport_cache_hit_rate.values.rate * 100 : 0)} %`,

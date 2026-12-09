@@ -26,12 +26,12 @@ services:
     environment:
       NODE_NAME: ${NODE_NAME:?set NODE_NAME=edge-app-1|edge-app-2 in .env}
       STORE_BACKEND: postgres
-      PG_HOST: data-core
+      PG_HOST: ${PG_HOST:-data-core}
       PG_PORT: "5432"
       PG_USER: modelport_app
       PG_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD in .env}
       PG_DB: modelport
-      REDIS_HOST: data-core
+      REDIS_HOST: ${REDIS_HOST:-data-core}
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
       ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
@@ -44,14 +44,15 @@ services:
       SOFT_BUDGET_DOWNGRADE: ${SOFT_BUDGET_DOWNGRADE:-true}
     extra_hosts:
       - "data-core:${DATA_CORE_IP:?set DATA_CORE_IP in .env}"
+      - "data-core-2:${DATA_CORE_2_IP:-192.168.10.21}"
       - "model-ops:${MODEL_OPS_IP:?set MODEL_OPS_IP in .env}"
     # No depends_on for remote DB/Redis: /healthz is dependency-free and the pipeline
     # itself fails closed (503) or degrades (cache bypass) while data-core is down.
     deploy:
       resources:
         limits:
-          cpus: "0.70"
-          memory: 512M
+          cpus: "${GATEWAY_CPU_LIMIT:-0.70}"
+          memory: ${GATEWAY_MEM_LIMIT:-512M}
         reservations:
           cpus: "0.20"
           memory: 128M

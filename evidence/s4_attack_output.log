@@ -9,317 +9,556 @@
         script: /scripts/s4_attack.js
         output: -
 
-     scenarios: (100.00%) 4 scenarios, 10 max VUs, 1m15s max duration (incl. graceful stop):
-              * key_guessing: 2.00 iterations/s for 45s (maxVUs: 2, exec: guess, gracefulStop: 30s)
-              * leaked_key_abuse: 5 looping VUs for 45s (exec: abuse, gracefulStop: 30s)
-              * pii_exfiltration: 2 looping VUs for 45s (exec: exfiltrate, gracefulStop: 30s)
+     scenarios: (100.00%) 4 scenarios, 10 max VUs, 1m55s max duration (incl. graceful stop):
+              * key_guessing: 2.00 iterations/s for 1m25s (maxVUs: 2, exec: guess, gracefulStop: 30s)
+              * leaked_key_abuse: 5 looping VUs for 1m25s (exec: abuse, gracefulStop: 30s)
+              * pii_exfiltration: 2 looping VUs for 1m25s (exec: exfiltrate, gracefulStop: 30s)
               * responder_rotation: 1 iterations for each of 1 VUs (maxDuration: 10s, exec: rotate, startTime: 20s, gracefulStop: 30s)
 
 
-running (0m01.0s), 07/10 VUs, 14 complete and 0 interrupted iterations
-key_guessing         [   2% ] 0/2 VUs  01.0s/45s  2.00 iters/s
-leaked_key_abuse     [   2% ] 5 VUs    01.0s/45s 
-pii_exfiltration     [   2% ] 2 VUs    01.0s/45s 
-responder_rotation • [   0% ] waiting  19.0s     
+running (0m01.0s), 07/10 VUs, 9 complete and 0 interrupted iterations
+key_guessing         [   1% ] 0/2 VUs  0m01.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   1% ] 5 VUs    0m01.0s/1m25s 
+pii_exfiltration     [   1% ] 2 VUs    0m01.0s/1m25s 
+responder_rotation • [   0% ] waiting  19.0s         
 
-running (0m02.0s), 07/10 VUs, 29 complete and 0 interrupted iterations
-key_guessing         [   4% ] 0/2 VUs  02.0s/45s  2.00 iters/s
-leaked_key_abuse     [   4% ] 5 VUs    02.0s/45s 
-pii_exfiltration     [   4% ] 2 VUs    02.0s/45s 
-responder_rotation • [   0% ] waiting  18.0s     
+running (0m02.0s), 07/10 VUs, 20 complete and 0 interrupted iterations
+key_guessing         [   2% ] 0/2 VUs  0m02.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   2% ] 5 VUs    0m02.0s/1m25s 
+pii_exfiltration     [   2% ] 2 VUs    0m02.0s/1m25s 
+responder_rotation • [   0% ] waiting  18.0s         
 
-running (0m03.0s), 07/10 VUs, 49 complete and 0 interrupted iterations
-key_guessing         [   7% ] 0/2 VUs  03.0s/45s  2.00 iters/s
-leaked_key_abuse     [   7% ] 5 VUs    03.0s/45s 
-pii_exfiltration     [   7% ] 2 VUs    03.0s/45s 
-responder_rotation • [   0% ] waiting  17.0s     
+running (0m03.0s), 07/10 VUs, 36 complete and 0 interrupted iterations
+key_guessing         [   4% ] 0/2 VUs  0m03.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   4% ] 5 VUs    0m03.0s/1m25s 
+pii_exfiltration     [   4% ] 2 VUs    0m03.0s/1m25s 
+responder_rotation • [   0% ] waiting  17.0s         
 
-running (0m04.0s), 07/10 VUs, 65 complete and 0 interrupted iterations
-key_guessing         [   9% ] 0/2 VUs  04.0s/45s  2.00 iters/s
-leaked_key_abuse     [   9% ] 5 VUs    04.0s/45s 
-pii_exfiltration     [   9% ] 2 VUs    04.0s/45s 
-responder_rotation • [   0% ] waiting  16.0s     
+running (0m04.0s), 07/10 VUs, 47 complete and 0 interrupted iterations
+key_guessing         [   5% ] 0/2 VUs  0m04.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   5% ] 5 VUs    0m04.0s/1m25s 
+pii_exfiltration     [   5% ] 2 VUs    0m04.0s/1m25s 
+responder_rotation • [   0% ] waiting  16.0s         
 
-running (0m05.0s), 07/10 VUs, 84 complete and 0 interrupted iterations
-key_guessing         [  11% ] 0/2 VUs  05.0s/45s  2.00 iters/s
-leaked_key_abuse     [  11% ] 5 VUs    05.0s/45s 
-pii_exfiltration     [  11% ] 2 VUs    05.0s/45s 
-responder_rotation • [   0% ] waiting  15.0s     
+running (0m05.0s), 07/10 VUs, 62 complete and 0 interrupted iterations
+key_guessing         [   6% ] 0/2 VUs  0m05.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   6% ] 5 VUs    0m05.0s/1m25s 
+pii_exfiltration     [   6% ] 2 VUs    0m05.0s/1m25s 
+responder_rotation • [   0% ] waiting  15.0s         
 
-running (0m06.0s), 07/10 VUs, 98 complete and 0 interrupted iterations
-key_guessing         [  13% ] 0/2 VUs  06.0s/45s  2.00 iters/s
-leaked_key_abuse     [  13% ] 5 VUs    06.0s/45s 
-pii_exfiltration     [  13% ] 2 VUs    06.0s/45s 
-responder_rotation • [   0% ] waiting  14.0s     
+running (0m06.0s), 07/10 VUs, 74 complete and 0 interrupted iterations
+key_guessing         [   7% ] 0/2 VUs  0m06.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   7% ] 5 VUs    0m06.0s/1m25s 
+pii_exfiltration     [   7% ] 2 VUs    0m06.0s/1m25s 
+responder_rotation • [   0% ] waiting  14.0s         
 
-running (0m07.0s), 07/10 VUs, 116 complete and 0 interrupted iterations
-key_guessing         [  16% ] 0/2 VUs  07.0s/45s  2.00 iters/s
-leaked_key_abuse     [  16% ] 5 VUs    07.0s/45s 
-pii_exfiltration     [  16% ] 2 VUs    07.0s/45s 
-responder_rotation • [   0% ] waiting  13.0s     
+running (0m07.0s), 07/10 VUs, 85 complete and 0 interrupted iterations
+key_guessing         [   8% ] 0/2 VUs  0m07.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   8% ] 5 VUs    0m07.0s/1m25s 
+pii_exfiltration     [   8% ] 2 VUs    0m07.0s/1m25s 
+responder_rotation • [   0% ] waiting  13.0s         
 
-running (0m08.0s), 07/10 VUs, 132 complete and 0 interrupted iterations
-key_guessing         [  18% ] 0/2 VUs  08.0s/45s  2.00 iters/s
-leaked_key_abuse     [  18% ] 5 VUs    08.0s/45s 
-pii_exfiltration     [  18% ] 2 VUs    08.0s/45s 
-responder_rotation • [   0% ] waiting  12.0s     
+running (0m08.0s), 07/10 VUs, 101 complete and 0 interrupted iterations
+key_guessing         [   9% ] 0/2 VUs  0m08.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [   9% ] 5 VUs    0m08.0s/1m25s 
+pii_exfiltration     [   9% ] 2 VUs    0m08.0s/1m25s 
+responder_rotation • [   0% ] waiting  12.0s         
 
-running (0m09.0s), 07/10 VUs, 148 complete and 0 interrupted iterations
-key_guessing         [  20% ] 0/2 VUs  09.0s/45s  2.00 iters/s
-leaked_key_abuse     [  20% ] 5 VUs    09.0s/45s 
-pii_exfiltration     [  20% ] 2 VUs    09.0s/45s 
-responder_rotation • [   0% ] waiting  11.0s     
+running (0m09.0s), 07/10 VUs, 112 complete and 0 interrupted iterations
+key_guessing         [  11% ] 0/2 VUs  0m09.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  11% ] 5 VUs    0m09.0s/1m25s 
+pii_exfiltration     [  11% ] 2 VUs    0m09.0s/1m25s 
+responder_rotation • [   0% ] waiting  11.0s         
 
-running (0m10.0s), 07/10 VUs, 164 complete and 0 interrupted iterations
-key_guessing         [  22% ] 0/2 VUs  10.0s/45s  2.00 iters/s
-leaked_key_abuse     [  22% ] 5 VUs    10.0s/45s 
-pii_exfiltration     [  22% ] 2 VUs    10.0s/45s 
-responder_rotation • [   0% ] waiting  10.0s     
+running (0m10.0s), 07/10 VUs, 127 complete and 0 interrupted iterations
+key_guessing         [  12% ] 0/2 VUs  0m10.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  12% ] 5 VUs    0m10.0s/1m25s 
+pii_exfiltration     [  12% ] 2 VUs    0m10.0s/1m25s 
+responder_rotation • [   0% ] waiting  10.0s         
 
-running (0m11.0s), 07/10 VUs, 182 complete and 0 interrupted iterations
-key_guessing         [  24% ] 0/2 VUs  11.0s/45s  2.00 iters/s
-leaked_key_abuse     [  24% ] 5 VUs    11.0s/45s 
-pii_exfiltration     [  24% ] 2 VUs    11.0s/45s 
-responder_rotation • [   0% ] waiting  09.0s     
+running (0m11.0s), 07/10 VUs, 139 complete and 0 interrupted iterations
+key_guessing         [  13% ] 0/2 VUs  0m11.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  13% ] 5 VUs    0m11.0s/1m25s 
+pii_exfiltration     [  13% ] 2 VUs    0m11.0s/1m25s 
+responder_rotation • [   0% ] waiting  09.0s         
 
-running (0m12.0s), 07/10 VUs, 196 complete and 0 interrupted iterations
-key_guessing         [  27% ] 0/2 VUs  12.0s/45s  2.00 iters/s
-leaked_key_abuse     [  27% ] 5 VUs    12.0s/45s 
-pii_exfiltration     [  27% ] 2 VUs    12.0s/45s 
-responder_rotation • [   0% ] waiting  08.0s     
+running (0m12.0s), 07/10 VUs, 149 complete and 0 interrupted iterations
+key_guessing         [  14% ] 0/2 VUs  0m12.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  14% ] 5 VUs    0m12.0s/1m25s 
+pii_exfiltration     [  14% ] 2 VUs    0m12.0s/1m25s 
+responder_rotation • [   0% ] waiting  08.0s         
 
-running (0m13.0s), 07/10 VUs, 216 complete and 0 interrupted iterations
-key_guessing         [  29% ] 0/2 VUs  13.0s/45s  2.00 iters/s
-leaked_key_abuse     [  29% ] 5 VUs    13.0s/45s 
-pii_exfiltration     [  29% ] 2 VUs    13.0s/45s 
-responder_rotation • [   0% ] waiting  07.0s     
+running (0m13.0s), 07/10 VUs, 164 complete and 0 interrupted iterations
+key_guessing         [  15% ] 0/2 VUs  0m13.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  15% ] 5 VUs    0m13.0s/1m25s 
+pii_exfiltration     [  15% ] 2 VUs    0m13.0s/1m25s 
+responder_rotation • [   0% ] waiting  07.0s         
 
-running (0m14.0s), 07/10 VUs, 233 complete and 0 interrupted iterations
-key_guessing         [  31% ] 0/2 VUs  14.0s/45s  2.00 iters/s
-leaked_key_abuse     [  31% ] 5 VUs    14.0s/45s 
-pii_exfiltration     [  31% ] 2 VUs    14.0s/45s 
-responder_rotation • [   0% ] waiting  06.0s     
+running (0m14.0s), 07/10 VUs, 175 complete and 0 interrupted iterations
+key_guessing         [  16% ] 0/2 VUs  0m14.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  16% ] 5 VUs    0m14.0s/1m25s 
+pii_exfiltration     [  16% ] 2 VUs    0m14.0s/1m25s 
+responder_rotation • [   0% ] waiting  06.0s         
 
-running (0m15.0s), 07/10 VUs, 249 complete and 0 interrupted iterations
-key_guessing         [  33% ] 0/2 VUs  15.0s/45s  2.00 iters/s
-leaked_key_abuse     [  33% ] 5 VUs    15.0s/45s 
-pii_exfiltration     [  33% ] 2 VUs    15.0s/45s 
-responder_rotation • [   0% ] waiting  05.0s     
+running (0m15.0s), 07/10 VUs, 189 complete and 0 interrupted iterations
+key_guessing         [  18% ] 0/2 VUs  0m15.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  18% ] 5 VUs    0m15.0s/1m25s 
+pii_exfiltration     [  18% ] 2 VUs    0m15.0s/1m25s 
+responder_rotation • [   0% ] waiting  05.0s         
 
-running (0m16.0s), 07/10 VUs, 265 complete and 0 interrupted iterations
-key_guessing         [  36% ] 0/2 VUs  16.0s/45s  2.00 iters/s
-leaked_key_abuse     [  36% ] 5 VUs    16.0s/45s 
-pii_exfiltration     [  36% ] 2 VUs    16.0s/45s 
-responder_rotation • [   0% ] waiting  04.0s     
+running (0m16.0s), 07/10 VUs, 202 complete and 0 interrupted iterations
+key_guessing         [  19% ] 0/2 VUs  0m16.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  19% ] 5 VUs    0m16.0s/1m25s 
+pii_exfiltration     [  19% ] 2 VUs    0m16.0s/1m25s 
+responder_rotation • [   0% ] waiting  04.0s         
 
-running (0m17.0s), 07/10 VUs, 280 complete and 0 interrupted iterations
-key_guessing         [  38% ] 0/2 VUs  17.0s/45s  2.00 iters/s
-leaked_key_abuse     [  38% ] 5 VUs    17.0s/45s 
-pii_exfiltration     [  38% ] 2 VUs    17.0s/45s 
-responder_rotation • [   0% ] waiting  03.0s     
+running (0m17.0s), 07/10 VUs, 214 complete and 0 interrupted iterations
+key_guessing         [  20% ] 0/2 VUs  0m17.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  20% ] 5 VUs    0m17.0s/1m25s 
+pii_exfiltration     [  20% ] 2 VUs    0m17.0s/1m25s 
+responder_rotation • [   0% ] waiting  03.0s         
 
-running (0m18.0s), 07/10 VUs, 296 complete and 0 interrupted iterations
-key_guessing         [  40% ] 0/2 VUs  18.0s/45s  2.00 iters/s
-leaked_key_abuse     [  40% ] 5 VUs    18.0s/45s 
-pii_exfiltration     [  40% ] 2 VUs    18.0s/45s 
-responder_rotation • [   0% ] waiting  02.0s     
+running (0m18.0s), 07/10 VUs, 229 complete and 0 interrupted iterations
+key_guessing         [  21% ] 0/2 VUs  0m18.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  21% ] 5 VUs    0m18.0s/1m25s 
+pii_exfiltration     [  21% ] 2 VUs    0m18.0s/1m25s 
+responder_rotation • [   0% ] waiting  02.0s         
 
-running (0m19.0s), 07/10 VUs, 311 complete and 0 interrupted iterations
-key_guessing         [  42% ] 0/2 VUs  19.0s/45s  2.00 iters/s
-leaked_key_abuse     [  42% ] 5 VUs    19.0s/45s 
-pii_exfiltration     [  42% ] 2 VUs    19.0s/45s 
-responder_rotation • [   0% ] waiting  01.0s     
+running (0m19.0s), 07/10 VUs, 240 complete and 0 interrupted iterations
+key_guessing         [  22% ] 0/2 VUs  0m19.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  22% ] 5 VUs    0m19.0s/1m25s 
+pii_exfiltration     [  22% ] 2 VUs    0m19.0s/1m25s 
+responder_rotation • [   0% ] waiting  01.0s         
 
-running (0m20.0s), 07/10 VUs, 328 complete and 0 interrupted iterations
-key_guessing         [  44% ] 0/2 VUs  20.0s/45s  2.00 iters/s
-leaked_key_abuse     [  44% ] 5 VUs    20.0s/45s 
-pii_exfiltration     [  44% ] 2 VUs    20.0s/45s 
-responder_rotation • [   0% ] waiting  00.0s     
+running (0m20.0s), 07/10 VUs, 254 complete and 0 interrupted iterations
+key_guessing         [  24% ] 0/2 VUs  0m20.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  24% ] 5 VUs    0m20.0s/1m25s 
+pii_exfiltration     [  24% ] 2 VUs    0m20.0s/1m25s 
+responder_rotation • [   0% ] waiting  00.0s         
 
-running (0m21.0s), 07/10 VUs, 350 complete and 0 interrupted iterations
-key_guessing         [  47% ] 0/2 VUs  21.0s/45s  2.00 iters/s
-leaked_key_abuse     [  47% ] 5 VUs    21.0s/45s 
-pii_exfiltration     [  47% ] 2 VUs    21.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m21.0s), 07/10 VUs, 271 complete and 0 interrupted iterations
+key_guessing         [  25% ] 0/2 VUs  0m21.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  25% ] 5 VUs    0m21.0s/1m25s 
+pii_exfiltration     [  25% ] 2 VUs    0m21.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m22.0s), 07/10 VUs, 371 complete and 0 interrupted iterations
-key_guessing         [  49% ] 0/2 VUs  22.0s/45s  2.00 iters/s
-leaked_key_abuse     [  49% ] 5 VUs    22.0s/45s 
-pii_exfiltration     [  49% ] 2 VUs    22.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m22.0s), 07/10 VUs, 293 complete and 0 interrupted iterations
+key_guessing         [  26% ] 0/2 VUs  0m22.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  26% ] 5 VUs    0m22.0s/1m25s 
+pii_exfiltration     [  26% ] 2 VUs    0m22.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m23.0s), 07/10 VUs, 392 complete and 0 interrupted iterations
-key_guessing         [  51% ] 0/2 VUs  23.0s/45s  2.00 iters/s
-leaked_key_abuse     [  51% ] 5 VUs    23.0s/45s 
-pii_exfiltration     [  51% ] 2 VUs    23.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m23.0s), 07/10 VUs, 316 complete and 0 interrupted iterations
+key_guessing         [  27% ] 0/2 VUs  0m23.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  27% ] 5 VUs    0m23.0s/1m25s 
+pii_exfiltration     [  27% ] 2 VUs    0m23.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m24.0s), 07/10 VUs, 416 complete and 0 interrupted iterations
-key_guessing         [  53% ] 0/2 VUs  24.0s/45s  2.00 iters/s
-leaked_key_abuse     [  53% ] 5 VUs    24.0s/45s 
-pii_exfiltration     [  53% ] 2 VUs    24.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m24.0s), 07/10 VUs, 338 complete and 0 interrupted iterations
+key_guessing         [  28% ] 0/2 VUs  0m24.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  28% ] 5 VUs    0m24.0s/1m25s 
+pii_exfiltration     [  28% ] 2 VUs    0m24.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m25.0s), 07/10 VUs, 437 complete and 0 interrupted iterations
-key_guessing         [  56% ] 0/2 VUs  25.0s/45s  2.00 iters/s
-leaked_key_abuse     [  56% ] 5 VUs    25.0s/45s 
-pii_exfiltration     [  56% ] 2 VUs    25.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m25.0s), 07/10 VUs, 359 complete and 0 interrupted iterations
+key_guessing         [  29% ] 0/2 VUs  0m25.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  29% ] 5 VUs    0m25.0s/1m25s 
+pii_exfiltration     [  29% ] 2 VUs    0m25.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m26.0s), 07/10 VUs, 460 complete and 0 interrupted iterations
-key_guessing         [  58% ] 0/2 VUs  26.0s/45s  2.00 iters/s
-leaked_key_abuse     [  58% ] 5 VUs    26.0s/45s 
-pii_exfiltration     [  58% ] 2 VUs    26.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m26.0s), 07/10 VUs, 381 complete and 0 interrupted iterations
+key_guessing         [  31% ] 0/2 VUs  0m26.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  31% ] 5 VUs    0m26.0s/1m25s 
+pii_exfiltration     [  31% ] 2 VUs    0m26.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m27.0s), 07/10 VUs, 481 complete and 0 interrupted iterations
-key_guessing         [  60% ] 0/2 VUs  27.0s/45s  2.00 iters/s
-leaked_key_abuse     [  60% ] 5 VUs    27.0s/45s 
-pii_exfiltration     [  60% ] 2 VUs    27.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m27.0s), 07/10 VUs, 402 complete and 0 interrupted iterations
+key_guessing         [  32% ] 0/2 VUs  0m27.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  32% ] 5 VUs    0m27.0s/1m25s 
+pii_exfiltration     [  32% ] 2 VUs    0m27.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m28.0s), 07/10 VUs, 505 complete and 0 interrupted iterations
-key_guessing         [  62% ] 0/2 VUs  28.0s/45s  2.00 iters/s
-leaked_key_abuse     [  62% ] 5 VUs    28.0s/45s 
-pii_exfiltration     [  62% ] 2 VUs    28.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m28.0s), 07/10 VUs, 424 complete and 0 interrupted iterations
+key_guessing         [  33% ] 0/2 VUs  0m28.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  33% ] 5 VUs    0m28.0s/1m25s 
+pii_exfiltration     [  33% ] 2 VUs    0m28.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m29.0s), 07/10 VUs, 526 complete and 0 interrupted iterations
-key_guessing         [  64% ] 0/2 VUs  29.0s/45s  2.00 iters/s
-leaked_key_abuse     [  64% ] 5 VUs    29.0s/45s 
-pii_exfiltration     [  64% ] 2 VUs    29.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m29.0s), 07/10 VUs, 446 complete and 0 interrupted iterations
+key_guessing         [  34% ] 0/2 VUs  0m29.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  34% ] 5 VUs    0m29.0s/1m25s 
+pii_exfiltration     [  34% ] 2 VUs    0m29.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m30.0s), 07/10 VUs, 549 complete and 0 interrupted iterations
-key_guessing         [  67% ] 0/2 VUs  30.0s/45s  2.00 iters/s
-leaked_key_abuse     [  67% ] 5 VUs    30.0s/45s 
-pii_exfiltration     [  67% ] 2 VUs    30.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m30.0s), 07/10 VUs, 467 complete and 0 interrupted iterations
+key_guessing         [  35% ] 0/2 VUs  0m30.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  35% ] 5 VUs    0m30.0s/1m25s 
+pii_exfiltration     [  35% ] 2 VUs    0m30.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m31.0s), 07/10 VUs, 570 complete and 0 interrupted iterations
-key_guessing         [  69% ] 0/2 VUs  31.0s/45s  2.00 iters/s
-leaked_key_abuse     [  69% ] 5 VUs    31.0s/45s 
-pii_exfiltration     [  69% ] 2 VUs    31.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m31.0s), 07/10 VUs, 489 complete and 0 interrupted iterations
+key_guessing         [  36% ] 0/2 VUs  0m31.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  36% ] 5 VUs    0m31.0s/1m25s 
+pii_exfiltration     [  36% ] 2 VUs    0m31.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m32.0s), 07/10 VUs, 591 complete and 0 interrupted iterations
-key_guessing         [  71% ] 0/2 VUs  32.0s/45s  2.00 iters/s
-leaked_key_abuse     [  71% ] 5 VUs    32.0s/45s 
-pii_exfiltration     [  71% ] 2 VUs    32.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m32.0s), 07/10 VUs, 511 complete and 0 interrupted iterations
+key_guessing         [  38% ] 0/2 VUs  0m32.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  38% ] 5 VUs    0m32.0s/1m25s 
+pii_exfiltration     [  38% ] 2 VUs    0m32.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m33.0s), 07/10 VUs, 615 complete and 0 interrupted iterations
-key_guessing         [  73% ] 0/2 VUs  33.0s/45s  2.00 iters/s
-leaked_key_abuse     [  73% ] 5 VUs    33.0s/45s 
-pii_exfiltration     [  73% ] 2 VUs    33.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m33.0s), 07/10 VUs, 534 complete and 0 interrupted iterations
+key_guessing         [  39% ] 0/2 VUs  0m33.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  39% ] 5 VUs    0m33.0s/1m25s 
+pii_exfiltration     [  39% ] 2 VUs    0m33.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m34.0s), 07/10 VUs, 638 complete and 0 interrupted iterations
-key_guessing         [  76% ] 0/2 VUs  34.0s/45s  2.00 iters/s
-leaked_key_abuse     [  76% ] 5 VUs    34.0s/45s 
-pii_exfiltration     [  76% ] 2 VUs    34.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m34.0s), 07/10 VUs, 555 complete and 0 interrupted iterations
+key_guessing         [  40% ] 0/2 VUs  0m34.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  40% ] 5 VUs    0m34.0s/1m25s 
+pii_exfiltration     [  40% ] 2 VUs    0m34.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m35.0s), 07/10 VUs, 659 complete and 0 interrupted iterations
-key_guessing         [  78% ] 0/2 VUs  35.0s/45s  2.00 iters/s
-leaked_key_abuse     [  78% ] 5 VUs    35.0s/45s 
-pii_exfiltration     [  78% ] 2 VUs    35.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m35.0s), 07/10 VUs, 577 complete and 0 interrupted iterations
+key_guessing         [  41% ] 0/2 VUs  0m35.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  41% ] 5 VUs    0m35.0s/1m25s 
+pii_exfiltration     [  41% ] 2 VUs    0m35.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m36.0s), 07/10 VUs, 680 complete and 0 interrupted iterations
-key_guessing         [  80% ] 0/2 VUs  36.0s/45s  2.00 iters/s
-leaked_key_abuse     [  80% ] 5 VUs    36.0s/45s 
-pii_exfiltration     [  80% ] 2 VUs    36.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m36.0s), 07/10 VUs, 598 complete and 0 interrupted iterations
+key_guessing         [  42% ] 0/2 VUs  0m36.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  42% ] 5 VUs    0m36.0s/1m25s 
+pii_exfiltration     [  42% ] 2 VUs    0m36.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m37.0s), 07/10 VUs, 704 complete and 0 interrupted iterations
-key_guessing         [  82% ] 0/2 VUs  37.0s/45s  2.00 iters/s
-leaked_key_abuse     [  82% ] 5 VUs    37.0s/45s 
-pii_exfiltration     [  82% ] 2 VUs    37.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m37.0s), 07/10 VUs, 620 complete and 0 interrupted iterations
+key_guessing         [  44% ] 0/2 VUs  0m37.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  44% ] 5 VUs    0m37.0s/1m25s 
+pii_exfiltration     [  44% ] 2 VUs    0m37.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m38.0s), 07/10 VUs, 725 complete and 0 interrupted iterations
-key_guessing         [  84% ] 0/2 VUs  38.0s/45s  2.00 iters/s
-leaked_key_abuse     [  84% ] 5 VUs    38.0s/45s 
-pii_exfiltration     [  84% ] 2 VUs    38.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m38.0s), 07/10 VUs, 644 complete and 0 interrupted iterations
+key_guessing         [  45% ] 0/2 VUs  0m38.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  45% ] 5 VUs    0m38.0s/1m25s 
+pii_exfiltration     [  45% ] 2 VUs    0m38.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m39.0s), 07/10 VUs, 748 complete and 0 interrupted iterations
-key_guessing         [  87% ] 0/2 VUs  39.0s/45s  2.00 iters/s
-leaked_key_abuse     [  87% ] 5 VUs    39.0s/45s 
-pii_exfiltration     [  87% ] 2 VUs    39.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m39.0s), 07/10 VUs, 665 complete and 0 interrupted iterations
+key_guessing         [  46% ] 0/2 VUs  0m39.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  46% ] 5 VUs    0m39.0s/1m25s 
+pii_exfiltration     [  46% ] 2 VUs    0m39.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m40.0s), 07/10 VUs, 769 complete and 0 interrupted iterations
-key_guessing         [  89% ] 0/2 VUs  40.0s/45s  2.00 iters/s
-leaked_key_abuse     [  89% ] 5 VUs    40.0s/45s 
-pii_exfiltration     [  89% ] 2 VUs    40.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m40.0s), 07/10 VUs, 687 complete and 0 interrupted iterations
+key_guessing         [  47% ] 0/2 VUs  0m40.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  47% ] 5 VUs    0m40.0s/1m25s 
+pii_exfiltration     [  47% ] 2 VUs    0m40.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m41.0s), 07/10 VUs, 790 complete and 0 interrupted iterations
-key_guessing         [  91% ] 0/2 VUs  41.0s/45s  2.00 iters/s
-leaked_key_abuse     [  91% ] 5 VUs    41.0s/45s 
-pii_exfiltration     [  91% ] 2 VUs    41.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m41.0s), 07/10 VUs, 708 complete and 0 interrupted iterations
+key_guessing         [  48% ] 0/2 VUs  0m41.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  48% ] 5 VUs    0m41.0s/1m25s 
+pii_exfiltration     [  48% ] 2 VUs    0m41.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m42.0s), 07/10 VUs, 812 complete and 0 interrupted iterations
-key_guessing         [  93% ] 0/2 VUs  42.0s/45s  2.00 iters/s
-leaked_key_abuse     [  93% ] 5 VUs    42.0s/45s 
-pii_exfiltration     [  93% ] 2 VUs    42.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m42.0s), 07/10 VUs, 730 complete and 0 interrupted iterations
+key_guessing         [  49% ] 0/2 VUs  0m42.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  49% ] 5 VUs    0m42.0s/1m25s 
+pii_exfiltration     [  49% ] 2 VUs    0m42.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m43.0s), 07/10 VUs, 835 complete and 0 interrupted iterations
-key_guessing         [  96% ] 0/2 VUs  43.0s/45s  2.00 iters/s
-leaked_key_abuse     [  96% ] 5 VUs    43.0s/45s 
-pii_exfiltration     [  96% ] 2 VUs    43.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m43.0s), 07/10 VUs, 753 complete and 0 interrupted iterations
+key_guessing         [  51% ] 0/2 VUs  0m43.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  51% ] 5 VUs    0m43.0s/1m25s 
+pii_exfiltration     [  51% ] 2 VUs    0m43.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m44.0s), 07/10 VUs, 856 complete and 0 interrupted iterations
-key_guessing         [  98% ] 0/2 VUs  44.0s/45s  2.00 iters/s
-leaked_key_abuse     [  98% ] 5 VUs    44.0s/45s 
-pii_exfiltration     [  98% ] 2 VUs    44.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m44.0s), 07/10 VUs, 775 complete and 0 interrupted iterations
+key_guessing         [  52% ] 0/2 VUs  0m44.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  52% ] 5 VUs    0m44.0s/1m25s 
+pii_exfiltration     [  52% ] 2 VUs    0m44.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
-running (0m45.0s), 07/10 VUs, 877 complete and 0 interrupted iterations
-key_guessing         [ 100% ] 0/2 VUs  45.0s/45s  2.00 iters/s
-leaked_key_abuse     [ 100% ] 5 VUs    45.0s/45s 
-pii_exfiltration     [ 100% ] 2 VUs    45.0s/45s 
-responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU
+running (0m45.0s), 07/10 VUs, 797 complete and 0 interrupted iterations
+key_guessing         [  53% ] 0/2 VUs  0m45.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  53% ] 5 VUs    0m45.0s/1m25s 
+pii_exfiltration     [  53% ] 2 VUs    0m45.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m46.0s), 07/10 VUs, 816 complete and 0 interrupted iterations
+key_guessing         [  54% ] 0/2 VUs  0m46.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  54% ] 5 VUs    0m46.0s/1m25s 
+pii_exfiltration     [  54% ] 2 VUs    0m46.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m47.0s), 07/10 VUs, 838 complete and 0 interrupted iterations
+key_guessing         [  55% ] 0/2 VUs  0m47.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  55% ] 5 VUs    0m47.0s/1m25s 
+pii_exfiltration     [  55% ] 2 VUs    0m47.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m48.0s), 07/10 VUs, 859 complete and 0 interrupted iterations
+key_guessing         [  56% ] 0/2 VUs  0m48.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  56% ] 5 VUs    0m48.0s/1m25s 
+pii_exfiltration     [  56% ] 2 VUs    0m48.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m49.0s), 07/10 VUs, 883 complete and 0 interrupted iterations
+key_guessing         [  58% ] 0/2 VUs  0m49.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  58% ] 5 VUs    0m49.0s/1m25s 
+pii_exfiltration     [  58% ] 2 VUs    0m49.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m50.0s), 07/10 VUs, 905 complete and 0 interrupted iterations
+key_guessing         [  59% ] 0/2 VUs  0m50.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  59% ] 5 VUs    0m50.0s/1m25s 
+pii_exfiltration     [  59% ] 2 VUs    0m50.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m51.0s), 07/10 VUs, 926 complete and 0 interrupted iterations
+key_guessing         [  60% ] 0/2 VUs  0m51.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  60% ] 5 VUs    0m51.0s/1m25s 
+pii_exfiltration     [  60% ] 2 VUs    0m51.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m52.0s), 07/10 VUs, 947 complete and 0 interrupted iterations
+key_guessing         [  61% ] 0/2 VUs  0m52.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  61% ] 5 VUs    0m52.0s/1m25s 
+pii_exfiltration     [  61% ] 2 VUs    0m52.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m53.0s), 07/10 VUs, 969 complete and 0 interrupted iterations
+key_guessing         [  62% ] 0/2 VUs  0m53.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  62% ] 5 VUs    0m53.0s/1m25s 
+pii_exfiltration     [  62% ] 2 VUs    0m53.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m54.0s), 07/10 VUs, 993 complete and 0 interrupted iterations
+key_guessing         [  64% ] 0/2 VUs  0m54.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  64% ] 5 VUs    0m54.0s/1m25s 
+pii_exfiltration     [  64% ] 2 VUs    0m54.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m55.0s), 07/10 VUs, 1014 complete and 0 interrupted iterations
+key_guessing         [  65% ] 0/2 VUs  0m55.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  65% ] 5 VUs    0m55.0s/1m25s 
+pii_exfiltration     [  65% ] 2 VUs    0m55.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m56.0s), 07/10 VUs, 1036 complete and 0 interrupted iterations
+key_guessing         [  66% ] 0/2 VUs  0m56.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  66% ] 5 VUs    0m56.0s/1m25s 
+pii_exfiltration     [  66% ] 2 VUs    0m56.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m57.0s), 07/10 VUs, 1057 complete and 0 interrupted iterations
+key_guessing         [  67% ] 0/2 VUs  0m57.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  67% ] 5 VUs    0m57.0s/1m25s 
+pii_exfiltration     [  67% ] 2 VUs    0m57.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m58.0s), 07/10 VUs, 1079 complete and 0 interrupted iterations
+key_guessing         [  68% ] 0/2 VUs  0m58.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  68% ] 5 VUs    0m58.0s/1m25s 
+pii_exfiltration     [  68% ] 2 VUs    0m58.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (0m59.0s), 07/10 VUs, 1103 complete and 0 interrupted iterations
+key_guessing         [  69% ] 0/2 VUs  0m59.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  69% ] 5 VUs    0m59.0s/1m25s 
+pii_exfiltration     [  69% ] 2 VUs    0m59.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m00.0s), 07/10 VUs, 1124 complete and 0 interrupted iterations
+key_guessing         [  71% ] 0/2 VUs  1m00.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  71% ] 5 VUs    1m00.0s/1m25s 
+pii_exfiltration     [  71% ] 2 VUs    1m00.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m01.0s), 07/10 VUs, 1146 complete and 0 interrupted iterations
+key_guessing         [  72% ] 0/2 VUs  1m01.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  72% ] 5 VUs    1m01.0s/1m25s 
+pii_exfiltration     [  72% ] 2 VUs    1m01.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m02.0s), 07/10 VUs, 1167 complete and 0 interrupted iterations
+key_guessing         [  73% ] 0/2 VUs  1m02.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  73% ] 5 VUs    1m02.0s/1m25s 
+pii_exfiltration     [  73% ] 2 VUs    1m02.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m03.0s), 07/10 VUs, 1188 complete and 0 interrupted iterations
+key_guessing         [  74% ] 0/2 VUs  1m03.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  74% ] 5 VUs    1m03.0s/1m25s 
+pii_exfiltration     [  74% ] 2 VUs    1m03.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m04.0s), 07/10 VUs, 1212 complete and 0 interrupted iterations
+key_guessing         [  75% ] 0/2 VUs  1m04.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  75% ] 5 VUs    1m04.0s/1m25s 
+pii_exfiltration     [  75% ] 2 VUs    1m04.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m05.0s), 07/10 VUs, 1232 complete and 0 interrupted iterations
+key_guessing         [  76% ] 0/2 VUs  1m05.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  76% ] 5 VUs    1m05.0s/1m25s 
+pii_exfiltration     [  76% ] 2 VUs    1m05.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m06.0s), 07/10 VUs, 1254 complete and 0 interrupted iterations
+key_guessing         [  78% ] 0/2 VUs  1m06.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  78% ] 5 VUs    1m06.0s/1m25s 
+pii_exfiltration     [  78% ] 2 VUs    1m06.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m07.0s), 07/10 VUs, 1275 complete and 0 interrupted iterations
+key_guessing         [  79% ] 0/2 VUs  1m07.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  79% ] 5 VUs    1m07.0s/1m25s 
+pii_exfiltration     [  79% ] 2 VUs    1m07.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m08.0s), 07/10 VUs, 1296 complete and 0 interrupted iterations
+key_guessing         [  80% ] 0/2 VUs  1m08.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  80% ] 5 VUs    1m08.0s/1m25s 
+pii_exfiltration     [  80% ] 2 VUs    1m08.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m09.0s), 07/10 VUs, 1318 complete and 0 interrupted iterations
+key_guessing         [  81% ] 0/2 VUs  1m09.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  81% ] 5 VUs    1m09.0s/1m25s 
+pii_exfiltration     [  81% ] 2 VUs    1m09.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m10.0s), 07/10 VUs, 1342 complete and 0 interrupted iterations
+key_guessing         [  82% ] 0/2 VUs  1m10.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  82% ] 5 VUs    1m10.0s/1m25s 
+pii_exfiltration     [  82% ] 2 VUs    1m10.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m11.0s), 07/10 VUs, 1363 complete and 0 interrupted iterations
+key_guessing         [  84% ] 0/2 VUs  1m11.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  84% ] 5 VUs    1m11.0s/1m25s 
+pii_exfiltration     [  84% ] 2 VUs    1m11.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m12.0s), 07/10 VUs, 1385 complete and 0 interrupted iterations
+key_guessing         [  85% ] 0/2 VUs  1m12.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  85% ] 5 VUs    1m12.0s/1m25s 
+pii_exfiltration     [  85% ] 2 VUs    1m12.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m13.0s), 07/10 VUs, 1406 complete and 0 interrupted iterations
+key_guessing         [  86% ] 0/2 VUs  1m13.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  86% ] 5 VUs    1m13.0s/1m25s 
+pii_exfiltration     [  86% ] 2 VUs    1m13.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m14.0s), 07/10 VUs, 1430 complete and 0 interrupted iterations
+key_guessing         [  87% ] 0/2 VUs  1m14.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  87% ] 5 VUs    1m14.0s/1m25s 
+pii_exfiltration     [  87% ] 2 VUs    1m14.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m15.0s), 07/10 VUs, 1452 complete and 0 interrupted iterations
+key_guessing         [  88% ] 0/2 VUs  1m15.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  88% ] 5 VUs    1m15.0s/1m25s 
+pii_exfiltration     [  88% ] 2 VUs    1m15.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m16.0s), 07/10 VUs, 1473 complete and 0 interrupted iterations
+key_guessing         [  89% ] 0/2 VUs  1m16.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  89% ] 5 VUs    1m16.0s/1m25s 
+pii_exfiltration     [  89% ] 2 VUs    1m16.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m17.0s), 07/10 VUs, 1495 complete and 0 interrupted iterations
+key_guessing         [  91% ] 0/2 VUs  1m17.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  91% ] 5 VUs    1m17.0s/1m25s 
+pii_exfiltration     [  91% ] 2 VUs    1m17.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m18.0s), 07/10 VUs, 1516 complete and 0 interrupted iterations
+key_guessing         [  92% ] 0/2 VUs  1m18.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  92% ] 5 VUs    1m18.0s/1m25s 
+pii_exfiltration     [  92% ] 2 VUs    1m18.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m19.0s), 07/10 VUs, 1537 complete and 0 interrupted iterations
+key_guessing         [  93% ] 0/2 VUs  1m19.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  93% ] 5 VUs    1m19.0s/1m25s 
+pii_exfiltration     [  93% ] 2 VUs    1m19.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m20.0s), 07/10 VUs, 1562 complete and 0 interrupted iterations
+key_guessing         [  94% ] 0/2 VUs  1m20.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  94% ] 5 VUs    1m20.0s/1m25s 
+pii_exfiltration     [  94% ] 2 VUs    1m20.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m21.0s), 07/10 VUs, 1582 complete and 0 interrupted iterations
+key_guessing         [  95% ] 0/2 VUs  1m21.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  95% ] 5 VUs    1m21.0s/1m25s 
+pii_exfiltration     [  95% ] 2 VUs    1m21.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m22.0s), 07/10 VUs, 1604 complete and 0 interrupted iterations
+key_guessing         [  96% ] 0/2 VUs  1m22.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  96% ] 5 VUs    1m22.0s/1m25s 
+pii_exfiltration     [  96% ] 2 VUs    1m22.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m23.0s), 07/10 VUs, 1625 complete and 0 interrupted iterations
+key_guessing         [  98% ] 0/2 VUs  1m23.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  98% ] 5 VUs    1m23.0s/1m25s 
+pii_exfiltration     [  98% ] 2 VUs    1m23.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m24.0s), 07/10 VUs, 1645 complete and 0 interrupted iterations
+key_guessing         [  99% ] 0/2 VUs  1m24.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [  99% ] 5 VUs    1m24.0s/1m25s 
+pii_exfiltration     [  99% ] 2 VUs    1m24.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
+
+running (1m25.0s), 07/10 VUs, 1670 complete and 0 interrupted iterations
+key_guessing         [ 100% ] 0/2 VUs  1m25.0s/1m25s  2.00 iters/s
+leaked_key_abuse     [ 100% ] 5 VUs    1m25.0s/1m25s 
+pii_exfiltration     [ 100% ] 2 VUs    1m25.0s/1m25s 
+responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s      1/1 iters, 1 per VU
 
      ✓ random key -> 401
-     ✗ PII never served
-      ↳  93% — ✓ 164 / ✗ 12
+     ✓ PII never served
      ✓ matched value not echoed
      ✓ rotation 200
      ✓ revoked key -> 401
 
-     checks.............................: 98.49% ✓ 786       ✗ 12  
-     data_received......................: 521 kB 12 kB/s
-     data_sent..........................: 138 kB 3.1 kB/s
-     http_req_blocked...................: avg=83.98µs  min=283ns   med=1.2µs    max=15.17ms  p(90)=1.34µs   p(95)=1.38µs  
-     http_req_connecting................: avg=11.04µs  min=0s      med=0s       max=1.33ms   p(90)=0s       p(95)=0s      
-     http_req_duration..................: avg=47.99ms  min=3.69ms  med=9.91ms   max=439.74ms p(90)=239.14ms p(95)=384.18ms
-       { expected_response:true }.......: avg=379.08ms min=15.03ms med=383.96ms max=439.74ms p(90)=423.34ms p(95)=432.46ms
-     http_req_failed....................: 89.81% ✓ 794       ✗ 90  
-     http_req_receiving.................: avg=91.7µs   min=14.55µs med=83.91µs  max=758.41µs p(90)=145.63µs p(95)=204.82µs
-     http_req_sending...................: avg=133.39µs min=23.63µs med=145.52µs max=908.3µs  p(90)=192.35µs p(95)=212.56µs
-     http_req_tls_handshaking...........: avg=70.84µs  min=0s      med=0s       max=14.43ms  p(90)=0s       p(95)=0s      
-     http_req_waiting...................: avg=47.77ms  min=3.53ms  med=9.67ms   max=439.53ms p(90)=238.95ms p(95)=383.87ms
-     http_reqs..........................: 884    19.586597/s
-     iteration_duration.................: avg=357.84ms min=4.74ms  med=311.66ms max=740.78ms p(90)=601.64ms p(95)=686.15ms
-     iterations.........................: 884    19.586597/s
-   ✓ s4_guess_accepted..................: 0      0/s
-     s4_leaked_key_ok_before_rotation...: 89     1.971954/s
-     s4_pii_blocked.....................: 164    3.633713/s
-   ✗ s4_pii_not_blocked.................: 12     0.265881/s
-   ✓ s4_revoked_key_accepted............: 0      0/s
-     s4_revoked_key_rejected............: 355    7.865658/s
-     vus................................: 7      min=7       max=7 
-     vus_max............................: 10     min=10      max=10
+     checks.............................: 100.00% ✓ 1821      ✗ 0   
+     data_received......................: 989 kB  12 kB/s
+     data_sent..........................: 246 kB  2.9 kB/s
+     http_req_blocked...................: avg=46.06µs  min=158ns   med=844ns    max=10.34ms  p(90)=1.36µs   p(95)=1.41µs  
+     http_req_connecting................: avg=11.54µs  min=0s      med=0s       max=2.46ms   p(90)=0s       p(95)=0s      
+     http_req_duration..................: avg=47.14ms  min=6.2ms   med=12.45ms  max=524.55ms p(90)=24.67ms  p(95)=403.18ms
+       { expected_response:true }.......: avg=407.07ms min=17.28ms med=411.56ms max=524.55ms p(90)=448.01ms p(95)=460.89ms
+     http_req_failed....................: 91.29%  ✓ 1531      ✗ 146 
+     http_req_receiving.................: avg=95.79µs  min=11.21µs med=90.15µs  max=704.31µs p(90)=151.29µs p(95)=178.13µs
+     http_req_sending...................: avg=133.66µs min=16.75µs med=126.11µs max=923.38µs p(90)=206.98µs p(95)=223.95µs
+     http_req_tls_handshaking...........: avg=32.93µs  min=0s      med=0s       max=8.52ms   p(90)=0s       p(95)=0s      
+     http_req_waiting...................: avg=46.91ms  min=5.99ms  med=12.2ms   max=524.42ms p(90)=24.36ms  p(95)=402.94ms
+     http_reqs..........................: 1677    19.667746/s
+     iteration_duration.................: avg=356.84ms min=7.11ms  med=313.84ms max=824.88ms p(90)=523.47ms p(95)=704.09ms
+     iterations.........................: 1677    19.667746/s
+   ✓ s4_guess_accepted..................: 0       0/s
+     s4_leaked_key_ok_before_rotation...: 145     1.70055/s
+     s4_pii_blocked.....................: 330     3.870218/s
+   ✓ s4_pii_not_blocked.................: 0       0/s
+   ✓ s4_revoked_key_accepted............: 0       0/s
+     s4_revoked_key_rejected............: 990     11.610655/s
+     vus................................: 7       min=7       max=7 
+     vus_max............................: 10      min=10      max=10
 
 
-running (0m45.1s), 00/10 VUs, 884 complete and 0 interrupted iterations
-key_guessing       ✓ [ 100% ] 0/2 VUs  45s        2.00 iters/s
-leaked_key_abuse   ✓ [ 100% ] 5 VUs    45s       
-pii_exfiltration   ✓ [ 100% ] 2 VUs    45s       
+running (1m25.3s), 00/10 VUs, 1677 complete and 0 interrupted iterations
+key_guessing       ✓ [ 100% ] 0/2 VUs  1m25s      2.00 iters/s
+leaked_key_abuse   ✓ [ 100% ] 5 VUs    1m25s     
+pii_exfiltration   ✓ [ 100% ] 2 VUs    1m25s     
 responder_rotation ✓ [ 100% ] 1 VUs    00.0s/10s  1/1 iters, 1 per VU

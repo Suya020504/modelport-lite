@@ -48,7 +48,7 @@ try {
   # Top-level files
   $TopFiles = @(
     "README.md", "SPEC.md", "CLAUDE.md", "AGENTS.md", "ai-log.md", "THIRD_PARTY.md",
-    ".gitignore", "docker-compose.yml", "docker-compose.edge.yml", "docker-compose.data.yml", "docker-compose.ops.yml"
+    ".gitignore", "docker-compose.yml", "docker-compose.edge.yml", "docker-compose.data.yml", "docker-compose.data-standby.yml", "docker-compose.ops.yml"
   )
   foreach ($f in $TopFiles) {
     $src = Join-Path $Root $f
@@ -89,7 +89,7 @@ try {
     if ($sf.Name -match '^(terraform\.tfvars|\.env)$' -or $sf.Extension -in @('.tfstate', '.pem', '.key', '.sqlite3')) {
       $ForbiddenHits += $sf.FullName
     }
-    if ($sf.Extension -in @('.md','.tf','.tfvars','.example','.yml','.yaml','.py','.sh','.ps1','.json','.html','.css','.js','.txt','.rego','.sql','.conf','.tmpl')) {
+    if ($sf.Extension -in @('.md','.tf','.tfvars','.example','.yml','.yaml','.py','.sh','.ps1','.json','.html','.css','.js','.txt','.rego','.sql','.conf','.tmpl','.log','.csv','.svg')) {
       $lines = Get-Content -Encoding UTF8 $sf.FullName -ErrorAction SilentlyContinue
       foreach ($ln in $lines) {
         if ($ln -match $SecretRegex -and -not ($ln -match $SafePlaceholderRegex)) {

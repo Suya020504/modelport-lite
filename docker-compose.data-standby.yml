@@ -1,0 +1,94 @@
+# ModelPort Lite — VM5 data-core-2 (PostgreSQL 16 Hot Streaming Standby + exporters)
+#
+# Bootstrapped once from data-core-1 (Primary) via `pg_basebackup -Fp -Xs -R` into the
+# explicit named volume `modelport_pg_standby_data` (see scripts/deploy_to_vms.sh), so
+# the official entrypoint skips initdb and starts directly in Hot Standby recovery mode.
+#
+# Promotion drill:
+#   docker exec modelport-data-standby-postgres-standby-1 \
+#     psql -U modelport -d modelport -At -c "SELECT pg_promote(true, 60);"
+# Gateways use psycopg 3 multi-host `PG_HOST=192.168.10.20,192.168.10.21` with
+# `target_session_attrs=read-write` to discover the promoted primary automatically.
+name: modelport-data-standby
+
+services:
+  postgres-standby:
+    image: postgres:16-alpine
+    network_mode: host
+    command:
+      - postgres
+      - -c
+      - listen_addresses=127.0.0.1,${DATA_CORE_2_IP:?set DATA_CORE_2_IP in .env}
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=5
+      - -c
+      - wal_keep_size=512MB
+      - -c
+      - hot_standby=on
+      - -c
+      - max_connections=80
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - log_statement=none
+    volumes:
+      - pg-standby-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modelport -d modelport -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "${DATA_PG_CPUS:-0.70}"
+          memory: ${DATA_PG_MEM:-1024M}
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+    restart: unless-stopped
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    network_mode: host
+    command:
+      - --web.listen-address=:9187
+      - --no-collector.stat_statements
+    environment:
+      DATA_SOURCE_URI: 127.0.0.1:5432/modelport?sslmode=disable
+      DATA_SOURCE_USER: modelport_monitor
+      DATA_SOURCE_PASS: ${PG_MONITOR_PASSWORD:?set PG_MONITOR_PASSWORD in .env}
+    depends_on:
+      postgres-standby:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+    volumes:
+      - /:/host:ro,rslave
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 64M
+    restart: unless-stopped
+
+volumes:
+  pg-standby-data:
+    name: modelport_pg_standby_data

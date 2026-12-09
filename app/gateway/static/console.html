@@ -1407,7 +1407,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       <div class="kpi-box">
         <span class="kpi-k">막아낸 개인정보 유출</span>
         <span class="kpi-v kpi-v--bad mono" id="kpi-pii">0건</span>
-        <span class="kpi-s">DB · Redis 원문 0건 저장</span>
+        <span class="kpi-s">합성 감사 증빙: 원문 0건 저장 (s4_db_zero_raw_prompt.log)</span>
       </div>
       <div class="kpi-box">
         <span class="kpi-k">예산 초과 차단 · 백업 AI 전환</span>
@@ -1555,6 +1555,8 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
   var nodeCounts = {};
   var lastIdemKey = "";
   var lastIdemPrompt = "";
+  var activeStoreLabel = "PostgreSQL";
+  var activeCacheLabel = "Redis";
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var localStats = {
@@ -1828,6 +1830,10 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var node = h && h.get("X-ModelPort-Node");
     if (node) trackNodeHit(node);
 
+    var errObj = (r.body && r.body.error && typeof r.body.error === "object") ? r.body.error : null;
+    var errType = (errObj && errObj.type) || "";
+    var errMsg = (errObj && errObj.message) || "";
+
     if (r.status === 401) {
       applyStageSequence([{ st: 1, s: "block", label: "401 차단" }]);
       setVerdict("bad", "유효하지 않거나 폐기된 키여서 1단계에서 즉시 접근을 차단했습니다.");
@@ -1843,14 +1849,48 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       setVerdict("bad", "예산 DB 연결이 불안정해 초과 과금 방지를 위해 안전 차단(Fail-Closed)했습니다.");
       return;
     }
-    if (r.status === 422) {
-      var rawT = (r.body && r.body.error && r.body.error.pii_types) || ["pii"];
+    if (r.status === 422 && errType === "pii_detected") {
+      var rawT = (errObj && Array.isArray(errObj.pii_types) && errObj.pii_types.length) ? errObj.pii_types : ["pii"];
       var koT = rawT.map(function (t) { return PII_KO[t] || t; }).join(", ");
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "block", label: "422 차단 ↩" }
+        { st: 2, s: "block", label: "422 개인정보 차단 ↩" }
       ]);
-      setVerdict("bad", koT + "가 감지되어 외부 전송을 막고 DB·캐시 원문을 0건 저장했습니다.");
+      setVerdict("bad", koT + "가 감지되어 외부 전송을 차단했습니다(원문 미저장 검증은 합성 감사 증빙 로그 참조).");
+      return;
+    }
+    if (r.status === 422 && errType === "idempotency_payload_mismatch") {
+      applyStageSequence([
+        { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
+        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "block" },
+        { st: 3, s: "block", label: "422 요청 키 충돌 ↩" }
+      ]);
+      setVerdict("bad", "같은 요청 키(Idempotency-Key)에 다른 본문이 사용되어 요청을 거부했습니다(개인정보 차단이 아닙니다).");
+      return;
+    }
+    if (r.status === 422) {
+      applyStageSequence([
+        { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "block" },
+        { st: 2, s: "block", label: "422 요청 오류" }
+      ]);
+      setVerdict("bad", "서버 요청 검증 오류(HTTP 422" + (errType ? (" · " + errType) : "") + "): " + (errMsg || "서버가 요청을 거부했습니다."));
+      return;
+    }
+    if (r.status === 409 && errType === "idempotency_in_progress") {
+      applyStageSequence([
+        { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
+        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "warn" },
+        { st: 3, s: "warn", label: "409 처리 중 충돌" }
+      ]);
+      setVerdict("warn", "동일한 요청 키(Idempotency-Key)가 현재 처리 중입니다. 잠시 후 재시도하세요.");
+      return;
+    }
+    if (r.status === 400) {
+      applyStageSequence([
+        { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "block" },
+        { st: 2, s: "block", label: "400 입력 오류" }
+      ]);
+      setVerdict("bad", "요청 형식 오류(HTTP 400): " + (errMsg || "요청 본문 또는 헤더 형식을 확인하세요."));
       return;
     }
     if (replay) {
@@ -1981,7 +2021,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     $("kpi-pii").textContent = pii.toLocaleString() + "건";
     $("kpi-guard").textContent = blk.toLocaleString() + " / " + fb.toLocaleString();
     $("kpi-cost").textContent = "실측 사용 $" + fmtUsd(cost);
-    $("vis-source-tag").textContent = isServer ? "전체 팀 실시간 원장 (PostgreSQL + Redis)" : "현재 세션 실측 집계";
+    $("vis-source-tag").textContent = isServer ? ("전체 팀 실시간 원장 (" + activeStoreLabel + " + " + activeCacheLabel + ")") : "현재 세션 실측 집계";
 
     renderFinOpsBars(totals);
 
@@ -2059,6 +2099,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     var saved = Number((r.body && r.body.modelport && r.body.modelport.mock_saved_usd) || 0);
     if (replay) return;
 
+    var errType = (r.body && r.body.error && r.body.error.type) || "";
     if (r.status === 200) {
       localStats.requests++; d.reqs++;
       localStats.cost += cost; d.spent += cost;
@@ -2066,7 +2107,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       if (cache === "HIT") { localStats.hits++; d.hits++; }
       else if (r.elapsedMs) { lastCacheMissMs = r.elapsedMs; }
       if (fb) { localStats.fallbacks++; d.fb++; }
-    } else if (r.status === 422) {
+    } else if (r.status === 422 && errType === "pii_detected") {
       localStats.pii++; d.pii++;
     } else if (r.status === 429) {
       localStats.budgetBlocked++; d.blk++;
@@ -2181,14 +2222,41 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
         artifact: "응답 서명 #" + shortId + " · 모델 " + fbModel + " · " + tokens + "토큰 · 비용 $" + fmtUsd(cost)
       };
     }
-    if (st === "422") {
-      var rawT = (body && body.error && body.error.pii_types) || ["pii"];
+    var errObj = (body && body.error && typeof body.error === "object") ? body.error : null;
+    var errType = (errObj && errObj.type) || "";
+    var errMsg = (errObj && errObj.message) || "";
+    if (st === "422" && errType === "pii_detected") {
+      var rawT = (errObj && Array.isArray(errObj.pii_types) && errObj.pii_types.length) ? errObj.pii_types : ["pii"];
       var koT = rawT.map(function (t) { return PII_KO[t] || t; }).join(", ");
       return {
         tone: "bad", badge: "개인정보 원천 차단",
         before: koT + "가 외부 LLM 서버로 그대로 전송됨",
-        after: elapsedMs + "ms 만에 차단 · DB/Redis 원문 0건 저장 증명",
-        artifact: "Zero-Persistence 영수증: 원문 미반환 ✓ · 캐시 미적재 ✓ · 감사 로그 {" + rawT.join(",") + "} 유형만 기록 ✓"
+        after: elapsedMs + "ms 만에 차단 · 외부 호출 및 캐시 적재 중단",
+        artifact: "서버 오류 유형: pii_detected {" + rawT.join(",") + "} · 원문 미저장 독립 검증: evidence/s4_db_zero_raw_prompt.log"
+      };
+    }
+    if (st === "422" && errType === "idempotency_payload_mismatch") {
+      return {
+        tone: "bad", badge: "요청 키 본문 충돌",
+        before: "같은 Idempotency-Key에 다른 본문을 재전송해 의도치 않은 응답 혼선 발생",
+        after: "같은 요청 키에 다른 본문이 사용됨 (HTTP 422) · 기존 응답·예산 보호",
+        artifact: "서버 오류 유형: idempotency_payload_mismatch (개인정보 차단 아님 · PII 카운터 미증가)"
+      };
+    }
+    if (st === "422") {
+      return {
+        tone: "bad", badge: "요청 거부 (HTTP 422)",
+        before: "유효하지 않은 요청 파라미터 또는 충돌 조건 전송",
+        after: errMsg || "서버가 요청을 거부했습니다 (HTTP 422)",
+        artifact: "서버 확인 오류 유형: " + (errType || "unknown_422") + (errMsg ? (" · " + errMsg) : "")
+      };
+    }
+    if (st === "409" && errType === "idempotency_in_progress") {
+      return {
+        tone: "warn", badge: "동일 키 처리 중 충돌",
+        before: "동시 재시도 시 동일 요청이 중복 실행·과금됨",
+        after: "선행 요청 처리 중(HTTP 409) · 완료 후 동일 키로 안전 재시도 가능",
+        artifact: "서버 오류 유형: idempotency_in_progress · 중복 실행 차단"
       };
     }
     if (st === "429") {
@@ -2260,9 +2328,10 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     top.appendChild(el("span", "fc-time mono", formatNow() + " · " + deptName + (elapsedMs !== undefined ? (" · " + elapsedMs + "ms") : "")));
     card.appendChild(top);
 
+    var isPii422 = st === "422" && body && body.error && body.error.type === "pii_detected";
     if (promptUsed) {
       var pBox = el("div", "fc-prompt");
-      if (st === "422") {
+      if (isPii422) {
         var scan = scanPromptXRay(promptUsed);
         pBox.appendChild(document.createTextNode("전송 질문 (로컬 마스킹): "));
         var cur = 0;
@@ -2330,7 +2399,7 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
     if (promptUsed && !isDryRun) {
       var curlBtn = el("button", "btn-xs", "cURL 복사");
       curlBtn.type = "button";
-      var safePrompt = st === "422" ? "<SYNTHETIC_PII_TEST>" : promptUsed.replace(/"/g, '\\"');
+      var safePrompt = isPii422 ? "<SYNTHETIC_PII_TEST>" : promptUsed.replace(/"/g, '\\"');
       var curlCmd = 'curl -s -X POST "' + window.location.origin + '/v1/chat/completions" -H "Content-Type: application/json" -H "X-API-Key: <DEPT_API_KEY>" -d \'{"model":"' + (model || $("model").value) + '","prompt":"' + safePrompt + '"}\'';
       curlBtn.addEventListener("click", function () { copyText(curlBtn, curlCmd, "cURL 복사"); });
       acts.appendChild(curlBtn);
@@ -2675,9 +2744,15 @@ progress.pbar.hot::-moz-progress-bar { background: var(--bad); }
       $("h-gw").setAttribute("data-h", "ok");
       var pgOk = data.checks && data.checks.postgres === "ok";
       var rdState = data.checks && data.checks.redis;
-      $("h-pg-t").textContent = pgOk ? "PG 정상" : "PG 장애";
+      var storeKind = (data.backends && data.backends.store) || "postgresql";
+      var cacheKind = (data.backends && data.backends.cache) || (rdState === "disabled" ? "disabled" : "redis");
+      var storeTag = storeKind === "sqlite" ? "SQLite" : "PG";
+      var cacheTag = cacheKind === "local_memory" ? "로컬캐시" : "Redis";
+      activeStoreLabel = storeKind === "sqlite" ? "SQLite (로컬)" : "PostgreSQL";
+      activeCacheLabel = cacheKind === "local_memory" ? "로컬 TTL 캐시" : (cacheKind === "disabled" ? "캐시 꺼짐" : "Redis");
+      $("h-pg-t").textContent = pgOk ? (storeTag + " 정상") : (storeTag + " 장애");
       $("h-pg").setAttribute("data-h", pgOk ? "ok" : "down");
-      $("h-rd-t").textContent = rdState === "ok" ? "Redis 정상" : (rdState === "disabled" ? "Redis 꺼짐" : "Redis 우회");
+      $("h-rd-t").textContent = rdState === "ok" ? (cacheTag + " 정상") : (rdState === "disabled" ? "캐시 꺼짐" : (cacheTag + " 우회"));
       $("h-rd").setAttribute("data-h", rdState === "ok" ? "ok" : "warn");
       var upMode = data.upstream_mode || "mock";
       var prov = data.providers || {};

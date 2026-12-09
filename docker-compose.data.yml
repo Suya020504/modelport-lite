@@ -22,7 +22,15 @@ services:
       - -c
       - password_encryption=scram-sha-256
       - -c
-      - max_connections=60
+      - wal_level=replica
+      - -c
+      - max_wal_senders=5
+      - -c
+      - wal_keep_size=512MB
+      - -c
+      - hot_standby=on
+      - -c
+      - max_connections=80
       - -c
       - shared_buffers=128MB
       - -c
@@ -34,6 +42,8 @@ services:
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
       PG_APP_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD in .env}
       PG_MONITOR_PASSWORD: ${PG_MONITOR_PASSWORD:?set PG_MONITOR_PASSWORD in .env}
+      PG_REPL_PASSWORD: ${PG_REPL_PASSWORD:-}
+      DATA_CORE_2_IP: ${DATA_CORE_2_IP:-192.168.10.21}
     volumes:
       - pg-data:/var/lib/postgresql/data
       - ./app/gateway/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -47,8 +57,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.50"
-          memory: 768M
+          cpus: "${DATA_PG_CPUS:-0.50}"
+          memory: ${DATA_PG_MEM:-768M}
         reservations:
           cpus: "0.15"
           memory: 256M

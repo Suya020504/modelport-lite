@@ -57,16 +57,49 @@ variable "vip_address" {
   default     = "192.168.10.100"
 }
 
-variable "data_core_ip" {
-  description = "Static private IP for data-core VM (PostgreSQL + Redis)"
-  type        = string
-  default     = "192.168.10.20"
+variable "data_core_ips" {
+  description = "Static private IPs for data-core-1 (PostgreSQL 16 Primary + Redis) and data-core-2 (PG16 Hot Streaming Standby)"
+  type        = list(string)
+  default     = ["192.168.10.20", "192.168.10.21"]
 }
 
 variable "model_ops_ip" {
   description = "Static private IP for model-ops VM (Mock LLMs + Prometheus + Grafana + k6)"
   type        = string
   default     = "192.168.10.30"
+}
+
+variable "edge_offering" {
+  description = "Solid Cloud service offering for edge-app VMs (small: 1C/2G, medium: 2C/4G)"
+  type        = string
+  default     = "medium"
+
+  validation {
+    condition     = contains(["small", "medium"], var.edge_offering)
+    error_message = "edge_offering must be 'small' or 'medium'."
+  }
+}
+
+variable "data_offering" {
+  description = "Solid Cloud service offering for data-core VMs (small fits default 8C/16G quota; set medium with upgraded quota for 10C/20G)"
+  type        = string
+  default     = "small"
+
+  validation {
+    condition     = contains(["small", "medium"], var.data_offering)
+    error_message = "data_offering must be 'small' or 'medium'."
+  }
+}
+
+variable "ops_offering" {
+  description = "Solid Cloud service offering for model-ops VM (small: 1C/2G, medium: 2C/4G)"
+  type        = string
+  default     = "medium"
+
+  validation {
+    condition     = contains(["small", "medium"], var.ops_offering)
+    error_message = "ops_offering must be 'small' or 'medium'."
+  }
 }
 
 variable "root_disk_size" {

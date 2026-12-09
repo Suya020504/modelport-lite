@@ -1,0 +1,28 @@
+# W05 Redis Exact-Match Cache MISS vs HIT Proof & Cross-Dept Isolation (VIP 192.168.10.100)
+captured_utc=2026-12-09T13:07:23Z
+--- 1) dept=dev Request #1 (Expected: MISS, ~350ms, billed > 0) ---
+HTTP/2 200 
+x-modelport-cache: MISS
+x-modelport-fallback: false
+x-modelport-model: frontier
+x-modelport-cost-usd: 0.000234000
+x-modelport-node: edge-app-2
+curl_time_total_s=0.369252
+
+--- 2) dept=dev Request #2 Identical Prompt Same Dept (Expected: HIT, <15ms, cost=0) ---
+HTTP/2 200 
+x-modelport-cache: HIT
+x-modelport-fallback: false
+x-modelport-model: frontier
+x-modelport-cost-usd: 0.000000000
+x-modelport-node: edge-app-2
+curl_time_total_s=0.026875
+
+--- 3) dept=fin Request #3 Identical Prompt Different Dept (Expected: MISS — Tenant Cache Isolated!) ---
+HTTP/2 200 
+x-modelport-cache: MISS
+x-modelport-fallback: false
+x-modelport-model: frontier
+x-modelport-cost-usd: 0.000234000
+x-modelport-node: edge-app-2
+curl_time_total_s=0.360005

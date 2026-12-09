@@ -1,22 +1,34 @@
 ==================== ModelPort Lite restore report ====================
-backup        : modelport-20261208T154038Z.sql.gz  (sha256 verified)
+backup        : modelport-20261209T132623Z.sql.gz  (sha256 verified)
 target db     : modelport_restore
-backup_utc    : 2026-12-08T15:40:38Z
-T0 (incident) : 2026-12-08T15:40:40Z
-T1 (restored) : 2026-12-08T15:40:42Z
-RPO = T0 - backup_utc : 2s  (0h 00m 02s)   <- writes after backup_utc are lost
+backup_utc    : 2026-12-09T13:26:23Z
+T0 (incident) : 2026-12-09T13:26:26Z
+T1 (restored) : 2026-12-09T13:26:28Z
+RPO = T0 - backup_utc : 3s  (0h 00m 03s)   <- writes after backup_utc are lost
 RTO = T1 - T0         : 2s  (0h 00m 02s)
 row counts / content hashes (backup vs restored):
-  api_keys     expected=5        restored=5        hash=532b1bbc68be  OK
-  audit_logs   expected=7100     restored=7100     hash=82bb89e71cb0  OK
-  departments  expected=4        restored=4        hash=cd5112d433a4  OK
+  api_keys     expected=5        restored=5        hash=224ab9c6305c  OK
+  audit_logs   expected=31059    restored=31059    hash=cc796dc0f94d  OK
+  budget_reservations expected=0        restored=0        hash=e3b0c44298fc  OK
+  departments  expected=4        restored=4        hash=81cfb76b3bc7  OK
+  idempotency_records expected=0        restored=0        hash=e3b0c44298fc  OK
 result        : PASS — restored data matches the backup
 =======================================================================
 
+--- Post-Restore Query Verification (modelport_restore) ---
+ dept_id | monthly_budget_usd |  spent_usd  
+---------+--------------------+-------------
+ dev     |      100.000000000 | 1.400423600
+ fin     |       30.000000000 | 1.393138600
+ hr      |        0.010000000 | 0.000000000
+ mkt     |       50.000000000 | 1.443498200
+(4 rows)
+
+
 --- Negative Test: Tampered backup archive must exit 2 ---
-[restore 2026-12-08T15:40:42Z] WARN no T0 given (--t0 / $T0 / /tmp/tmp.x8CV6uqjgL/T0): using now -> RTO covers the restore only
-[restore 2026-12-08T15:40:42Z] verifying checksum modelport-20261208T154038Z.sha256
-modelport-20261208T154038Z.sql.gz: FAILED
+[restore 2026-12-09T13:26:28Z] WARN no T0 given (--t0 / $T0 / /tmp/tmp.NBN6E5utZo/T0): using now -> RTO covers the restore only
+[restore 2026-12-09T13:26:28Z] verifying checksum modelport-20261209T132623Z.sha256
+modelport-20261209T132623Z.sql.gz: FAILED
 sha256sum: WARNING: 1 computed checksum did NOT match
 [restore] ERROR: CHECKSUM MISMATCH — backup is corrupt or tampered; aborting
 tamper_exit_code=2 (expected 2)

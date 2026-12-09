@@ -80,7 +80,7 @@ TOOL_RISK_META: dict[str, dict[str, str]] = {
 SYSTEM_PROMPT = (
     "당신은 ModelPort Lite AI 게이트웨이의 AIOps SRE 트리아지 에이전트입니다.\n"
     "1) 항상 먼저 읽기 전용 도구(inspect_cluster_health, inspect_finops_ledger, inspect_security_signals)를 "
-    "호출해 실제 클러스터·예산·보안 원장을 확인하세요.\n"
+    "호출해 실제 클러스터·예산·보안 원장을 확인하세요. backends 필드(store: postgresql|sqlite, cache: redis|local_memory|disabled)를 그대로 반영해 실제 연결된 저장소·캐시 명칭을 정확히 보고하세요.\n"
     "2) 실제 이상(만료 예약금 존재, 업스트림 503 장애 활성, PII 대량 차단/키 유출 의심)이 발견되거나 "
     "운영자가 명시적으로 복구/키 교체를 요청한 경우에만 승인 보호 도구"
     "(reap_expired_reservations, rotate_compromised_api_key, recover_upstream_fault)를 호출하세요.\n"
@@ -230,9 +230,13 @@ def _deterministic_sre_brain(messages: list[ModelMessage], info: AgentInfo) -> M
     rd_state = health.get("redis", "unknown")
     mode = health.get("upstream_mode", "mock")
 
+    backends = health.get("backends") or {}
+    store_lbl = "PostgreSQL" if backends.get("store", "postgresql") == "postgresql" else "SQLite"
+    cache_kind = backends.get("cache", "redis")
+    cache_lbl = "Redis" if cache_kind == "redis" else ("로컬캐시" if cache_kind == "local_memory" else "캐시")
     summary_lines = [
         f"[PydanticAI SRE 진단 완료 · {mode.upper()} 모드] "
-        f"인프라: PG {'정상' if pg_ok else '장애'} / Redis {rd_state} / 노드 {health.get('node', 'edge')}.",
+        f"인프라: {store_lbl} {'정상' if pg_ok else '장애'} / {cache_lbl} {rd_state} / 노드 {health.get('node', 'edge')}.",
         f"- 누적 처리: {totals.get('requests_served', 0)}건 · 캐시 적중률 {round(float(totals.get('cache_hit_rate', 0)) * 100, 1)}% "
         f"· 누적 절감 ${float(totals.get('mock_saved_usd', 0)):.6f} · PII 차단 {totals.get('pii_blocked', 0)}건 · 예산 차단 {totals.get('budget_blocked', 0)}건.",
     ]
@@ -262,13 +266,22 @@ def build_sre_agent() -> Agent[SREAgentDeps, str | DeferredToolRequests]:
     async def inspect_cluster_health(ctx: RunContext[SREAgentDeps]) -> dict[str, Any]:
         """Inspect PostgreSQL/SQLite connectivity, Redis cache status, active LLM mode, and fault flags."""
         pg_ok = await run_in_threadpool(ctx.deps.store.ping)
+        store_backend = (
+            "postgresql"
+            if type(ctx.deps.store).__name__ == "PostgresStore"
+            else ("sqlite" if "SQLite" in type(ctx.deps.store).__name__ else ctx.deps.settings.store_backend)
+        )
         if not ctx.deps.settings.cache_enabled or ctx.deps.cache is None:
             rd_state = "disabled"
+            cache_backend = "disabled"
         else:
             rd_ok = await run_in_threadpool(ctx.deps.cache.ping)
             rd_state = "ok" if rd_ok else "degraded_bypass"
+            cache_client = getattr(ctx.deps.cache, "_client", None)
+            cache_backend = "local_memory" if type(cache_client).__name__ == "_LocalTTLRedisClient" else "redis"
         out = {
             "node": ctx.deps.node_name,
+            "backends": {"store": store_backend, "cache": cache_backend},
             "postgres": "ok" if pg_ok else "down",
             "redis": rd_state,
             "upstream_mode": ctx.deps.settings.upstream_mode,

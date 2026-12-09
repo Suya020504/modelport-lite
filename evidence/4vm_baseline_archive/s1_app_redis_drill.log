@@ -1,0 +1,23 @@
+﻿# ModelPort Lite S1 App Fallback & Redis Graceful Degradation Drill
+captured_utc=2026-12-08T15:39:38Z
+--- Injecting mock-frontier force_503=true ---
+{"target":"frontier","state":{"model_name":"mock-frontier","base_latency_ms":350,"jitter_ms":50,"fail_rate":0.0,"force_503":true,"unit_price_per_1m":3.0}}
+--- Calling /v1/chat/completions during frontier 503 (expect 200 + Fallback: true + Model: sllm) ---
+HTTP/1.1 200 OK
+x-modelport-cache: MISS
+x-modelport-fallback: true
+x-modelport-model: sllm
+x-modelport-cost-usd: 0.000021200
+x-modelport-node: edge-app-1
+{"id":"chatcmpl-2e4d13cdecaf6486f794b17d2fcd6354","object":"chat.completion","created":1796744378,"model":"frontier","choices":[{"index":0,"message":{"role":"assistant","content":"[mock-sllm] synthetic answer e2c4fed5: policy synthetic draft summary forecast guardrail reliability report analysis token fallback fallback summary token insight analysis metric forecast draft analysis guardrail synthetic analysis compliance draft forecast synthetic token draft insight policy gateway forecast cache insight fallback reliability region cost gateway insight token capacity cache"},"finish_reason":"stop"}],"usage":{"prompt_tokens":9,"completion_tokens":44,"total_tokens":53},"modelport":{"request_id":"2e4d13cdecaf6486f794b17d2fcd6354","dept_id":"dev","model_requested":"frontier","model_used":"sllm","upstream":"mock-sllm","cache":"MISS","fallback":true,"fallback_reason":"http_503","mock_cost_usd":2.12e-05,"reserved_cost_usd":0.000801,"mock_saved_usd":0.0,"policy_ver":"p1","node":"edge-app-1"}}
+
+--- Restoring mock-frontier force_503=false ---
+{"target":"frontier","state":{"model_name":"mock-frontier","base_latency_ms":350,"jitter_ms":50,"fail_rate":0.0,"force_503":false,"unit_price_per_1m":3.0}}
+--- Stopping Redis on data-core-1 (expect 200 + Cache: BYPASS) ---
+HTTP/1.1 200 OK
+x-modelport-cache: BYPASS
+x-modelport-fallback: false
+x-modelport-model: frontier
+x-modelport-cost-usd: 0.000237000
+x-modelport-node: edge-app-1
+--- Restarting Redis on data-core-1 ---

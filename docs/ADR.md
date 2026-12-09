@@ -23,21 +23,21 @@
 
 ---
 
-## ADR-002: 계층별 장애 모드 분리 — DB Fail-Closed(`503`) · 예산 80% Soft-Cap sLLM 전환 · Redis 서킷브레이커(`BYPASS`)
+## ADR-002: 계층별 장애 모드 분리 — PG16 Primary-Standby + Fail-Closed(`503`) · 예산 80% Soft-Cap · Redis `BYPASS`
 
-- **상태**: Accepted
-- **맥락**: AI 게이트웨이의 하위 의존성(PostgreSQL, Redis, 상용 LLM 업스트림)이 장애를 일으킬 때 모든 의존성을 동일하게 Fail-Open 또는 Fail-Closed로 처리하면 보안·비용·가용성 중 하나가 무너진다.
+- **상태**: Accepted (5-VM HA 업그레이드 반영 완료)
+- **맥락**: AI 게이트웨이의 하위 의존성(PostgreSQL 16 Primary/Standby, Redis 7, 상용 LLM 업스트림)이 장애를 일으킬 때 모든 의존성을 동일하게 Fail-Open 또는 Fail-Closed로 처리하면 보안·비용·가용성 중 하나가 무너진다.
 - **결정**:
-  - **PostgreSQL 장애 → Fail-Closed (`HTTP 503`)**: 키 인증 및 예산 차감이 불가능한 상태에서 LLM 호출을 허용하면 무제한 과금 및 폐기 키 악용이 발생하므로 즉시 차단한다.
-  - **Redis 장애 → Graceful Degradation (`BYPASS`, `HTTP 200`)**: 캐시는 성능·비용 최적화 계층이다. `Retry(NoBackoff(), 0)` + `200ms` 소켓 타임아웃 + `5s` 서킷브레이커로 요청당 우회 지연을 `<= 0.25s`로 제한한다.
+  - **PostgreSQL 16 Streaming Replication + Fail-Closed (`HTTP 503`)**: `data-core-1`(Primary `.20`) → `data-core-2`(Hot Standby `.21`) 물리 WAL 스트리밍 복제(`modelport_repl` 최소권한 + `scram-sha-256` HBA + `wal_keep_size=512MB`)를 구성하고, 게이트웨이 연결 풀(`psycopg 3`)에 `PG_HOST=192.168.10.20,192.168.10.21` + **`target_session_attrs="read-write"`**를 적용했다. Primary 중단 구간(승격 완료 전)에는 무제한 과금·폐기 키 악용 방지를 위해 **Fail-Closed(`HTTP 503`)**로 차단하되, `SELECT pg_promote(true, 60)`(`4초`) 직후 **게이트웨이 재기동이나 `.env` 변경 없이 `12초` 만에 양쪽 Edge가 새 Primary(`.21`)를 자동 발견해 쓰기를 복구**한다. *(단, 비동기 복제(`async`)와 수동 `pg_promote()`이므로 네트워크 단절·디스크 급사 시 미전송 WAL 손실 가능성을 정직하게 명시한다.)*
+  - **Redis 장애 → Graceful Degradation (`BYPASS`, `HTTP 200`)**: 캐시는 성능·비용 최적화 계층이며 `REDIS_HOST=192.168.10.20`을 `PG_HOST` 멀티호스트와 독립 유지한다. `Retry(NoBackoff(), 0)` + `200ms` 소켓 타임아웃 + `5s` 서킷브레이커로 요청당 우회 지연을 `<= 0.25s`로 제한한다.
   - **상용 Frontier 장애 (`503`/타임아웃) → 경량 `sllm` 1회 자동 폴백 (`HTTP 200`)**: 폴백 응답은 품질 차이로 인한 캐시 오염을 막기 위해 Redis에 저장하지 않는다.
   - **예산 80% Soft-Cap 도달 (`SOFT_BUDGET_DOWNGRADE=true`) → `sllm` 정책 다운그레이드**: 부서 예산이 80%를 초과하면 전면 차단(`429`) 전에 경량 모델(`$0.40/1M`, 단가 87% 절감)로 자동 전환해 업무 연속성과 FinOps 목표(15% sLLM 오프로딩)를 동시 달성한다.
-  - **`/healthz` vs `/readyz` 분리**: `/healthz`는 의도적으로 DB/Redis를 검사하지 않아 Redis 장애가 Keepalived VIP 강등이나 정상 컨테이너 연쇄 재시작으로 번지지 않게 한다.
+  - **`/healthz` vs `/readyz` 분리**: `/healthz`는 의도적으로 DB/Redis를 검사하지 않아 Redis 장애가 Keepalived VIP 강등이나 정상 컨테이너 연쇄 재시작으로 번지지 않게 하며, `/readyz`는 `backends: {store, cache}`를 함께 반환해 실제 연결 백엔드(PostgreSQL/SQLite · Redis/로컬캐시/비활성)를 콘솔에 정확히 노출한다.
 - **기각한 대안**:
   - **전 의존성 Fail-Open**: DB 중단 시 부서 한도 초과 과금과 유출 키 통과가 발생해 1순위 목표(보안·규제)에 위배된다.
   - **`/healthz`에 Redis 체크 포함**: Redis 1대 재시작만으로 정상 `edge-app-1/2` 양쪽이 동시에 다운 판정되는 캐스케이드 장애를 유발한다.
-- **되돌림 기준**: 실시간 SLA가 과금 리스크보다 절대적으로 높은 미션 크리티컬 서비스로 전환 시, DB 단절 구간에 한해 부서별 엄격한 인메모리 초당 제한(`1 req/s`)을 건 제한적 Fail-Open 모드를 별도 opt-in 플래그로 검토한다.
-- **검증 근거**: `scenarios/S1_failover_postmortem.md`, `tests/unit/test_pipeline.py`, `tests/unit/test_redteam_hardening.py`.
+- **되돌림 기준**: 무인 자동 페일오버와 엄격 RPO=0이 필수인 미션 크리티컬 상용 전환 시, 수동 `pg_promote()` 대신 **Patroni + etcd/Consul 합의 기반 자동 승격 + HAProxy** 및 Redis Sentinel/Cluster로 확장한다.
+- **검증 근거**: `evidence/pg_replication_failover.log` (`4s` 승격 · `12s` 무재기동 쓰기 RTO · `5/5` 카나리 무손실), `scenarios/S1_failover_postmortem.md`, `tests/unit/test_pipeline.py`, `tests/unit/test_redteam_hardening.py`.
 
 ---
 
@@ -51,21 +51,21 @@
   - **벡터 시맨틱 캐시(Embedding + pgvector/Qdrant)**: 임베딩 모델 추론 비용·지연이 추가되고, "2025년 매출"과 "2026년 매출"처럼 코사인 유사도가 `0.97` 이상이지만 답이 완전히 다른 질의에서 오답을 반환할 위험이 크다.
   - **전사 공용 캐시(부서 키 제외)**: 재무팀이 질의한 내부 문맥 응답이 타 부서로 반환될 수 있는 멀티테넌트 격리 위반 위험이 존재한다.
 - **되돌림 기준**: 월간 호출량이 **`> 1,000만 건`**을 넘고 오프라인 평가셋(1,000+ 쌍)에서 오답률 `< 0.5%`가 증명된 읽기 전용 사내 FAQ 도메인에 한해 부서별 opt-in 시맨틱 캐시 레이어를 추가한다.
-- **검증 근거**: Solid Cloud k6 실측 캐시 적중률 `33.67%` · 평균 지연 `-32.2%` · 모의 단가 `-28.6%` (`evidence/k6_improved.json`).
+- **검증 근거**: Solid Cloud 5-VM 실측 — W05 단건 `dev #1 MISS 369.25ms ($0.000234) → dev #2 HIT 26.88ms (13.7×, $0) → fin #3 MISS 360.01ms` 부서 격리 증명(`evidence/w05_cache_miss_vs_hit.log`), k6 110s 합산 캐시 적중률 `34.39%` · 평균 지연 `-34.6%` · 모의 단가 `-31.3%`(`evidence/k6_improved.json`), **통제 `2×2` 요인 실험(`evidence/w13_factorial_2x2.log`)에서 캐시 단독 효과 평균 지연 `-29.6%` · RPS `+11.6%` · 단가 `-29.8%` 분리 입증**.
 
 ---
 
-## ADR-004: Solid Cloud 4-VM 내부 Keepalived VRRP VIP vs 외부 클라우드 L4 LB
+## ADR-004: Solid Cloud 5-VM HA (`8 vCPU / 16 GiB`) 내부 Keepalived VRRP VIP vs 외부 클라우드 L4 LB
 
 - **상태**: Accepted *(인프라 제약 투명 공개)*
-- **맥락**: Solid Cloud 2.0(Apache CloudStack, 학생 쿼터 `6 vCPU / 12 GiB`) 환경에서 Edge 게이트웨이 2대(`edge-app-1/2`)의 고가용성을 100% Terraform IaC로 구현해야 한다.
+- **맥락**: Solid Cloud 2.0(Apache CloudStack, 실제 계정 한도 `8 vCPU / 16 GiB`) 환경에서 Edge 게이트웨이 2대(`edge-app-1/2`, `Medium 2C/4G × 2`)와 PostgreSQL 16 Primary/Standby(`data-core-1/2`, `Small 1C/2G × 2`) 및 `model-ops-1`(`Medium 2C/4G`) 5-VM 고가용성 토폴로지를 100% Terraform IaC로 구현해야 한다.
 - **결정**: 내부 격리 네트워크(`192.168.10.0/24`)에서 `edge-app-1`(Prio 110)과 `edge-app-2`(Prio 100)가 Keepalived VRRP VIP `192.168.10.100`을 공유하며, `chk_modelport` 스크립트가 **로컬 Nginx(`127.0.0.1/healthz`)와 로컬 FastAPI Gateway(`127.0.0.1:8000/healthz`) 둘 다** 점검해 한쪽이라도 죽으면 VIP를 즉시 넘긴다. Nginx는 양쪽 게이트웨이(`192.168.10.10:8000`, `.11:8000`)로 L7 분산한다.
-- **정직한 제약 공개 (Solid Cloud 2.0 North-South 포트포워딩)**:
-  - CloudStack의 기본 Isolated Network Source NAT IP(`10.0.1.95`)는 가상 라우터에서 단일 공인 포트(`443`)를 **단일 사설 IP(`192.168.10.10`)에만 포트포워딩**할 수 있고, 외부에서 직접 VRRP VIP(`.100`)로 매핑하는 클라우드 네이티브 L4 LB 리소스가 학생 쿼터에 제공되지 않는다.
-  - 따라서 외부 VPN 경로는 `443 → edge-app-1`, `8443 → edge-app-2`로 분리 포워딩했고, VIP 페일오버(`2초`)는 내부망(`model-ops-1` → `https://192.168.10.100`)에서 정밀 계측했다.
-- **기각한 대안**: 단일 Edge VM 구성(SPOF 발생), 수동 웹 콘솔 LB 설정(IaC 100% 재현성 위반).
+- **정직한 제약 공개 (Solid Cloud 2.0 North-South 포트포워딩 & Keepalived 선점형 Failback)**:
+  - CloudStack의 기본 Isolated Network Source NAT IP(`10.0.1.105`)는 가상 라우터에서 단일 공인 포트(`443`)를 **단일 사설 IP(`192.168.10.10`)에만 포트포워딩**할 수 있고, 외부에서 직접 VRRP VIP(`.100`)로 매핑하는 클라우드 네이티브 L4 LB 리소스가 학생 쿼터에 제공되지 않는다. 따라서 외부 VPN 경로는 `443 → edge-app-1`, `8443 → edge-app-2`로 분리 포워딩했고, VIP 페일오버는 내부망(`model-ops-1` → `https://192.168.10.100`)에서 계측했다.
+  - 또한 동시 20-VU S1 실측에서 VRRP Failover(`13:22:15Z`)와 선점형 Failback(`13:22:58Z`) 순간 진행 중 HTTP/2 소켓 `24/905 (2.65%)`이 `connection reset by peer`로 절단됨을 직접 포착했다(HTTP `5xx` 0건). 상용 VRRP 운영에서는 `nopreempt` 설정으로 불필요한 Failback 절단을 제거하는 것이 정석이다.
+- **기각한 대안**: 단일 Edge VM 구성(실측 `20s` 전면 `HTTP 000` 중단), 수동 웹 콘솔 LB 설정(IaC 100% 재현성 위반).
 - **되돌림 기준**: AWS/GCP/NCP 등 상용 퍼블릭 클라우드 이전 즉시 Keepalived VRRP를 제거하고 매니지드 **ALB/NLB + Auto Scaling Group(또는 Kubernetes Ingress + HPA)**으로 대체한다.
-- **검증 근거**: `config/keepalived/keepalived.conf.tmpl`, `evidence/s1_curl_probe.log` (`curl 000 → 200` `2초`).
+- **검증 근거**: `config/keepalived/keepalived.conf.tmpl`, `evidence/s1_before_single_edge.log`(`20s` 중단) vs `evidence/s1_curl_probe.log`(`55/55 HTTP 200`) · `evidence/s1_simultaneous_drill.log`(`881/905 HTTP 200`, `0 5xx`, `396` 폴백).
 
 ---
 
@@ -94,7 +94,7 @@
 ## ADR-006: 오픈소스 에이전트 하네스(`PydanticAI`) & LiteLLM/Portkey 벤치마킹 멀티 프로바이더 어댑터
 
 - **상태**: Accepted (v6 업그레이드 반영 완료)
-- **맥락**: AI 게이트웨이에 "실제 LLM(OpenAI/Anthropic) 크로스벤더 폴백"과 "W14 AIOps 읽기/승인 분리 진단 에이전트"를 결합하되, 4-VM(2 GiB Small VM) 메모리 제약과 0-키 CI/과제 재현성을 훼손하지 않아야 한다.
+- **맥락**: AI 게이트웨이에 "실제 LLM(OpenAI/Anthropic) 크로스벤더 폴백"과 "W14 AIOps 읽기/승인 분리 진단 에이전트"를 결합하되, 5-VM 경량 환경(Data 2 GiB / Edge 4 GiB) 메모리 제약과 0-키 CI/과제 재현성을 훼손하지 않아야 한다.
 - **결정**:
   1. **에이전트 하네스 — `pydantic-ai-slim[openai,anthropic]==2.79.0` (MIT)**:
      - 읽기 전용 관측 도구(`inspect_cluster_health`, `inspect_finops_ledger`, `inspect_security_signals`)는 자율 실행(`@agent.tool`), 변경 도구(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)는 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**로 선언해 프롬프트 인젝션으로도 승인 우회가 불가능한 **`DeferredToolRequests` / `DeferredToolResults`** HITL 게이트를 구성했다.

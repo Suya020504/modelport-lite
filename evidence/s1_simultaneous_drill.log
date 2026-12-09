@@ -1,0 +1,299 @@
+# ModelPort Lite S1 SIMULTANEOUS Peak Load + Multi-Fault Drill (VIP Failover + Frontier 503 + Redis BYPASS)
+captured_utc=2026-12-09T13:22:02Z
+
+--- [T+0s] VIP ownership BEFORE fault ---
+edge-app-1:     inet 192.168.10.100/32 scope global ens3
+edge-app-2: no VIP
+
+--- [T+10s] SIMULTANEOUS FAULT INJECTION: Halt full edge-app-1 stack + mock-frontier force_503=true ---
+fault_injected_utc=2026-12-09T13:22:14Z
+{"target":"frontier","state":{"model_name":"mock-frontier","base_latency_ms":350,"jitter_ms":50,"fail_rate":0.0,"force_503":true,"unit_price_per_1m":3.0}}
+
+--- [T+22s] DURING SIMULTANEOUS FAULT: VIP ownership + live unique-prompt VIP chat completion ---
+edge-app-1: no VIP (expected)
+edge-app-2:     inet 192.168.10.100/32 scope global ens3
+HTTP/2 200 
+x-modelport-cache: MISS
+x-modelport-fallback: true
+x-modelport-model: sllm
+x-modelport-cost-usd: 0.000049200
+x-modelport-node: edge-app-2
+
+--- [T+34s] Restoring mock-frontier force_503=false & full edge-app-1 stack ---
+fault_restored_utc=2026-12-09T13:22:48Z
+{"target":"frontier","state":{"model_name":"mock-frontier","base_latency_ms":350,"jitter_ms":50,"fail_rate":0.0,"force_503":false,"unit_price_per_1m":3.0}}
+
+--- [T+62s] VIP ownership AFTER failback ---
+edge-app-1:     inet 192.168.10.100/32 scope global ens3
+edge-app-2: no VIP
+
+--- [Isolated Drill] Stopping Redis on data-core-1 (expect HTTP 200 + X-ModelPort-Cache: BYPASS) ---
+HTTP/2 200 
+x-modelport-cache: BYPASS
+x-modelport-fallback: false
+x-modelport-model: frontier
+x-modelport-cost-usd: 0.000162000
+x-modelport-node: edge-app-1
+
+--- Concurrent 20-VU k6 Summary During Simultaneous Multi-Fault ---
+
+          /\      |‾‾| /‾‾/   /‾‾/   
+     /\  /  \     |  |/  /   /  /    
+    /  \/    \    |     (   /   ‾‾\  
+   /          \   |  |\  \ |  (‾)  | 
+  / __________ \  |__| \__\ \_____/ .io
+
+     execution: local
+        script: /scripts/k6_load.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 20 max VUs, 1m25s max duration (incl. graceful stop):
+              * default: Up to 20 looping VUs for 55s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 04/20 VUs, 1 complete and 0 interrupted iterations
+default   [   2% ] 04/20 VUs  01.0s/55.0s
+
+running (0m02.0s), 08/20 VUs, 6 complete and 0 interrupted iterations
+default   [   4% ] 08/20 VUs  02.0s/55.0s
+
+running (0m03.0s), 12/20 VUs, 13 complete and 0 interrupted iterations
+default   [   5% ] 12/20 VUs  03.0s/55.0s
+
+running (0m04.0s), 16/20 VUs, 21 complete and 0 interrupted iterations
+default   [   7% ] 16/20 VUs  04.0s/55.0s
+
+running (0m05.0s), 19/20 VUs, 37 complete and 0 interrupted iterations
+default   [   9% ] 19/20 VUs  05.0s/55.0s
+
+running (0m06.0s), 20/20 VUs, 55 complete and 0 interrupted iterations
+default   [  11% ] 20/20 VUs  06.0s/55.0s
+
+running (0m07.0s), 20/20 VUs, 75 complete and 0 interrupted iterations
+default   [  13% ] 20/20 VUs  07.0s/55.0s
+
+running (0m08.0s), 20/20 VUs, 94 complete and 0 interrupted iterations
+default   [  15% ] 20/20 VUs  08.0s/55.0s
+
+running (0m09.0s), 20/20 VUs, 113 complete and 0 interrupted iterations
+default   [  16% ] 20/20 VUs  09.0s/55.0s
+
+running (0m10.0s), 20/20 VUs, 130 complete and 0 interrupted iterations
+default   [  18% ] 20/20 VUs  10.0s/55.0s
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40158->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40194->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40138->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40254->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40182->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40300->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40284->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40216->192.168.10.100:443: read: connection reset by peer"
+
+running (0m11.0s), 20/20 VUs, 145 complete and 0 interrupted iterations
+default   [  20% ] 20/20 VUs  11.0s/55.0s
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40242->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40224->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40266->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:15Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:40204->192.168.10.100:443: read: connection reset by peer"
+
+running (0m12.0s), 20/20 VUs, 159 complete and 0 interrupted iterations
+default   [  22% ] 20/20 VUs  12.0s/55.0s
+
+running (0m13.0s), 20/20 VUs, 170 complete and 0 interrupted iterations
+default   [  24% ] 20/20 VUs  13.0s/55.0s
+
+running (0m14.0s), 20/20 VUs, 184 complete and 0 interrupted iterations
+default   [  25% ] 20/20 VUs  14.0s/55.0s
+
+running (0m15.0s), 20/20 VUs, 193 complete and 0 interrupted iterations
+default   [  27% ] 20/20 VUs  15.0s/55.0s
+
+running (0m16.0s), 20/20 VUs, 203 complete and 0 interrupted iterations
+default   [  29% ] 20/20 VUs  16.0s/55.0s
+
+running (0m17.0s), 20/20 VUs, 216 complete and 0 interrupted iterations
+default   [  31% ] 20/20 VUs  17.0s/55.0s
+
+running (0m18.0s), 20/20 VUs, 227 complete and 0 interrupted iterations
+default   [  33% ] 20/20 VUs  18.0s/55.0s
+
+running (0m19.0s), 20/20 VUs, 238 complete and 0 interrupted iterations
+default   [  35% ] 20/20 VUs  19.0s/55.0s
+
+running (0m20.0s), 20/20 VUs, 253 complete and 0 interrupted iterations
+default   [  36% ] 20/20 VUs  20.0s/55.0s
+
+running (0m21.0s), 20/20 VUs, 266 complete and 0 interrupted iterations
+default   [  38% ] 20/20 VUs  21.0s/55.0s
+
+running (0m22.0s), 20/20 VUs, 277 complete and 0 interrupted iterations
+default   [  40% ] 20/20 VUs  22.0s/55.0s
+
+running (0m23.0s), 20/20 VUs, 292 complete and 0 interrupted iterations
+default   [  42% ] 20/20 VUs  23.0s/55.0s
+
+running (0m24.0s), 20/20 VUs, 303 complete and 0 interrupted iterations
+default   [  44% ] 20/20 VUs  24.0s/55.0s
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+
+running (0m25.0s), 20/20 VUs, 316 complete and 0 interrupted iterations
+default   [  45% ] 20/20 VUs  25.0s/55.0s
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+time="2026-12-09T13:22:29Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+
+running (0m26.0s), 20/20 VUs, 335 complete and 0 interrupted iterations
+default   [  47% ] 20/20 VUs  26.0s/55.0s
+
+running (0m27.0s), 20/20 VUs, 358 complete and 0 interrupted iterations
+default   [  49% ] 20/20 VUs  27.0s/55.0s
+
+running (0m28.0s), 20/20 VUs, 380 complete and 0 interrupted iterations
+default   [  51% ] 20/20 VUs  28.0s/55.0s
+
+running (0m29.0s), 20/20 VUs, 403 complete and 0 interrupted iterations
+default   [  53% ] 20/20 VUs  29.0s/55.0s
+
+running (0m30.0s), 20/20 VUs, 421 complete and 0 interrupted iterations
+default   [  55% ] 20/20 VUs  30.0s/55.0s
+
+running (0m31.0s), 20/20 VUs, 441 complete and 0 interrupted iterations
+default   [  56% ] 20/20 VUs  31.0s/55.0s
+
+running (0m32.0s), 20/20 VUs, 463 complete and 0 interrupted iterations
+default   [  58% ] 20/20 VUs  32.0s/55.0s
+
+running (0m33.0s), 20/20 VUs, 484 complete and 0 interrupted iterations
+default   [  60% ] 20/20 VUs  33.0s/55.0s
+
+running (0m34.0s), 20/20 VUs, 503 complete and 0 interrupted iterations
+default   [  62% ] 20/20 VUs  34.0s/55.0s
+
+running (0m35.0s), 20/20 VUs, 526 complete and 0 interrupted iterations
+default   [  64% ] 20/20 VUs  35.0s/55.0s
+
+running (0m36.0s), 20/20 VUs, 546 complete and 0 interrupted iterations
+default   [  65% ] 20/20 VUs  36.0s/55.0s
+
+running (0m37.0s), 20/20 VUs, 570 complete and 0 interrupted iterations
+default   [  67% ] 20/20 VUs  37.0s/55.0s
+
+running (0m38.0s), 20/20 VUs, 589 complete and 0 interrupted iterations
+default   [  69% ] 20/20 VUs  38.0s/55.0s
+
+running (0m39.0s), 20/20 VUs, 610 complete and 0 interrupted iterations
+default   [  71% ] 20/20 VUs  39.0s/55.0s
+
+running (0m40.0s), 20/20 VUs, 633 complete and 0 interrupted iterations
+default   [  73% ] 20/20 VUs  40.0s/55.0s
+
+running (0m41.0s), 20/20 VUs, 653 complete and 0 interrupted iterations
+default   [  75% ] 20/20 VUs  41.0s/55.0s
+
+running (0m42.0s), 20/20 VUs, 676 complete and 0 interrupted iterations
+default   [  76% ] 20/20 VUs  42.0s/55.0s
+
+running (0m43.0s), 20/20 VUs, 695 complete and 0 interrupted iterations
+default   [  78% ] 20/20 VUs  43.0s/55.0s
+
+running (0m44.0s), 20/20 VUs, 720 complete and 0 interrupted iterations
+default   [  80% ] 20/20 VUs  44.0s/55.0s
+
+running (0m45.0s), 20/20 VUs, 739 complete and 0 interrupted iterations
+default   [  82% ] 20/20 VUs  45.0s/55.0s
+
+running (0m46.0s), 20/20 VUs, 759 complete and 0 interrupted iterations
+default   [  84% ] 20/20 VUs  46.0s/55.0s
+
+running (0m47.0s), 20/20 VUs, 777 complete and 0 interrupted iterations
+default   [  85% ] 20/20 VUs  47.0s/55.0s
+
+running (0m48.0s), 20/20 VUs, 796 complete and 0 interrupted iterations
+default   [  87% ] 20/20 VUs  48.0s/55.0s
+
+running (0m49.0s), 20/20 VUs, 816 complete and 0 interrupted iterations
+default   [  89% ] 20/20 VUs  49.0s/55.0s
+
+running (0m50.0s), 20/20 VUs, 837 complete and 0 interrupted iterations
+default   [  91% ] 20/20 VUs  50.0s/55.0s
+
+running (0m51.0s), 19/20 VUs, 857 complete and 0 interrupted iterations
+default   [  93% ] 19/20 VUs  51.0s/55.0s
+
+running (0m52.0s), 13/20 VUs, 875 complete and 0 interrupted iterations
+default   [  95% ] 13/20 VUs  52.0s/55.0s
+
+running (0m53.0s), 11/20 VUs, 886 complete and 0 interrupted iterations
+default   [  96% ] 11/20 VUs  53.0s/55.0s
+time="2026-12-09T13:22:58Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:36276->192.168.10.100:443: read: connection reset by peer"
+
+running (0m54.0s), 06/20 VUs, 897 complete and 0 interrupted iterations
+default   [  98% ] 06/20 VUs  54.0s/55.0s
+time="2026-12-09T13:22:58Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:32882->192.168.10.100:443: read: connection reset by peer"
+time="2026-12-09T13:22:59Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": read tcp 192.168.10.30:36288->192.168.10.100:443: read: connection reset by peer"
+
+running (0m55.0s), 03/20 VUs, 902 complete and 0 interrupted iterations
+default   [ 100% ] 03/20 VUs  55.0s/55.0s
+
+running (0m56.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (0m57.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (0m58.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (0m59.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m00.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m01.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m02.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m03.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m04.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m05.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m06.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m07.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+running (1m08.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+time="2026-12-09T13:23:12Z" level=warning msg="Request Failed" error="Post \"https://192.168.10.100/v1/chat/completions\": request timeout"
+
+running (1m09.0s), 01/20 VUs, 904 complete and 0 interrupted iterations
+default ↓ [ 100% ] 03/20 VUs  55s
+
+=== ModelPort Lite k6 summary ===
+target            : https://192.168.10.100  mode=s1_drill  model=frontier  repeat_ratio=0.2
+requests          : 905  (13.07 req/s)
+dropped iters     : 0
+latency ms        : avg 380.63  p90 422.00  p95 438.55  p99 561.51  max 15001.02
+failed (non-200)  : 2.65 %
+cache hit rate    : 22.43 %
+fallbacks         : 396
+429 / 5xx         : 0 / 0
+mock cost/request : avg $0.000095
+thresholds        : http_req_failed=FAIL  http_req_duration{expected_response:true}=PASS  checks=FAIL
+
+running (1m09.3s), 00/20 VUs, 905 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/20 VUs  55s
+time="2026-12-09T13:23:16Z" level=error msg="thresholds on metrics 'checks, http_req_failed' have been crossed"

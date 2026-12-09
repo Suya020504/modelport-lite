@@ -17,7 +17,7 @@
   </defs>
   <rect class="bg" width="960" height="460" />
   <text x="32" y="34" class="title">ModelPort Lite — 캐시 적중률 × sLLM 오프로딩 월 총비용 민감도 및 손익분기</text>
-  <text x="32" y="54" class="sub">가정: 임직원 5,000명 · 월 110만 건 · 1,200 tok/req · Frontier $3.00/1M · sLLM $0.40/1M(캐시 미스 분모) · 4-VM 고정비 $128/월 (합성 단가표)</text>
+  <text x="32" y="54" class="sub">가정: 임직원 5,000명 · 월 110만 건 · 1,200 tok/req · Frontier $3.00/1M · sLLM $0.40/1M(캐시 미스 분모) · 5-VM HA 고정비 $202/월 (합성 단가)</text>
   <rect class="plot" x="88" y="74" width="622" height="314" />
   <line class="grid" x1="88" y1="388.0" x2="710" y2="388.0" />
   <text x="78" y="392.0" text-anchor="end" class="mono">$0</text>
@@ -45,36 +45,36 @@
   <text x="710.0" y="406" text-anchor="middle" class="mono">50%</text>
   <line x1="88" y1="105.4" x2="710" y2="105.4" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="6 4" />
   <text x="704" y="99.4" text-anchor="end" class="base">기준 API 비용 (캐시·sLLM 미적용): $3,960/월</text>
-  <line x1="128.2" y1="74" x2="128.2" y2="388" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />
-  <text x="134.2" y="92" class="warn">손익분기 3.23% (sLLM 0%)</text>
-  <line x1="506.8" y1="74" x2="506.8" y2="388" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="4 3" />
-  <text x="500.8" y="378" text-anchor="end" font-family="Noto Sans KR, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#0F766E">Solid Cloud k6 실측 HIT 33.67%</text>
-  <polyline fill="none" stroke="#64748B" stroke-width="2.6" stroke-dasharray="6 4" points="88.0,96.3 212.4,124.5 336.8,152.8 523.4,195.2 710.0,237.6" />
-  <circle cx="88.0" cy="96.3" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="212.4" cy="124.5" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="336.8" cy="152.8" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="523.4" cy="195.2" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="710.0" cy="237.6" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
-  <polyline fill="none" stroke="#1D4ED8" stroke-width="2.6" points="88.0,133.0 212.4,157.6 336.8,182.2 523.4,219.1 710.0,255.9" />
-  <circle cx="88.0" cy="133.0" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
-  <text x="88.0" y="149.0" text-anchor="middle" class="note">$3,573</text>
-  <circle cx="212.4" cy="157.6" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="336.8" cy="182.2" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
-  <text x="336.8" y="172.2" text-anchor="middle" class="note">$2,884</text>
-  <circle cx="523.4" cy="219.1" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
-  <text x="523.4" y="209.1" text-anchor="middle" class="note">$2,367</text>
-  <circle cx="710.0" cy="255.9" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
-  <text x="710.0" y="245.9" text-anchor="middle" class="note">$1,851</text>
-  <polyline fill="none" stroke="#15803D" stroke-width="2.6" stroke-dasharray="3 3" points="88.0,169.7 212.4,190.7 336.8,211.6 523.4,242.9 710.0,274.3" />
-  <circle cx="88.0" cy="169.7" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="212.4" cy="190.7" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="336.8" cy="211.6" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="523.4" cy="242.9" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
-  <circle cx="710.0" cy="274.3" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
+  <line x1="151.5" y1="74" x2="151.5" y2="388" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />
+  <text x="157.5" y="92" class="warn">손익분기 5.10% (sLLM 0%)</text>
+  <line x1="515.8" y1="74" x2="515.8" y2="388" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="4 3" />
+  <text x="509.8" y="378" text-anchor="end" font-family="Noto Sans KR, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#0F766E">5-VM Solid Cloud k6 실측 HIT 34.39%</text>
+  <polyline fill="none" stroke="#64748B" stroke-width="2.6" stroke-dasharray="6 4" points="88.0,91.0 212.4,119.2 336.8,147.5 523.4,189.9 710.0,232.3" />
+  <circle cx="88.0" cy="91.0" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="212.4" cy="119.2" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="336.8" cy="147.5" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="523.4" cy="189.9" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="710.0" cy="232.3" r="4.2" fill="#64748B" stroke="#FFFFFF" stroke-width="1.5" />
+  <polyline fill="none" stroke="#1D4ED8" stroke-width="2.6" points="88.0,127.7 212.4,152.3 336.8,176.9 523.4,213.8 710.0,250.7" />
+  <circle cx="88.0" cy="127.7" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
+  <text x="88.0" y="143.7" text-anchor="middle" class="note">$3,647</text>
+  <circle cx="212.4" cy="152.3" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="336.8" cy="176.9" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
+  <text x="336.8" y="166.9" text-anchor="middle" class="note">$2,958</text>
+  <circle cx="523.4" cy="213.8" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
+  <text x="523.4" y="203.8" text-anchor="middle" class="note">$2,441</text>
+  <circle cx="710.0" cy="250.7" r="4.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" />
+  <text x="710.0" y="240.7" text-anchor="middle" class="note">$1,925</text>
+  <polyline fill="none" stroke="#15803D" stroke-width="2.6" stroke-dasharray="3 3" points="88.0,164.5 212.4,185.4 336.8,206.3 523.4,237.7 710.0,269.0" />
+  <circle cx="88.0" cy="164.5" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="212.4" cy="185.4" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="336.8" cy="206.3" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="523.4" cy="237.7" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
+  <circle cx="710.0" cy="269.0" r="4.2" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5" />
   <line class="axis" x1="88" y1="74" x2="88" y2="388" />
   <line class="axis" x1="88" y1="388" x2="710" y2="388" />
   <text x="399.0" y="436" text-anchor="middle" class="lbl">부서 격리 Redis 정확일치 캐시 적중률 (%)</text>
-  <text x="24" y="231.0" text-anchor="middle" class="lbl" transform="rotate(-90 24 231.0)">월 총비용 (API + 4-VM $128, USD)</text>
+  <text x="24" y="231.0" text-anchor="middle" class="lbl" transform="rotate(-90 24 231.0)">월 총비용 (API + 5-VM HA $202, USD)</text>
   <rect class="card" x="728" y="74" width="218" height="176" />
   <text x="742" y="98" class="lbl">민감도 시나리오 (총 월 비용)</text>
   <line x1="742" y1="124" x2="770" y2="124" stroke="#64748B" stroke-width="2.6" stroke-dasharray="6 4" />
@@ -88,8 +88,8 @@
   <text x="776" y="208" font-family="Noto Sans KR, Segoe UI, sans-serif" font-size="9.5" fill="#475569">(적극 경량화)</text>
   <rect class="card" x="728" y="264" width="218" height="124" />
   <text x="742" y="286" class="lbl">목표(HIT 35% · sLLM 15%)</text>
-  <text x="742" y="308" class="mono">월 총비용: $2,367.38</text>
-  <text x="742" y="328" class="note">순절감: -$1,592.62/월 (40.2%)</text>
-  <text x="742" y="348" class="mono">연 순절감: $19,111.44</text>
-  <text x="742" y="368" class="sub">임직원 1인당: $0.473/월</text>
+  <text x="742" y="308" class="mono">월 총비용: $2,441.38</text>
+  <text x="742" y="328" class="note">순절감: -$1,518.62/월 (38.3%)</text>
+  <text x="742" y="348" class="mono">연 순절감: $18,223.44</text>
+  <text x="742" y="368" class="sub">임직원 1인당: $0.488/월</text>
 </svg>

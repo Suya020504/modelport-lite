@@ -45,16 +45,20 @@ scrape_configs:
       - targets: ['edge-app-2:9100']
         labels: { host: edge-app-2, role: edge }
       - targets: ['data-core:9100']
-        labels: { host: data-core, role: data }
+        labels: { host: data-core-1, role: data-primary }
+      - targets: ['data-core-2:9100']
+        labels: { host: data-core-2, role: data-standby }
       - targets: ['model-ops:9100']
         labels: { host: model-ops, role: ops }
 
   - job_name: postgres
     static_configs:
       - targets: ['data-core:9187']
-        labels: { host: data-core }
+        labels: { host: data-core-1, role: primary }
+      - targets: ['data-core-2:9187']
+        labels: { host: data-core-2, role: standby }
 
   - job_name: redis
     static_configs:
       - targets: ['data-core:9121']
-        labels: { host: data-core }
+        labels: { host: data-core-1 }

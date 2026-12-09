@@ -36,17 +36,19 @@
 
 ### Q7. "PII 가드레일이 정규식 기반이면 우회되거나 정상 숫자를 오탐하지 않나요? 그리고 LLM 출력에 PII가 섞여 나오면요?"
 - **답변**:
-  - **오탐 제거**: 실제 Solid Cloud S4 테스트에서 `Math.random()` 소수점 16자리가 카드번호로 오탐(`card 140건`)되는 문제를 포착했고, 즉시 **Luhn 체크섬 + 소수점/연속숫자 경계 배제(`(?<![\d.])`)**를 적용해 오탐을 제거했습니다.
-  - **우회 강화 (2차 레드팀 우회 입력 5종 추가 봉쇄)**: NFKC(전각 `０１０` → `010`), 제로폭 문자 제거, **유니코드 하이픈(`U+2010..U+2015`) ASCII 정규화**, 하이픈 생략 13자리 달력 유효 주민번호, **혼합 구분자(`010-1234 5678`, `4111 1111-1111 1111`)**, **15자리 Amex 카드(`378282246310005`)**, **`+82` 국제번호(`+821012345678`)**를 모두 차단하며, ReDoS 방어를 위해 `max_prompt_chars`를 정규식보다 먼저 검사합니다.
+  - **오탐 제거 & 5-VM 클린 재실측**: 초기 4-VM Solid Cloud S4 테스트에서 `Math.random()` 소수점 16자리가 카드번호로 오탐(`card 140건`)되는 문제를 포착했고, 즉시 **Luhn 체크섬 + 소수점/연속숫자 경계 배제(`(?<![\d.])`)**를 적용해 **5-VM S4 클린 재실측(`1,677` 요청, `checks 100.00% 1,821/1,821`, `card 12건` — 소수점 오탐 0건)**으로 완전 재입증했습니다.
+  - **우회 강화 & 콘솔 422 분리**: NFKC(전각 `０１０` → `010`), 제로폭 문자 제거, **유니코드 하이픈(`U+2010..U+2015`) ASCII 정규화**, 하이픈 생략 13자리 달력 유효 주민번호, **혼합 구분자**, **15자리 Amex 카드**, **`+82` 국제번호**를 모두 차단하며 ReDoS 방어를 위해 `max_prompt_chars`를 정규식보다 먼저 검사합니다. 웹 콘솔(`console.html`)에서도 `HTTP 422`를 `error.type`별로 엄격 분리해 `pii_detected`만 PII 차단 카운터에 집계하고 `idempotency_payload_mismatch`는 요청 키 충돌로 분리 표시합니다.
   - **양방향 방어 및 정직한 경계**: 업스트림 응답 텍스트에도 `redact_pii()`를 실행해 `[REDACTED:<TYPE>]` 마스킹 및 `X-ModelPort-Output-Redacted: true` 헤더를 반환합니다. 검증 코퍼스 외의 비정형 자연어 문맥 기밀(예: 연봉 텍스트)이나 Base64 인코딩은 정규식 한계로 명시했고, 5만 명 확장 시 Stage 2.5 한국어 NER/DLP 결합 로드맵을 `docs/ADR.md`에 문서화했습니다.
 
-### Q8. "Keepalived VIP `2초` 페일오버는 내부망 기준인데, 외부 VPN에서 들어오는 `443` 트래픽도 자동 전환되나요?"
-- **답변**: 정직하게 구분해서 말씀드리겠습니다. Solid Cloud 2.0(CloudStack 학생 쿼터)의 단일 Source NAT IP(`10.0.1.95`)는 외부 `443` 포트를 단일 사설 IP(`192.168.10.10`)에만 정적 포워딩할 수 있고 매니지드 L4 LB 리소스가 없어, 외부 포트는 `443→edge-app-1`, `8443→edge-app-2`로 분리했습니다. 따라서 Keepalived VRRP VIP(`.100`) `2초` 자동 전환은 내부망(또는 상용 환경의 내부 게이트웨이 구간) 기준 실측이며, AWS/NCP 상용 전환 시에는 앞단을 매니지드 ALB/NLB로 대체하는 것이 ADR-004의 표준 설계입니다.
+### Q8. "Keepalived VIP 전환은 내부망 기준인데, 외부 VPN에서 들어오는 `443` 트래픽도 자동 전환되나요? 그리고 DB Primary가 죽으면요?"
+- **답변**: 정직하게 두 계층을 구분해 말씀드리겠습니다.
+  1. **Edge North-South vs East-West VIP**: Solid Cloud 2.0(CloudStack 학생 쿼터)의 단일 Source NAT IP(`10.0.1.105`)는 외부 `443` 포트를 단일 사설 IP(`192.168.10.10`)에만 정적 포워딩할 수 있어 외부 포트는 `443→edge-app-1`, `8443→edge-app-2`로 분리했습니다. Keepalived VRRP VIP(`.100`) 전환은 내부망 기준 실측(Before 단일 Edge `20초` `HTTP 000` 중단 → After 동시 20-VU 부하 중 `/healthz` `55/55 HTTP 200`, 실시간 채팅 `881/905 = 97.35%`, `0 5xx`, `396` 폴백; VRRP 전환/선점 복귀 순간의 진행 중 TCP reset `24건`도 투명하게 규명)이며, 상용 클라우드 이전 시 매니지드 ALB/NLB로 대체합니다.
+  2. **PostgreSQL 16 Primary → Standby 무재기동 자동 복구**: 5-VM HA 업그레이드에서 `data-core-2` Hot Standby(`replay_lag_bytes=0`)를 추가하고, 게이트웨이에 `PG_HOST=.20,.21` + `psycopg 3` `target_session_attrs=read-write`를 적용했습니다. Primary 중단 시 Fail-Closed(`503`)로 무과금 호출을 0건 봉쇄한 뒤, `SELECT pg_promote(true, 60)`(`4초`) 직후 **컨테이너 재기동·`.env` 수정 없이 `12초` 만에 양쪽 Edge 쓰기 복구(`5/5` 카나리 무손실)**를 실증했습니다. (비동기 복제 + 수동 승격 한계는 상용 Patroni/etcd로 확장.)
 
-### Q9. "k6 부하 테스트에서 Improved의 RPS가 `+12.5%` 늘었는데, 왜 p95는 `424.9ms → 423.7ms`로 거의 그대로인가요?"
-- **답변**: 두 가지 통계·부하 모델 이유가 명확히 겹칩니다.
-  1. **분위수 특성**: 반복 질의가 `33.67%`이므로 나머지 `66.33%`는 여전히 `mock-frontier`(인위 지연 `350±50ms`)를 거칩니다. 따라서 `p95`는 항상 Cache MISS 집단 꼬리에 위치합니다. 대신 전체 평균 지연(`avg`)은 `-32.2%`, 요청당 모의 비용은 `-28.6%` 대폭 줄었습니다.
-  2. **Closed-Model(VU 고정) 특성**: `k6`의 `ramping-vus`는 응답이 빨라진 만큼 같은 VU가 더 많은 요청을 보내므로, Improved에서 평균 응답 시간이 빨라지자 처리량이 자동으로 `28.94 → 32.55 RPS`로 증가했습니다. 절대 포화 한계(knee point)를 엄밀히 비교할 때는 `constant-arrival-rate`(Open-Model) 테스트를 추가하는 것이 정석입니다.
+### Q9. "k6 부하 테스트에서 Improved의 RPS가 올랐는데, 앱 증설(1→2대) 덕분인가요 캐시(OFF→ON) 덕분인가요? 그리고 왜 p95는 크게 안 줄었나요?"
+- **답변**: 두 요인을 분리하기 위해 **동일 조건(75s, `REPEAT_RATIO=0.35`, 매 실험 전 `Redis FLUSHDB`)에서 `2×2` 통제 요인 실험(`evidence/w13_factorial_2x2.log`)**을 직접 실측했습니다.
+  1. **기여도 정량 분리**: `1app_off(34.40 RPS, avg 409.4ms, $0.000242)` → `1app_on(38.39 RPS +11.6%, avg 288.3ms -29.6%, $0.000170 -29.8%)` vs `2app_off(34.96 RPS +1.6%, avg 401.5ms -1.9%, p95 459.1ms -8.0ms)` → `2app_on(38.70 RPS +12.5%, avg 282.8ms -30.9%, p95 451.9ms -15.2ms)`. **평균 지연·RPS 상승의 ~90%와 단가 절감의 100%는 Redis 캐시 기여**이며, **2대 Edge 수평 확장은 꼬리 지연(`p95 -8~10ms`) 완화와 N+1 무중단 가용성 확보**가 핵심 가치입니다.
+  2. **분위수·부하 모델(Closed vs Open) & CPU 스로틀링**: 반복 질의가 `~34%`이므로 `p95`는 항상 `mock-frontier(350±50ms)` MISS 구간 꼬리에 위치합니다. Closed-Model 한계를 보완하기 위해 **Open-Model(`ramping-arrival-rate 15→55 req/s`, `2,812 reqs`, `dropped_iterations=0`, `p95 453.4ms`)**과 **cgroup v2 CPU 제한 실험(`0.25 vs 1.00 CPU` → `45.87→221.69 RPS 4.83×`, `p95 1,803.8→340.7ms -81.1%`)**까지 별도 실증했습니다. 또한 110초 시험 오류 `0/3,556`건은 30일 누적 가용성 SLO `99.5%`(미측정)와 엄격히 분리해 보고합니다.
 
 ### Q10. "왜 Docker Compose에서 `network_mode: host`를 썼나요? 보안상 컨테이너 격리가 약해지지 않나요?"
 - **답변**: Solid Cloud 2.0은 `securitygroupsenabled = false` 환경이라 VM 간 동-서(East-West) 방화벽을 오직 호스트 `ufw`에 의존합니다. Docker 기본 브리지 포트 매핑(`ports: "5432:5432"`)을 쓰면 Docker가 `iptables` `PREROUTING`/`DOCKER-USER` 체인을 선점해 **`ufw deny` 규칙을 완전히 우회**해 DB/Redis가 내부망 전체에 열려버립니다. `network_mode: host` + `127.0.0.1`/사설 IP 명시 바인딩으로 `ufw`를 100% 강제하는 동시에, 컨테이너 내부는 비루트 `USER 10001:10001`, `read_only: true`, `cap_drop: ALL`, `no-new-privileges`로 보강해 양쪽 보안을 균형 있게 잡았습니다.
@@ -57,7 +59,7 @@
 
 1. **0:00~0:30 — 아키텍처 & 실시간 헬스 스트립**:
    - 로컬 실행(`uvicorn` 또는 `docker compose up`) 후 `http://localhost:8000/` 접속.
-   - 상단 `/readyz` 실시간 3분할 헬스 스트립(`GW edge-app-1 · PG 정상 · Redis 정상`)과 **5단계 파이프라인 클릭 기술 스펙 드로어**(`04 팀 예산 체크` 클릭 → `SELECT ... FOR UPDATE + 월 롤오버 + TTL 회수` 즉시 확인).
+   - 상단 `/readyz` 실시간 3분할 헬스 스트립(실제 연결 백엔드 기반: 클라우드 `PG 정상 · Redis 정상` / 로컬 `SQLite 정상 · 로컬캐시 정상`)과 **5단계 파이프라인 클릭 기술 스펙 드로어**(`04 팀 예산 체크` 클릭 → `SELECT ... FOR UPDATE + 월 롤오버 + TTL 회수` 즉시 확인).
 2. **0:30~1:15 — 15초 자동 투어 (`▶ 15초 자동 투어` 1클릭)**:
    - ① `02 중복 질문 0원 체험`: 1회차 `MISS` vs 2회차 `HIT $0` **Before/After 비교 카드**(속도 `4~6×` 향상, 비용 `$0`) 확인.
    - ② `03 개인정보 유출 차단`: 주민번호 + 전각 `０１０` 우회 문자가 **보안 X-Ray 스캐너**에서 실시간 하이라이트되고 서버에서 `HTTP 422` 차단 + **Zero-Persistence 영수증**(원문 DB/Redis 0건 저장) 출력.
@@ -67,4 +69,4 @@
    - `중복결제 방지 키(Idempotency-Key) 포함` 체크 후 동일 질문 2회 전송 → `중복결제 차단 ($0 재과금 방지)` 증명.
    - 관리자 키 없이 `05 AI 장애 자동 전환` 클릭 → 막히지 않는 **Dry-Run 시뮬레이션** 또는 관리자 키 연결 후 실서버 `frontier 503 → sllm` 자동 폴백 시연.
 4. **2:15~3:00 — DevSecOps & Solid Cloud 실측 증빙 마무리**:
-   - GitHub Actions 5개 녹색 잡(Gitleaks, Blocking Trivy Config + OPA 5/5 차단 + Promtool 21규칙, **Multi-Stage Docker Build + Commit SHA + Blocking Trivy Image**, Unit 73건, **Real PostgreSQL 16 `modelport_app` 동시성·RBAC 2건 = 총 75건**)과 `docs/ADR.md`, `scenarios/S1`, `scenarios/S4` 제시로 마무리.
+   - GitHub Actions 5개 녹색 잡(Gitleaks, Blocking Trivy Config + OPA 5/5 차단 + Promtool 21규칙, **Multi-Stage Docker Build + Commit SHA + Blocking Trivy Image**, Unit 75건, **Real PostgreSQL 16 `modelport_app` 동시성·RBAC 2건 = 총 77건**)과 `docs/ADR.md`, `scenarios/S1`, `scenarios/S4` 제시로 마무리.

@@ -1,0 +1,17 @@
+# W10 Multi-Stage Docker Build & Container Security Metrics
+captured_utc=2026-12-09T13:03:19Z
+git_sha=508118d
+
+--- edge-app-1: modelport/gateway:1.0.0 multi-stage rebuild timing (cold --no-cache vs cached source-only) ---
+cold_nocache_build_seconds=87
+cached_code_only_rebuild_seconds=8
+REPOSITORY:TAG            SIZE
+modelport/gateway:1.0.0   413MB
+oci_revision=508118d
+runtime_uid=uid=10001 gid=10001 groups=10001
+pip_setuptools_present=0
+
+--- model-ops-1: modelport/mock-llm:1.0.0 image size & UID ---
+REPOSITORY:TAG             SIZE
+modelport/mock-llm:1.0.0   244MB
+runtime_uid=uid=10001 gid=10001 groups=10001

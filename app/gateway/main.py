@@ -221,6 +221,17 @@ def create_app(
         pg_ok = await run_in_threadpool(store.ping)
         redis_ok = True if (cache is None or not settings.cache_enabled) else await run_in_threadpool(cache.ping)
         ok = pg_ok and redis_ok
+        store_kind = (
+            "postgresql"
+            if type(store).__name__ == "PostgresStore"
+            else ("sqlite" if "SQLite" in type(store).__name__ else settings.store_backend)
+        )
+        cache_client = getattr(cache, "_client", None) if cache is not None else None
+        cache_kind = (
+            "disabled"
+            if (cache is None or not settings.cache_enabled)
+            else ("local_memory" if type(cache_client).__name__ == "_LocalTTLRedisClient" else "redis")
+        )
         return JSONResponse(
             {
                 "status": "ready" if ok else "degraded",
@@ -228,6 +239,10 @@ def create_app(
                 "upstream_mode": settings.upstream_mode,
                 "providers": settings.active_provider_labels(),
                 "agent_harness": "pydantic-ai",
+                "backends": {
+                    "store": store_kind,
+                    "cache": cache_kind,
+                },
                 "checks": {
                     "postgres": "ok" if pg_ok else "down",
                     "redis": "disabled" if not settings.cache_enabled else ("ok" if redis_ok else "down"),

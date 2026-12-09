@@ -1,0 +1,10 @@
+# W09 Horizontal Count-Scaling Preview (edge_app 2 -> 3 VMs, NOT applied)
+detailed_exitcode=2 (expected 2 = changes present)
+module.data_core.cloudstack_instance.this[1]: Refreshing state... [id=16b54126-80c2-40d9-b069-e02a6d10dd0a]
+module.model_ops.cloudstack_instance.this[0]: Refreshing state... [id=52ce6dbb-462a-4e0b-ac90-936661a8aaea]
+module.edge_app.cloudstack_instance.this[0]: Refreshing state... [id=6e717547-f8a9-476c-8beb-86622317dd76]
+module.data_core.cloudstack_instance.this[0]: Refreshing state... [id=2d4886c5-73af-4c8a-9095-c8c9bf8356fa]
+module.edge_app.cloudstack_instance.this[1]: Refreshing state... [id=19e5eb9e-a061-4298-a191-759196476498]
+  # module.edge_app.cloudstack_instance.this[2] will be created
+  + resource "cloudstack_instance" "this" {
+Plan: 5 to add, 0 to change, 4 to destroy.

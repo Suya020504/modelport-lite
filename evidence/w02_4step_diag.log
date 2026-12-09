@@ -1,0 +1,39 @@
+# W02 4-Step Web Service Diagnostic (Process -> Port -> Localhost -> External VPN)
+captured_utc=2026-12-09T13:07:21Z
+--- Step 1: Process & Container Health (edge-app-1) ---
+NAME                             IMAGE                                                                     COMMAND                  SERVICE         CREATED         STATUS                   PORTS
+modelport-edge-gateway-1         sha256:0e818999071e507a8520bcb208d44a2de3230957a0f78fca9799efbaa32d3a45   "uvicorn --factory g…"   gateway         5 minutes ago   Up 5 minutes (healthy)   
+modelport-edge-nginx-1           nginx:1.27-alpine                                                         "/docker-entrypoint.…"   nginx           5 minutes ago   Up 5 minutes (healthy)   
+modelport-edge-node-exporter-1   prom/node-exporter:v1.8.2                                                 "/bin/node_exporter …"   node-exporter   5 minutes ago   Up 5 minutes             
+keepalived=active
+--- Step 2: Listening Sockets (ss -tlnp) ---
+LISTEN 0      511          0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=9735,fd=7),("nginx",pid=9734,fd=7),("nginx",pid=9643,fd=7))
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=9735,fd=6),("nginx",pid=9734,fd=6),("nginx",pid=9643,fd=6))
+LISTEN 0      2048         0.0.0.0:8000       0.0.0.0:*    users:(("uvicorn",pid=9567,fd=6))                                              
+LISTEN 0      4096               *:9100             *:*    users:(("node_exporter",pid=9566,fd=3))                                        
+--- Step 3: Localhost Probe (127.0.0.1) ---
+HTTP/2 200 
+server: nginx
+date: Wed, 09 Dec 2026 13:07:22 GMT
+content-type: application/json
+content-length: 53
+x-request-id: 556406aae2284aaa84e41664b4479287
+x-correlation-id: 63b82991911fbec8f578448db12be842
+x-modelport-node: edge-app-2
+cache-control: no-store
+x-content-type-options: nosniff
+x-content-type-options: nosniff
+x-frame-options: DENY
+--- Step 4: External VPN Probe (https://10.0.1.105/healthz) ---
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 09 Dec 2026 13:07:23 GMT
+Content-Type: application/json
+Content-Length: 53
+Connection: keep-alive
+x-request-id: f21b8bf92eb1408f85fd5819b6ec8c1d
+x-correlation-id: f93e30b0f8738257339931ddf254b170
+x-modelport-node: edge-app-1
+cache-control: no-store
+x-content-type-options: nosniff
+X-Content-Type-Options: nosniff

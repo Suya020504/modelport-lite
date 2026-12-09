@@ -10,7 +10,7 @@
             {
               "cidr_list": ["10.8.0.0/24", "10.0.0.0/24"],
               "protocol": "tcp",
-              "ports": ["2201-2204"]
+              "ports": ["2201-2205"]
             },
             {
               "cidr_list": ["10.8.0.0/24", "10.0.0.0/24"],
@@ -71,6 +71,17 @@
     },
     {
       "address": "module.data_core.cloudstack_instance.this[0]",
+      "type": "cloudstack_instance",
+      "change": {
+        "actions": ["create"],
+        "after": {
+          "expunge": true,
+          "root_disk_size": 20
+        }
+      }
+    },
+    {
+      "address": "module.data_core.cloudstack_instance.this[1]",
       "type": "cloudstack_instance",
       "change": {
         "actions": ["create"],

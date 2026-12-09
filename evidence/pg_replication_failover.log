@@ -1,0 +1,60 @@
+# ModelPort Lite PostgreSQL 16 Streaming Replication & Primary->Standby Failover Drill
+captured_utc=2026-12-09T13:26:29Z
+replication_mode=async_streaming (honest RPO reporting: acknowledged canary ledger verification)
+
+--- Step 1: Pre-halt replication state & LSN lag under active canary writes ---
+pg-failover-canary-1
+INSERT 0 1
+pg-failover-canary-2
+INSERT 0 1
+pg-failover-canary-3
+INSERT 0 1
+pg-failover-canary-4
+INSERT 0 1
+pg-failover-canary-5
+INSERT 0 1
+ application_name |  client_addr  |   state   | sync_state | sent_lsn  | flush_lsn | replay_lsn | replay_lag_bytes 
+------------------+---------------+-----------+------------+-----------+-----------+------------+------------------
+ walreceiver      | 192.168.10.21 | streaming | async      | 0/5964678 | 0/5964678 | 0/5964678  |                0
+(1 row)
+
+Standby pre-halt canary count:
+t|5
+
+--- Step 2: Halt ONLY PostgreSQL Primary on data-core-1 (split drill: Redis stays up) ---
+T0_primary_halt_utc=2026-12-09T13:26:34Z
+--- Step 3: Verify Fail-Closed HTTP 503 while no Primary exists ---
+fail_closed_http_code=503
+
+--- Step 4: Promote data-core-2 Hot Standby via SELECT pg_promote(true, 60) ---
+t
+post_promote_pg_is_in_recovery=f
+T1_standby_promoted_utc=2026-12-09T13:26:38Z
+db_promote_elapsed_s=4s
+
+--- Step 5: Zero-Restart Automatic Primary Discovery via psycopg 3 (PG_HOST=.20,.21 target_session_attrs=read-write) ---
+attempt=1 utc=2026-12-09T13:26:41Z vip_http_code=503
+attempt=2 utc=2026-12-09T13:26:44Z vip_http_code=503
+attempt=3 utc=2026-12-09T13:26:46Z vip_http_code=200
+T2_first_client_write_ok_utc=2026-12-09T13:26:46Z
+end_to_end_client_write_rto_s=12s
+--- Step 6: Verify BOTH edge-app-1 & edge-app-2 write cleanly to promoted data-core-2 ---
+edge-app-1 (:443) write http_code=200
+edge-app-2 (:8443) write http_code=200
+--- Step 7: Verify 5/5 acknowledged pre-halt canaries + new post-promotion audit rows persisted on data-core-2 ---
+ preserved_canaries 
+--------------------
+                  5
+(1 row)
+
+  id   |              ts               | dept_id | event_type | status_code |    node    
+-------+-------------------------------+---------+------------+-------------+------------
+ 31095 | 2026-12-09 13:26:48.233671+00 | dev     | completion |         200 | edge-app-1
+ 31094 | 2026-12-09 13:26:47.592288+00 | dev     | completion |         200 | edge-app-2
+ 31093 | 2026-12-09 13:26:46.932968+00 | dev     | completion |         200 | edge-app-1
+ 31065 | 2026-12-09 13:26:31.654736+00 | dev     | completion |         200 | 
+ 31064 | 2026-12-09 13:26:31.163749+00 | dev     | completion |         200 | 
+(5 rows)
+
+acknowledged_writes_lost_in_trial=0 (5/5 canaries preserved on promoted data-core-2)
+result=PASS

@@ -41,7 +41,34 @@ EOSQL
 if [ -n "${PG_MONITOR_PASSWORD:-}" ]; then
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
          -v mon_pw="$PG_MONITOR_PASSWORD" <<'EOSQL'
-CREATE ROLE modelport_monitor LOGIN PASSWORD :'mon_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'modelport_monitor') THEN
+        CREATE ROLE modelport_monitor LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+    END IF;
+END$$;
+ALTER ROLE modelport_monitor WITH PASSWORD :'mon_pw';
 GRANT pg_monitor TO modelport_monitor;
 EOSQL
+fi
+
+# Least-privilege physical streaming replication role for data-core-2 Hot Standby.
+if [ -n "${PG_REPL_PASSWORD:-}" ]; then
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+         -v repl_pw="$PG_REPL_PASSWORD" <<'EOSQL'
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'modelport_repl') THEN
+        CREATE ROLE modelport_repl LOGIN REPLICATION NOSUPERUSER NOCREATEDB NOCREATEROLE;
+    END IF;
+END$$;
+ALTER ROLE modelport_repl WITH PASSWORD :'repl_pw';
+EOSQL
+
+    STANDBY_CIDR="${DATA_CORE_2_IP:-192.168.10.21}/32"
+    HBA_FILE="${PGDATA}/pg_hba.conf"
+    if [ -f "$HBA_FILE" ] && ! grep -q "modelport_repl" "$HBA_FILE"; then
+        printf '\n# ModelPort Lite: PG16 streaming replication restricted to data-core-2\n' >> "$HBA_FILE"
+        printf 'host replication modelport_repl %s scram-sha-256\n' "$STANDBY_CIDR" >> "$HBA_FILE"
+    fi
 fi

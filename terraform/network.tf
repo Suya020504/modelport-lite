@@ -45,7 +45,7 @@ resource "cloudstack_firewall" "ingress_admin_ssh" {
   rule {
     cidr_list = distinct([var.ssh_allowed_cidr, var.vpn_nat_cidr])
     protocol  = "tcp"
-    ports     = ["2201-2204"]
+    ports     = ["2201-2205"]
   }
 }
 
@@ -90,6 +90,13 @@ resource "cloudstack_port_forward" "ssh_admin" {
     private_port       = 22
     public_port        = 2204
     virtual_machine_id = module.model_ops.ids[0]
+  }
+
+  forward {
+    protocol           = "tcp"
+    private_port       = 22
+    public_port        = 2205
+    virtual_machine_id = module.data_core.ids[1]
   }
 }
 
