@@ -10,14 +10,17 @@
 
 ---
 
-## 1. Interactive Control Console Preview (v6 · Zero-CDN Strict Hash CSP)
+## 1. Interactive Control Console & Operational Intelligence Hub (v7 · Karrot SEED v3 · Strict Hash CSP)
 
-> 외부 CDN·폰트·인라인 `style` 속성 **0건**으로 구성된 단일 HTML 제어 허브([`app/gateway/static/console.html`](app/gateway/static/console.html)).  
-> `/readyz` 실제 연결 백엔드(`PG`/`SQLite`, `Redis`/`로컬캐시`/`캐시 꺼짐`) 자동 표기, **HTTP 422 오류 유형별 분리**(`pii_detected` vs `idempotency_payload_mismatch`), **실 OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 답변 프리뷰**, **OpenAI SSE 스트리밍(`stream=true`)**, **`PydanticAI` HITL SRE 에이전트(`OpenAIResponsesModel`)**, 실시간 **보안 X-Ray**, **30셀 동시성 매트릭스**, **FinOps ROI 스케일러**, **15초 자동 투어**를 제공합니다.
+> 외부 CDN·폰트·인라인 `style` 속성 **0건**(`default-src 'none'`)으로 구성된 단일 HTML 제어·운영 인사이트 허브([`app/gateway/static/console.html`](app/gateway/static/console.html), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md)).  
+> - **당근 SEED Design System v3 정적 시맨틱 토큰 이식 (`Apache-2.0`)**: 실브라우저 DOM 계산 스타일 감사([`scripts/audit_seed_design.py`](scripts/audit_seed_design.py), [`evidence/seed_design_dom_audit.json`](evidence/seed_design_dom_audit.json)) 기준 렌더링 고유 색상 **`26/27색 → 12색`**, 글자 크기 **`12종(반픽셀 5종) → 7종(정수 스케일)`**, 모서리 반경 **`6종 → 4종`**으로 압축하고 AI 슬롭(크림색 배경·추상 홍보 문구)을 제거했습니다.  
+> - **운영 자동화 3축 통합 (`[운영 인사이트]` 탭)**: ① **결정론적 운영 브리핑(`GET /v1/ops/briefing`)**(`spent_usd` vs `reserved_usd`·만료 고아 예약금·503 장애 플래그·PII 급증 분리 진단), ② **근거 인용형 엔지니어링 세컨드 브레인(`GET /v1/brain/entries`, `POST /admin/brain/notes`)**(`ADR-001~006`·`S1/S4` 포스트모템·FinOps 모델·PII 차단 런북 메모·HITL 승인 이력 색인), ③ **실측 기반 표준 워크플로우 추천기(`GET /v1/recommendations/workflows` + `X-Workflow-ID`)**(`실측 표본 수집 전` vs `실측 표본 N건` 정직 표기 및 5단계 가드레일 보존 입력창 적용)를 단일 거버넌스 루프로 연결했습니다.
 
-| Studio Light Mode (포트폴리오·보고서용) | True Obsidian Dark Mode (관제실·운영용) |
+| SEED Cool Light (`게이트웨이 제어` 탭) | SEED Dark (`게이트웨이 제어` 탭) |
 |---|---|
-| ![ModelPort Lite Studio Light Console](evidence/console_paper_report.png) | ![ModelPort Lite Obsidian Dark Console](evidence/console_graphite_live.png) |
+| ![ModelPort Lite SEED Light Console](evidence/console_paper_report.png) | ![ModelPort Lite SEED Dark Console](evidence/console_graphite_live.png) |
+
+![ModelPort Lite Operational Intelligence Hub — Briefing · Engineering Second Brain · Workflow Recommender](evidence/console_ops_insights.png)
 
 ---
 
@@ -31,7 +34,7 @@
 | **Zero-Persistence PII Security** | 전각·제로폭·유니코드 대시·혼합구분자·`+82`·15자리 Amex 우회 유출, 소수점 카드 오탐, 응답 PII 에코, ReDoS | 길이 상한 선검사 + NFKC/ZW/유니코드 대시 정규화 + **Luhn(15/16자리) & 소수점 배제** + 출력 `redact_pii()` + 원문 컬럼 제거 append-only `audit_logs` | 5-VM S4 클린 실측: **`checks 100.00% (1,821/1,821)` · PII `200` 통과 0건 · 카드 오탐 0건(`card 12건`) · DB/Redis 원문 0건** · 구 키 `< 1초` **`990/990` `401`** · Prometheus **`inactive→pending→firing`** 타임스탬프 실측 |
 | **Controlled Performance & FinOps ROI** | 사내 반복 질의 고단가 중복 과금 및 앱 수 vs 캐시 기여도 분리 검증 | 부서 격리 Redis 정확 캐시(`mp:v1:{dept}:{model}:{ver}:{sha256}`, TTL 600s) + cgroup v2 CPU 제한 실험 + Closed/Open-Model 부하 검증 | **W05**: `dev MISS 369ms → HIT 26.9ms(13.7×, $0) → fin MISS` 격리 실증 · **통제 `2×2` 요인 실험**: 캐시 단독 `avg -29.6% / 단가 -29.8%`, 2앱 `p95 -8~10ms` · **Open-Model**: `2,812 reqs`, **`dropped=0`**, `p95 453.4ms` · **CPU 제한(`0.25→1.00`)**: `45.87→221.69 RPS (4.83×)`, `p95 -81.1%` · **5-VM `$202/월` 손익분기 `5.10%` / 순절감 `38.3%`**<sup>1</sup> |
 | **Edge + PG16 Streaming HA & DR** | Edge 중단, 상용 LLM `503`, Redis 중단, PG16 Primary 장애, 백업 변조 | Keepalived VRRP(이중 헬스체크) + Nginx LB + `sllm` 1회 자동 폴백 + **PG16 WAL 스트리밍 복제(`data-core-2`) + `psycopg 3` `target_session_attrs=read-write`** + W14 체크섬 검증 `backup/restore.sh` | **S1 Before(`20s` `HTTP 000`) → After 동시 20-VU**: `/healthz 55/55`, 채팅 `881/905 (97.35%)`, **`5xx 0건`**, `396` 폴백, Redis `BYPASS 200` · **PG16 Primary 중단→`pg_promote` `4s`→무재기동 양 Edge 자동 쓰기 RTO `12s` (`5/5` 카나리 무손실)** · W14 백업/복원 `31,059행` **`RPO 3s / RTO 2s`** · 변조 **`exit 2`** |
-| **PydanticAI HITL AIOps & Live LLM** | W14 AIOps 읽기/승인 권한 분리, 실 LLM 크로스벤더 폴백, OpenAI SDK 스트리밍·셀프 사용량 | 오픈소스 **`pydantic-ai-slim==2.79.0`** (`OpenAIResponsesModel` + 읽기 3종 + `requires_approval=True` 변경 3종 + `UsageLimits`) · **OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백** · **OpenAI SSE `stream=true`** · `genai-prices` · `GET /v1/usage/me` | 단위 **75/75 PASS** + 실 PG16 CI **2/2 PASS = 총 77건** · 로컬 실 `gpt-6.2-sol` ↔ `claude-haiku-5-5` 및 실 PydanticAI Responses API 툴콜 검증 |
+| **PydanticAI HITL AIOps & Ops Hub** | W14 AIOps 읽기/승인 권한 분리, 설계 근거 추적, 반복 업무 표준화, 실 LLM 크로스벤더 폴백 | 오픈소스 **`pydantic-ai-slim==2.79.0`** (`OpenAIResponsesModel` + 읽기 4종[`search_ops_second_brain` 포함] + `requires_approval=True` 변경 3종 + `UsageLimits`) · **운영 브리핑 · 세컨드 브레인 · 워크플로우 추천 3축** · **OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 폴백** · **OpenAI SSE `stream=true`** | 단위 **80/80 PASS** + 실 PG16 CI **2/2 PASS = 총 82건** · SEED v3 DOM 감사(`26→12색`, `12→7타이포`, `0 CSP 오류`) PASS |
 | **100% IaC & Blocking DevSecOps** | 콘솔 드리프트, Docker `ufw` 우회, 취약 설정·이미지·시크릿 유출 | CloudStack 5-VM Terraform 모듈 + 5/5 `00-` SSH + VPN-only `ufw` + `network_mode: host` + **멀티스테이지 Docker(`cold 87s → cached 8s`, `uid=10001`, `pip_setuptools=0`)** + **Blocking Trivy Config & Image** + **OPA Whitelist(`R1~R5`)** + **Promtool(21규칙)** + **Gitleaks** | `terraform plan -detailed-exitcode = 0 (No changes.)` · `2→3` 확장 `exit 2` · `destroy 41s (REMAINING_STATE=0)` · v1 4-VM `destroy→apply→/readyz` Cold RTO `506s` 보존 · GitHub Actions **5개 잡 전량 GREEN** |
 
 > <sup>1</sup> **실험 통제 및 SLO 판정 투명 공개**: 110초 k6 합산 비교(`evidence/k6_baseline.json` `3,107건` → `k6_improved.json` `3,556건`, `28.05→32.03 RPS +14.2%`, `avg -34.6%`, `hit 34.39%`, `cost -31.3%`)는 두 변경(앱 1→2대 + 캐시 OFF→ON)의 합산 효과이며, 개별 기여도는 `evidence/w13_factorial_2x2.log` 2×2 통제 실험으로 분리 검증했습니다. 또한 **110초 부하 시험 오류 `0/3,556`건은 단기 시험 결과이며, 30일 누적 가용성 SLO `99.5%` 달성 여부는 30일 운영 데이터가 없는 실습 환경이므로 미측정**으로 엄격히 분리 표기합니다.
@@ -60,7 +63,8 @@
 | **[`scenarios/S1_failover_postmortem.md`](scenarios/S1_failover_postmortem.md)** | Before(`20s` 중단) vs After 동시 복합 장애(`55/55 healthz` · `396` 폴백) + PG16 `12s` 무재기동 쓰기 복구 + 백업/복원 W14 포스트모템 | SRE · 인프라 운영 |
 | **[`scenarios/S4_security_postmortem.md`](scenarios/S4_security_postmortem.md)** | 5-VM 클린 S4(`1,821/1,821` 체크 · 카드 오탐 0건 · `<1s` `990/990` `401` · `inactive→pending→firing` · Egress 차단) 포스트모템 | 보안 · DevSecOps |
 | **[`docs/finops_analysis.md`](docs/finops_analysis.md)** | 5,000명(월 110만 건) 5-VM HA 고정비(`$202/월`) 손익분기(`5.10%`) 및 2차원 순절감(`38.3%`) 분석 | FinOps · 플랫폼 기획 |
-| **[`ai-log.md`](ai-log.md)** | 1파일 1AI 분업, `.claude/settings.json` W14 하네스, **AI 오류 포착·교정 12건** | AI 엔지니어링 검증 |
+| **[`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md)** | 당근 SEED v3 정적 시맨틱 토큰(12색 · 7타이포 · 4반경) 및 AI 슬롭 방지 6대 규칙 명세 | 프론트엔드 · 프로덕트 디자인 |
+| **[`ai-log.md`](ai-log.md)** | 1파일 1AI 분업, `.claude/settings.json` W14 하네스, **AI 오류 포착·교정 13건** | AI 엔지니어링 검증 |
 
 ---
 
@@ -78,15 +82,18 @@
 ## 6. 30-Second Local Quickstart
 
 ```bash
-# 1. 의존성 설치 및 단위·보안·동시성·콘솔 422·PydanticAI HITL·GPT-6·SSE 테스트 (75 passed; CI 실 PG16 2 passed = 77건)
+# 1. 의존성 설치 및 단위·보안·동시성·콘솔 422·SEED Doctor·운영 인사이트 3축·PydanticAI HITL 테스트 (80 passed; CI 실 PG16 2 passed = 82건)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
 
 # 2. 원클릭 로컬 실행 (Git 제외 .env에 OPENAI_API_KEY/ANTHROPIC_API_KEY 넣으면 실AI 모드, 없으면 자동 Mock 0원 모드)
 python scripts/run_live_local.py
-# 브라우저에서 http://127.0.0.1:8000/ 접속 -> 상단 [▶ 15초 자동 투어] 및 하단 [AI SRE 진단 실행] 클릭!
+# 브라우저에서 http://127.0.0.1:8000/ 접속 -> [게이트웨이 제어] 탭 15초 투어 & [운영 인사이트] 탭 3축 확인!
 
-# 3. FinOps 민감도 분석 및 SVG 차트 재실행 (5-VM HA $202/월 기본)
+# 3. 실브라우저 SEED v3 DOM 토큰 감사(<=12색 · <=7타이포 · <=4반경 · 0 CSP 오류) 및 스크린샷 재현
+python scripts/audit_seed_design.py
+
+# 4. FinOps 민감도 분석 및 SVG 차트 재실행 (5-VM HA $202/월 기본)
 python scripts/analyze_finops.py --baseline evidence/k6_baseline.json --improved evidence/k6_improved.json --out docs/finops_analysis.md --svg docs/diagrams/finops-sensitivity.svg
 ```
 
@@ -107,15 +114,15 @@ terraform apply tf.plan
 modelport-lite/
 ├─ README.md · SPEC.md · CLAUDE.md · AGENTS.md · ai-log.md · THIRD_PARTY.md
 ├─ .claude/settings.json        # W14 AIOps 3단계 하네스 (deny → ask → allow)
-├─ .github/workflows/ci.yml     # Gitleaks · Terraform/TFLint/Blocking Trivy Config/OPA/Promtool · Multi-Stage Image/Trivy · Unit(75) · Real PG16 RBAC & Concurrency(2)
+├─ .github/workflows/ci.yml     # Gitleaks · Terraform/TFLint/Blocking Trivy Config/OPA/Promtool · Multi-Stage Image/Trivy · Unit(80) · Real PG16 RBAC & Concurrency(2)
 ├─ terraform/                   # Solid Cloud CloudStack ~> 0.5.0 5-VM HA 모듈 + cloud-init(00- SSH 하드닝) + UFW
 ├─ policy/                      # OPA Conftest 화이트리스트 정책(terraform.rego) + 5-VM 정상/위반 픽스처
-├─ app/                         # FastAPI Gateway (5단계 파이프라인 + PG16 multi-host read-write + OpenAI SSE + PydanticAI HITL + Strict-CSP v6 콘솔) & Mock LLM 2종
+├─ app/                         # FastAPI Gateway (5단계 파이프라인 + PG16 multi-host read-write + OpsIntelligenceHub 3축 + PydanticAI HITL + SEED v3 Strict-CSP v7 콘솔) & Mock LLM 2종
 ├─ config/                      # Nginx(TLS/LB) · Keepalived(이중 헬스체크) · Prometheus(13타깃·21규칙 Fast+Slow Burn) · Grafana(5섹션 29패널)
 ├─ docker-compose*.yml          # 로컬 통합 + 5-VM별(edge / data / data-standby / ops) host-network Compose (CPU/RAM 상한 적용)
-├─ scripts/                     # deploy_to_vms.sh · run_solidcloud_all.sh · run_solidcloud_factorial.sh · verify_terraform_idempotence.sh · backup/restore.sh · build_report_pdf.py · package_submission.ps1
-├─ tests/                       # unit(75건) · integration(실 PostgreSQL 16 modelport_app 동시성 2건) · prometheus(promtool 5건) · k6 Closed/Open/Factorial/CPU/S1/S4
-├─ docs/                        # REPORT.md/pdf · ADR.md · INTERVIEW_FAQ.md · finops_analysis.md · diagrams/(architecture-5vm.svg 등)
+├─ scripts/                     # deploy_to_vms.sh · run_solidcloud_all.sh · run_solidcloud_factorial.sh · audit_seed_design.py · backup/restore.sh · build_report_pdf.py · package_submission.ps1
+├─ tests/                       # unit(80건: SEED Doctor & Ops Hub 3축 포함) · integration(실 PG16 modelport_app 동시성 2건) · prometheus(promtool 5건) · k6 6종
+├─ docs/                        # REPORT.md/pdf · DESIGN_SYSTEM.md · ADR.md · INTERVIEW_FAQ.md · finops_analysis.md · diagrams/(architecture-5vm.svg 등)
 ├─ scenarios/                   # S1(동시 복합 장애 + PG16 페일오버) · S4(클린 보안 사고) W14 7섹션·원인 3분류 포스트모템
-└─ evidence/                    # 5-VM HA 실측 원본 42종 + v1 4-VM 기준선 아카이브(evidence/4vm_baseline_archive/ 12종)
+└─ evidence/                    # 5-VM HA 실측 원본 + SEED v3 DOM 감사(seed_design_dom_audit.json) + v1 4-VM 기준선 아카이브(evidence/4vm_baseline_archive/ 12종)
 ```

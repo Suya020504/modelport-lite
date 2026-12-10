@@ -19,8 +19,14 @@ Read `SPEC.md` completely before editing any file.
 - **PromQL Compatibility (W13 standard)**: Expose standard `http_requests_total{method,path,status}` and `http_request_duration_seconds_bucket` histograms so course SLO PromQL queries work out of the box.
 - **Terraform (W09 standard)**: `cloudstack/cloudstack ~> 0.5.0`, `expunge = true`, `^Ubuntu_24.04$`, `variables.tf` + `outputs.tf` + `terraform.tfvars.example`.
 
-## 4. Verification Before Reporting Done
-- App changes: run `pytest -v` and verify all 8 required behaviors pass (including concurrency budget lock & PII non-persistence).
+## 4. UI Design System Gate (Karrot SEED v3 Anti-Slop Contract)
+- Follow `docs/DESIGN_SYSTEM.md` and `AGENTS.md` Section 2 strictly when editing `app/gateway/static/console.html`:
+  - **Tokens**: 12 `--seed-*` semantic colors per theme (Cobalt brand `#135fcd` / `#41a2f9`), 7 static font sizes (`11/12/13/14/16/20/24px`), 4 radii (`4/8/12/9999px`).
+  - **Prohibitions**: Zero warm cream (`#f6f6f4`/`#fafaf8`), zero raw color/size literals outside `:root`, zero half-pixel sizes, zero italic headlines, zero fabricated numbers, zero external CDNs, zero inline `style=""` attributes (`default-src 'none'`).
+  - **Verification**: Always verify with `pytest` SEED Doctor static checks and Playwright rendered-DOM color/font count + screenshot inspection.
+
+## 5. Verification Before Reporting Done
+- App changes: run `pytest -v` and verify all required behaviors pass (concurrency budget lock, PII non-persistence, SEED design contract, Ops Hub & HITL gates).
 - Terraform changes: run `terraform fmt -check`, `terraform validate`, `trivy config`, `conftest test`.
 - Security check: confirm no secret values exist in tracked files (`gitleaks` / grep check).
 - Log any AI mistakes caught during review in `ai-log.md` (required for rubric ⑥ AI Usage).

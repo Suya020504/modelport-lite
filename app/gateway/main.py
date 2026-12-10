@@ -32,6 +32,7 @@ from .config import SUPPORTED_MODELS, Settings
 from .demo_seed import hash_key, key_prefix
 from .metrics import CONTENT_TYPE_LATEST, Metrics
 from .pii import detect_pii, redact_pii
+from .ops_hub import WORKFLOW_ID_RE, OpsIntelligenceHub
 from .store import (
     AuditRecord,
     BudgetExceeded,
@@ -121,6 +122,7 @@ def create_app(
     store=None,
     cache=None,
     upstream_transport=None,
+    ops_hub: OpsIntelligenceHub | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     if not logging.getLogger().handlers:
@@ -148,6 +150,7 @@ def create_app(
         anthropic_model=settings.anthropic_model,
     )
     agent_controller = SREAgentController(settings)
+    ops_hub = ops_hub if ops_hub is not None else OpsIntelligenceHub()
     console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>ModelPort</h1>"
     console_csp = _csp_for(console_html)
 
@@ -171,6 +174,7 @@ def create_app(
     app.state.metrics = metrics
     app.state.upstream = upstream
     app.state.agent_controller = agent_controller
+    app.state.ops_hub = ops_hub
 
     # ------------------------------------------------------------------
     # middleware: server-owned request_id, golden-signal metrics, safe log
@@ -433,6 +437,19 @@ def create_app(
                         )
                     except StoreUnavailable:
                         metrics.db_errors.labels(stage="idempotency_save").inc()
+                wf_hdr = request.headers.get("x-workflow-id", "").strip()
+                if wf_hdr and WORKFLOW_ID_RE.match(wf_hdr):
+                    try:
+                        ops_hub.record_workflow_execution(
+                            dept_id=dept,
+                            workflow_id=wf_hdr,
+                            cache_hit=True,
+                            cost_usd=Decimal(0),
+                            saved_usd=saved,
+                            latency_ms=elapsed_ms(),
+                        )
+                    except Exception:  # noqa: BLE001 - hot-path fault isolation
+                        pass
                 return _sse_response(resp) if want_stream else resp
             if cache_state == "MISS":
                 metrics.cache_misses.labels(dept=dept).inc()
@@ -586,6 +603,20 @@ def create_app(
                 )
             except StoreUnavailable:
                 metrics.db_errors.labels(stage="idempotency_save").inc()
+
+        wf_hdr = request.headers.get("x-workflow-id", "").strip()
+        if wf_hdr and WORKFLOW_ID_RE.match(wf_hdr):
+            try:
+                ops_hub.record_workflow_execution(
+                    dept_id=dept,
+                    workflow_id=wf_hdr,
+                    cache_hit=False,
+                    cost_usd=actual_usd,
+                    saved_usd=saved_usd,
+                    latency_ms=elapsed_ms(),
+                )
+            except Exception:  # noqa: BLE001 - hot-path fault isolation
+                pass
 
         return _sse_response(resp) if want_stream else resp
 
@@ -801,6 +832,7 @@ def create_app(
             metrics=metrics,
             settings=settings,
             node_name=settings.node_name,
+            ops_hub=ops_hub,
         )
         try:
             return await agent_controller.diagnose(question, deps)
@@ -828,11 +860,155 @@ def create_app(
             metrics=metrics,
             settings=settings,
             node_name=settings.node_name,
+            ops_hub=ops_hub,
         )
         out = await agent_controller.decide(run_id, body["approvals"], deps)
         if out is None:
             return _error(404, "unknown_agent_run", "Agent run not found or expired.", rid)
         return out
+
+    # ------------------------------------------------------------------
+    # Operational Intelligence Hub (Read-Only Briefing · Second Brain · Workflows)
+    # ------------------------------------------------------------------
+    async def resolve_read_scope(request: Request) -> tuple[str | None, JSONResponse | None]:
+        """Resolve server-verified access scope: 'fleet' for valid X-Admin-Key, or dept_id for valid API key."""
+        rid = request.state.request_id
+        provided_admin = request.headers.get("x-admin-key", "").strip()
+        if provided_admin and settings.admin_key:
+            if hmac.compare_digest(provided_admin.encode("utf-8"), settings.admin_key.encode("utf-8")):
+                return "fleet", None
+            return None, _error(401, "unauthorized", "Invalid admin key.", rid)
+        api_key = _extract_api_key(request)
+        if not api_key or len(api_key) > 256:
+            return None, _error(401, "invalid_api_key", "Missing X-API-Key, Bearer token, or X-Admin-Key.", rid)
+        try:
+            dept_id = await run_in_threadpool(store.authenticate, hash_key(api_key))
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="ops_auth").inc()
+            return None, _error(503, "store_unavailable", "Auth store unavailable (fail-closed).", rid)
+        if dept_id is None:
+            return None, _error(401, "invalid_api_key", "Invalid or revoked department API key.", rid)
+        return dept_id, None
+
+    @app.get("/v1/ops/briefing")
+    async def ops_briefing(request: Request):
+        """Read-only deterministic operational triage briefing (zero mutations)."""
+        scope, denied = await resolve_read_scope(request)
+        if denied is not None or scope is None:
+            return denied
+        rid = request.state.request_id
+        try:
+            depts = await run_in_threadpool(store.summary)
+            sec = await run_in_threadpool(store.security_snapshot)
+            redis_ok = True if (cache is None or not settings.cache_enabled) else await run_in_threadpool(cache.ping)
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="ops_briefing").inc()
+            return _error(503, "store_unavailable", "Store unavailable during operational briefing.", rid)
+        store_kind = (
+            "postgresql"
+            if type(store).__name__ == "PostgresStore"
+            else ("sqlite" if "SQLite" in type(store).__name__ else settings.store_backend)
+        )
+        cache_client = getattr(cache, "_client", None) if cache is not None else None
+        cache_kind = (
+            "disabled"
+            if (cache is None or not settings.cache_enabled)
+            else ("local_memory" if type(cache_client).__name__ == "_LocalTTLRedisClient" else "redis")
+        )
+        return ops_hub.build_briefing(
+            depts_summary=depts,
+            security_snap=sec,
+            upstream_faults=upstream.fault_status(),
+            cache_enabled=settings.cache_enabled,
+            cache_ok=redis_ok,
+            store_backend=store_kind,
+            cache_backend=cache_kind,
+            node_name=settings.node_name,
+            allowed_scope=scope,
+        )
+
+    @app.get("/v1/brain/entries")
+    async def brain_entries(request: Request, q: str = "", category: str = "", limit: int = 12):
+        """Read-only search over cited ADRs, S1/S4 Postmortems, FinOps models, and authorized runbook notes."""
+        scope, denied = await resolve_read_scope(request)
+        if denied is not None or scope is None:
+            return denied
+        return await run_in_threadpool(
+            ops_hub.search_brain,
+            q,
+            category=category,
+            allowed_scope=scope,
+            limit=limit,
+            node_name=settings.node_name,
+        )
+
+    @app.post("/admin/brain/notes")
+    async def admin_add_brain_note(request: Request):
+        """Record a sanitized operator decision/runbook note (X-Admin-Key required, PII Fail-Closed 422)."""
+        if (denied := admin_denied(request)) is not None:
+            return denied
+        rid = request.state.request_id
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except ValueError:
+            return _error(400, "invalid_request", "Body must be valid JSON.", rid)
+        if not isinstance(body, dict):
+            return _error(400, "invalid_request", "Body must be a JSON object.", rid)
+        try:
+            entry = await run_in_threadpool(
+                ops_hub.add_operator_note,
+                title=str(body.get("title", "")),
+                category=str(body.get("category", "runbook")),
+                decision=str(body.get("decision", "")),
+                rationale=str(body.get("rationale", "")),
+                constraints=str(body.get("constraints", "")),
+                scope=str(body.get("scope", "admin_only")),
+            )
+        except ValueError as exc:
+            code = str(exc)
+            if code == "pii_detected":
+                pii_types = getattr(exc, "pii_types", ["pii"])
+                return _error(
+                    422,
+                    "pii_detected",
+                    f"Operator note blocked: sensitive pattern detected ({', '.join(pii_types)}). Nothing stored.",
+                    rid,
+                    pii_types=pii_types,
+                )
+            return _error(400, code, f"Invalid note payload ({code}).", rid)
+        return JSONResponse(
+            {"status": "created", "node": settings.node_name, "persistence": "node_local_in_memory", "entry": entry},
+            status_code=201,
+        )
+
+    @app.get("/v1/recommendations/workflows")
+    async def recommend_workflows(request: Request, dept_id: str = ""):
+        """Read-only telemetry-backed workflow standardization recommendations (strictly tenant-isolated)."""
+        scope, denied = await resolve_read_scope(request)
+        if denied is not None or scope is None:
+            return denied
+        rid = request.state.request_id
+        requested_dept = (dept_id or "").strip().lower()
+        if scope == "fleet":
+            target_dept = requested_dept if requested_dept else "mkt"
+            if not _DEPT_RE.match(target_dept) or target_dept not in ("mkt", "dev", "fin", "hr"):
+                return _error(404, "unknown_department", "Unknown department.", rid)
+        else:
+            if requested_dept and requested_dept != scope:
+                return _error(
+                    403,
+                    "forbidden_department_scope",
+                    "Department API keys can only inspect their own workflow telemetry.",
+                    rid,
+                )
+            target_dept = scope
+        try:
+            depts = await run_in_threadpool(store.summary)
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="workflows").inc()
+            return _error(503, "store_unavailable", "Store unavailable.", rid)
+        dept_row = next((d for d in depts if d["dept_id"] == target_dept), None)
+        return ops_hub.recommend_workflows(dept_id=target_dept, dept_summary=dept_row, node_name=settings.node_name)
 
     return app
 

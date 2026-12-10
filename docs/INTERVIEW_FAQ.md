@@ -64,9 +64,9 @@
    - ① `02 중복 질문 0원 체험`: 1회차 `MISS` vs 2회차 `HIT $0` **Before/After 비교 카드**(속도 `4~6×` 향상, 비용 `$0`) 확인.
    - ② `03 개인정보 유출 차단`: 주민번호 + 전각 `０１０` 우회 문자가 **보안 X-Ray 스캐너**에서 실시간 하이라이트되고 서버에서 `HTTP 422` 차단 + **Zero-Persistence 영수증**(원문 DB/Redis 0건 저장) 출력.
    - ③ `04 예산 폭주 30셀 매트릭스`: 인사팀(`$0.01` 한도)에 30건 동시 발사 → 에메랄드(`200`) / 로즈(`429`) 실시간 점등으로 `spent + reserved <= $0.01` 불변식 시각화.
-3. **1:15~2:15 — FinOps ROI 스케일링 & 멱등성·Dry-Run**:
-   - 하단 **기업 트래픽 규모 환산 스위치**(`실측 1× → 월 100만 콜`) 클릭해 실측 캐시 적중률 기반 월간 절감액(`$` 및 원화) 시뮬레이션.
-   - `중복결제 방지 키(Idempotency-Key) 포함` 체크 후 동일 질문 2회 전송 → `중복결제 차단 ($0 재과금 방지)` 증명.
-   - 관리자 키 없이 `05 AI 장애 자동 전환` 클릭 → 막히지 않는 **Dry-Run 시뮬레이션** 또는 관리자 키 연결 후 실서버 `frontier 503 → sllm` 자동 폴백 시연.
-4. **2:15~3:00 — DevSecOps & Solid Cloud 실측 증빙 마무리**:
-   - GitHub Actions 5개 녹색 잡(Gitleaks, Blocking Trivy Config + OPA 5/5 차단 + Promtool 21규칙, **Multi-Stage Docker Build + Commit SHA + Blocking Trivy Image**, Unit 75건, **Real PostgreSQL 16 `modelport_app` 동시성·RBAC 2건 = 총 77건**)과 `docs/ADR.md`, `scenarios/S1`, `scenarios/S4` 제시로 마무리.
+3. **1:15~2:15 — 운영 인사이트 3축(`[운영 인사이트]` 탭) & FinOps ROI·멱등성**:
+   - 상단 **`[운영 인사이트 · 세컨드 브레인 · 표준 템플릿]`** 탭 전환 → ① **결정론적 운영 브리핑(`/v1/ops/briefing`)**에서 `확정 지출(spent_usd)` vs `미정산 예약(reserved_usd)` 분리 진단 확인 → ② **`[근거 문서 · ADR-001]`** 클릭해 세컨드 브레인 출처(`docs/ADR.md`) 확인 → ③ **표준 워크플로우 추천기**에서 `[템플릿 입력창에 적용]` 클릭해 5단계 가드레일을 그대로 통과시키며 `실측 표본 수집 전 → 실측 표본 1건`으로 전이되는 과정 시연.
+   - 하단 **호출 규모 환산 스위치**(`실측 1× → 월 100만 콜`) 및 `Idempotency-Key 포함` 재전송(`$0 중복방지`), 관리자 키 미연결 시 막히지 않는 **Dry-Run 시뮬레이션** 확인.
+4. **2:15~3:00 — SEED v3 정량 디자인 감사 · DevSecOps & Solid Cloud 실측 증빙 마무리**:
+   - `evidence/seed_design_dom_audit.json`(당근 SEED v3 시맨틱 토큰 적용으로 렌더링 고유 색상 `26/27→12색`, 글자 크기 `12→7종`, 반경 `6→4종`, `default-src 'none'` CSP 위반 `0건`) 제시.
+   - GitHub Actions 5개 녹색 잡(Gitleaks, Blocking Trivy Config + OPA 5/5 차단 + Promtool 21규칙, **Multi-Stage Docker Build + Commit SHA + Blocking Trivy Image**, Unit **80건**, **Real PostgreSQL 16 `modelport_app` 동시성·RBAC 2건 = 총 82건**)과 `docs/ADR.md`, `scenarios/S1`, `scenarios/S4` 제시로 마무리.

@@ -315,7 +315,11 @@ class UpstreamClient:
         headers = {"X-Fault-Token": self._fault_token} if self._fault_token else {}
         resp = await self._client.post(f"{self.urls[target]}/admin/fault", json=payload, headers=headers, timeout=2.0)
         resp.raise_for_status()
-        return resp.json()
+        data = resp.json()
+        # Authoritative source is the upstream response payload, never the unverified request payload
+        if isinstance(data, dict) and "force_503" in data:
+            self._live_fault_503[target] = bool(data["force_503"])
+        return data
 
     async def aclose(self) -> None:
         await self._client.aclose()

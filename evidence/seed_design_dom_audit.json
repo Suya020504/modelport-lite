@@ -1,0 +1,202 @@
+{
+  "design_system": "Karrot SEED Design System v3 (@seed-design/css static semantic subset, Apache-2.0)",
+  "viewport": "1440x960 @ 2x DPR",
+  "csp_header_verified": "default-src 'none' (SHA-256 hash CSP, 0 unsafe-inline, 0 external requests)",
+  "console_errors": 0,
+  "page_errors": 0,
+  "external_requests": 0,
+  "baseline_v6_before_seed": {
+    "before_light": {
+      "unique_colors_count": 26,
+      "unique_font_sizes_count": 12,
+      "unique_font_sizes": [
+        "10.5px",
+        "11px",
+        "11.5px",
+        "12px",
+        "12.5px",
+        "13px",
+        "13.5px",
+        "14px",
+        "15.5px",
+        "16px",
+        "21px",
+        "26px"
+      ],
+      "unique_radii_count": 6,
+      "unique_radii": [
+        "4px",
+        "5px",
+        "8px",
+        "9px",
+        "12px",
+        "999px"
+      ]
+    },
+    "before_dark": {
+      "unique_colors_count": 27,
+      "unique_font_sizes_count": 12,
+      "unique_radii_count": 6
+    }
+  },
+  "after_v7_seed": {
+    "tab1_control_light": {
+      "unique_colors_count": 12,
+      "unique_colors": [
+        "rgb(0, 116, 95)",
+        "rgb(120, 88, 6)",
+        "rgb(19, 95, 205)",
+        "rgb(202, 29, 19)",
+        "rgb(220, 222, 227)",
+        "rgb(239, 246, 255)",
+        "rgb(243, 244, 245)",
+        "rgb(247, 248, 249)",
+        "rgb(253, 240, 240)",
+        "rgb(255, 255, 255)",
+        "rgb(26, 28, 32)",
+        "rgb(85, 93, 109)"
+      ],
+      "unique_font_sizes_count": 7,
+      "unique_font_sizes": [
+        "11px",
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "20px",
+        "24px"
+      ],
+      "unique_font_families": [
+        "\"JetBrains Mono\"",
+        "\"Pretendard Variable\""
+      ],
+      "unique_radii_count": 4,
+      "unique_radii": [
+        "4px",
+        "8px",
+        "12px",
+        "9999px"
+      ],
+      "inline_style_attrs": 0
+    },
+    "tab1_control_dark": {
+      "unique_colors_count": 12,
+      "unique_colors": [
+        "rgb(14, 16, 20)",
+        "rgb(176, 179, 186)",
+        "rgb(218, 177, 86)",
+        "rgb(22, 23, 27)",
+        "rgb(243, 244, 245)",
+        "rgb(255, 110, 96)",
+        "rgb(29, 32, 37)",
+        "rgb(30, 51, 82)",
+        "rgb(43, 46, 53)",
+        "rgb(50, 35, 35)",
+        "rgb(53, 206, 154)",
+        "rgb(65, 162, 249)"
+      ],
+      "unique_font_sizes_count": 7,
+      "unique_font_sizes": [
+        "11px",
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "20px",
+        "24px"
+      ],
+      "unique_font_families": [
+        "\"JetBrains Mono\"",
+        "\"Pretendard Variable\""
+      ],
+      "unique_radii_count": 4,
+      "unique_radii": [
+        "4px",
+        "8px",
+        "12px",
+        "9999px"
+      ],
+      "inline_style_attrs": 0
+    },
+    "tab2_ops_insights_light": {
+      "unique_colors_count": 12,
+      "unique_colors": [
+        "rgb(0, 116, 95)",
+        "rgb(120, 88, 6)",
+        "rgb(19, 95, 205)",
+        "rgb(202, 29, 19)",
+        "rgb(220, 222, 227)",
+        "rgb(239, 246, 255)",
+        "rgb(243, 244, 245)",
+        "rgb(247, 248, 249)",
+        "rgb(253, 240, 240)",
+        "rgb(255, 255, 255)",
+        "rgb(26, 28, 32)",
+        "rgb(85, 93, 109)"
+      ],
+      "unique_font_sizes_count": 6,
+      "unique_font_sizes": [
+        "11px",
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "unique_font_families": [
+        "\"JetBrains Mono\"",
+        "\"Pretendard Variable\""
+      ],
+      "unique_radii_count": 3,
+      "unique_radii": [
+        "8px",
+        "12px",
+        "9999px"
+      ],
+      "inline_style_attrs": 0
+    },
+    "tab2_ops_insights_dark": {
+      "unique_colors_count": 12,
+      "unique_colors": [
+        "rgb(14, 16, 20)",
+        "rgb(176, 179, 186)",
+        "rgb(218, 177, 86)",
+        "rgb(22, 23, 27)",
+        "rgb(243, 244, 245)",
+        "rgb(255, 110, 96)",
+        "rgb(29, 32, 37)",
+        "rgb(30, 51, 82)",
+        "rgb(43, 46, 53)",
+        "rgb(50, 35, 35)",
+        "rgb(53, 206, 154)",
+        "rgb(65, 162, 249)"
+      ],
+      "unique_font_sizes_count": 6,
+      "unique_font_sizes": [
+        "11px",
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "20px"
+      ],
+      "unique_font_families": [
+        "\"JetBrains Mono\"",
+        "\"Pretendard Variable\""
+      ],
+      "unique_radii_count": 3,
+      "unique_radii": [
+        "8px",
+        "12px",
+        "9999px"
+      ],
+      "inline_style_attrs": 0
+    }
+  },
+  "reduction_summary": {
+    "light_colors": "26 -> 12",
+    "dark_colors": "27 -> 12",
+    "font_sizes": "12 -> 7",
+    "border_radii": "6 -> 4"
+  }
+}

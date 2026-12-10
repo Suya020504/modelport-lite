@@ -18,7 +18,7 @@
 | **제출 인프라 규모 (v2)** | **5-VM HA** (`edge-app-1/2` `Medium 2C/4G × 2` + `data-core-1/2` `Small 1C/2G × 2` + `model-ops-1` `Medium 2C/4G × 1` = **`8 vCPU / 16 GiB / 100 GiB`**), 격리망 `192.168.10.0/24`, 캠퍼스 NAT `10.0.1.105`, Keepalived VIP `192.168.10.100` |
 | **핵심 우선순위** | **1순위: 보안·규제** (캐시 선행 PII `422` 차단·원문 미저장, 5-VM `ufw` 망분리, OPA/Trivy/Gitleaks) · **2순위: 비용 효율(FinOps)** (동시성 안전 예산 예약, Redis 정확 캐시 `$0`, sLLM 폴백) · **보조: 가용성(30일 SLO 목표 99.5%)** |
 | **FinOps 경제성 (모의)** | 5,000명·월 110만 건·캐시 적중률 35%(실측 `34.39%`)·미스 분모 sLLM 15% 가정 시 기준 월 API 비용 `$3,960.00` → **5-VM HA 인프라 고정비(`$202/월`) 포함 월 `$2,441.38` (월 `$1,518.62` / 38.3% 순절감, 임직원 1인당 월 `$0.488`, 손익분기 `5.10%`)** *(보존된 v1 4-VM `$128/월` 대비 `+$74/월` 투자로 Edge 2C 상향 + PG16 Hot Standby 확보)* |
-| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI **5개 잡 전량 녹색** — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy Config(`exit-code: 1`) PASS**, **Docker 멀티스테이지 빌드·커밋 SHA 추적·Blocking Trivy Image(`--ignore-unfixed`) PASS**, **OPA 화이트리스트 5-VM 정상 6/6 + 위반 5/5 차단**, **Promtool 21규칙(Fast+Slow Burn) PASS**, **pytest 75/75(콘솔 422 분리·PydanticAI HITL·GPT-6.2-sol·SSE 포함) + 실 PostgreSQL 16(`modelport_app`) CI 2/2 = 총 77건 PASS** |
+| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI **5개 잡 전량 녹색** — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy Config(`exit-code: 1`) PASS**, **Docker 멀티스테이지 빌드·커밋 SHA 추적·Blocking Trivy Image(`--ignore-unfixed`) PASS**, **OPA 화이트리스트 5-VM 정상 6/6 + 위반 5/5 차단**, **Promtool 21규칙(Fast+Slow Burn) PASS**, **pytest 80/80(콘솔 422 분리·SEED v3 토큰 감사·운영 인사이트 3축·PydanticAI HITL·GPT-6.2-sol·SSE 포함) + 실 PostgreSQL 16(`modelport_app`) CI 2/2 = 총 82건 PASS** |
 | **Solid Cloud 5-VM 실측 요약** | **전 항목 실환경 측정 & `terraform destroy` 정리(`11 destroyed`, 잔여 `0`) 완료**: ① W09 `plan -detailed-exitcode = 0 (No changes.)` & 확장 `2` *(빈 상태 재구축 `506s`는 v1 4-VM 보존 수치)*, ② W10 멀티스테이지 `cold 87s → cached 8s (-90.8%)`, ③ W05 `dev MISS 369.3ms → HIT 26.9ms (13.7×, $0) → fin MISS` 격리, ④ **통제 `2×2` 요인 실험**으로 캐시 단독(`avg -29.6% / 단가 -29.8%`) vs 2앱(`p95 -8~10ms`) 분리 + **Open-Model `dropped=0`** + **cgroup v2 CPU 제한(`0.25→1.00`) `4.83× RPS`**, ⑤ **S1 Before(`20s` `HTTP 000`) → After 동시 2중 장애(`Edge+frontier`)**: 내부 VIP `/healthz 55/55`, 채팅 `881/905 (97.35% · HTTP 5xx 0건 / VRRP TCP 리셋 24건 2.65%)`, `396` 폴백 + 분리 Redis `BYPASS`, ⑥ **S4 클린 재실측**: `1,821/1,821` 체크 `100%`, `s4_pii_blocked 330건`(로테이션 전 Step 2 `422` 78건 + 로테이션 후 Step 1 `401` 252건, 카드 오탐 `0건`), `<1s` `990/990` `401`, **`inactive→pending→firing`** 실측 *(Alertmanager 외부 통지 미배치)*, ⑦ **PG16 비동기(async) Primary 중단→`pg_promote` `4s`→무재기동 양 Edge 자동 쓰기 RTO `12s` (`5/5` 카나리 무손실)** + W14 백업/복원 `31,059`행 `RPO 3s / RTO 2s` · 변조 `exit 2` |
 
 #### 버전 구분 투명성 요약 (v1 4-VM 보존 기준선 vs v2 5-VM HA 최종 제출 기준)
@@ -34,13 +34,13 @@
 |---|---:|---|---|
 | ① 기획·요구사항 | 8 | 1장 | 규모 가정(5,000명/월 110만 건), 우선순위 1·2위, 5대 트레이드오프, 비범위·잔여 한계 선언, FR-01~08 |
 | ② 인프라 설계 | 20 | 2장 | 5-VM HA 아키텍처 SVG(사용자/관리 경로·W07 경계 분리), W01 지연 분해 CSV, W02 5-VM 자원 실측, W05 캐시 격리, PG16 스트리밍 복제, Grafana 29패널(13/13 타깃), `docs/ADR.md` |
-| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 5-VM IaC(11/11), 5/5 `00-` SSH + `ufw` 실측, W10 멀티스테이지 `87s→8s`, 콘솔 HTTP 422 분리·백엔드 배지 E2E, `plan=0` 멱등성 + `destroy 41s` + v1 `506s` Cold RTO 보존 |
-| ④ 검증·수치 | 15 | 4장 | `pytest 75 + 실 PG16 CI 2 = 77건 PASS`, **110s 합산 vs `2×2` 통제 요인 실험 vs 30일 SLO 미측정 분리**, Open-Model(`dropped=0`), cgroup v2 CPU 스로틀링(`4.83×`), W14 `RPO 3s/RTO 2s` + **PG16 `12s` 무재기동 페일오버** |
+| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 5-VM IaC(11/11), 5/5 `00-` SSH + `ufw` 실측, W10 멀티스테이지 `87s→8s`, SEED v3 콘솔(`26→12색`)·운영 인사이트 3축·HTTP 422 분리 E2E, `plan=0` 멱등성 + `destroy 41s` + v1 `506s` Cold RTO 보존 |
+| ④ 검증·수치 | 15 | 4장 | `pytest 80 + 실 PG16 CI 2 = 82건 PASS`, **110s 합산 vs `2×2` 통제 요인 실험 vs 30일 SLO 미측정 분리**, Open-Model(`dropped=0`), cgroup v2 CPU 스로틀링(`4.83×`), W14 `RPO 3s/RTO 2s` + **PG16 `12s` 무재기동 페일오버** |
 | ⑤ 보안·DevSecOps | 10 | 5장 | 5계층 심층방어, W07 암호화 경계 고지, Blocking Trivy Config+Image, OPA 화이트리스트 5-VM `R1~R5`, Promtool 21규칙, 5/5 VM `sshd -T`/`ufw` 실측, `THIRD_PARTY.md` |
-| ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` 개발 통제 + `PydanticAI` 런타임 HITL 분리, **실제 AI 오류 포착·교정 12건** (`ai-log.md`) |
+| ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` 개발 통제 + `PydanticAI` 런타임 HITL(세컨드 브레인 연동) 분리, **실제 AI 오류 포착·교정 13건** (`ai-log.md`) |
 | ⑦ 창의·상용화 | 7 | 7장 | 5-VM HA(`$202/월`) FinOps 2차원 민감도 SVG 차트·손익분기(`5.10%`), 5만 명(10배) 상용 확장 로드맵(Patroni·Redis Sentinel·ALB/HPA·KoNER) |
 | ⑧ 시나리오 대응 | 20 | 8장 | 필수 시나리오 2종(**S1 Before `20s` 중단 → After 동시 20-VU `55/55 healthz`·`396` 폴백 + PG16 `12s` 페일오버** + **S4 클린 `1,821/1,821`·카드 오탐 0건·`inactive→pending→firing`**) W14 7섹션 포스트모템 |
-| 가산점: GitHub 공개 | +2 | 부록 | Public 저장소(`Suya020504/modelport-lite`), `Gitleaks` 0 leaks, W01~W15 전체 매핑표, 마스킹된 증빙 54종·문서화 |
+| 가산점: GitHub 공개 | +2 | 부록 | Public 저장소(`Suya020504/modelport-lite`), `Gitleaks` 0 leaks, W01~W15 전체 매핑표, 마스킹된 증빙 55종·문서화 |
 
 #### 공식 과제 목표 (①~⑦) 충족 매트릭스
 | 과제 핵심 목표 | 구현 경로 및 핵심 설계 | 검증 근거 | 충족 |
@@ -50,7 +50,7 @@
 | **목표 3. 100% IaC(Terraform)·컨테이너 재현성** | CloudStack `~> 0.5.0` 5-VM 모듈, 멀티스테이지(`87s→8s`), `plan -detailed-exitcode 0`, 확장 `2`, `destroy 41s`, v1 `506s` Cold RTO 보존 | `terraform/` · `terraform_plan_nochange.log` · `docker_multistage_metrics.log` | **충족** |
 | **목표 4. 관측성·SLI/SLO·부하·DR 정량 검증** | Prometheus 13타깃·21규칙, Grafana 29패널, **`2×2` 요인 실험 + Open-Model + CPU 스로틀링**, `backup/restore` + PG16 `12s` 페일오버 | `w13_factorial_2x2.log` · `k6_open_model.json` · `w13_cpu_throttling.log` · `pg_replication_failover.log` | **충족** *(30일 SLO 미측정 엄격 분리)* |
 | **목표 5. 보안·DevSecOps 자동화 (Shift Left)** | 5계층 방어, 5/5 VM `00-` SSH + VPN `ufw` 실측, Gitleaks·Blocking Trivy Config+Image·OPA `R1~R5`·Promtool 5잡 CI | `.github/workflows/ci.yml` · `vm_hardening_ufw_sshd.log` | **충족** |
-| **목표 6. AI 활용 통제 및 검증·교정 역량** | 1파일 1AI 분업, `.claude/settings.json` 3단 하네스 + `PydanticAI` HITL 승인, AI 오류 교정 **12건** | `ai-log.md` · `app/gateway/agent.py` · `REPORT.md` 6장 | **충족** |
+| **목표 6. AI 활용 통제 및 검증·교정 역량** | 1파일 1AI 분업, `.claude/settings.json` 3단 하네스 + `PydanticAI` HITL 승인(세컨드 브레인 연동), AI 오류 교정 **13건** | `ai-log.md` · `app/gateway/agent.py` · `REPORT.md` 6장 | **충족** |
 | **목표 7. 시나리오(S1·S4) 포스트모템 & 상용화** | S1 Before/After 동시 복합 장애 + PG16 페일오버, S4 클린(`0` 오탐·`pending→firing`), 5-VM `$202/월` FinOps 차트, 5만 명 로드맵 | `scenarios/S1·S4` · `diagrams/finops-sensitivity.svg` | **충족** *(Alertmanager 외부 통지·선점 Failback 한계 명시)* |
 
 ---
@@ -276,14 +276,17 @@ terraform/
   3. **3단계 (VM 로컬 응답)**: `curl -skI https://127.0.0.1/healthz` → `HTTP/2 200` (`x-modelport-node: edge-app-2`, `X-Frame-Options: DENY`).
   4. **4단계 (VPN 원격 응답)**: `curl -skI https://10.0.1.105/healthz` → `HTTP/1.1 200 OK` (`x-modelport-node: edge-app-1`).
 
-- **AX 운영 콘솔(v6) Item ② · W02 교정 및 로컬 실구동 Chrome Playwright 검증**:
-  - **HTTP 422 오류 유형 엄격 분리 (Item ②)**: 서버가 개인정보 차단(`pii_detected`)과 동일 `Idempotency-Key` 다른 본문 오용(`idempotency_payload_mismatch`)에 모두 `HTTP 422`를 반환하므로, 콘솔의 파이프라인 단계 카드·결과 카드·X-Ray·세션 집계가 **`status`와 `error.type`을 함께 판정**하도록 수정했다. `pii_detected`에서만 Stage 2 `"422 개인정보 차단 ↩"` 및 PII 카운터 증가와 `evidence/s4_db_zero_raw_prompt.log` 합성 감사 근거를 연결하며, `idempotency_payload_mismatch`에서는 Stage 3 `"422 요청 키 충돌 ↩"` / `"같은 요청 키에 다른 본문이 사용됨"`으로 표시하고 PII 카운터를 증가시키지 않는다(알 수 없는 422는 서버 확인 사실만 출력).
-  - **W02 실제 백엔드 배지 정확 표기**: `GET /readyz` 응답에 `"backends": {"store": "postgresql"|"sqlite", "cache": "redis"|"local_memory"|"disabled"}`를 추가해(클라우드 실측 `{"store":"postgresql","cache":"redis"}` — `evidence/live_smoke_check.log`), 로컬 SQLite 실행 시 `SQLite 정상 · 로컬캐시 정상`(또는 `캐시 꺼짐`)으로, 클라우드 실행 시 `PG 정상 · Redis 정상`으로 정확히 표시하고 `PydanticAI` SRE 에이전트도 동일한 `backends`를 참조한다.
-  - **Chrome Playwright 실브라우저 E2E 검증 결과**: `INLINE_STYLE_ATTRS: 0`, `CSP_ERRORS: 0`, `PAGE_ERRORS: 0`, `EXTERNAL_REQS: 0`, 연속 `pii_detected → idempotency_payload_mismatch → unknown 422` 검증 시 **`pii_seq=[1건, 1건, 1건]`** · Stage 3 `'422 요청 키 충돌 ↩'` 전 항목 통과. *(※ Solid Cloud 5-VM은 실측 종료 후 `terraform destroy` 완료되었으므로 아래 v6 콘솔 캡처는 로컬 실AI 구동의 UI 검증 증빙임을 명시한다.)*
+- **AX 운영 콘솔(v7 · 당근 SEED v3 시맨틱 토큰 & 운영 인사이트 3축) 교정 및 Chrome Playwright 정량 검증**:
+  - **당근 SEED Design System v3 정적 토큰 이식 및 AI 디자인 슬롭 제거 (`docs/DESIGN_SYSTEM.md`, `Apache-2.0`)**: 외부 CDN·런타임 스타일 주입 없이 Strict Hash CSP(`default-src 'none'`)를 100% 보존하기 위해 `@seed-design/css` v3 시맨틱 토큰 서브셋을 단일 정적 CSS로 이식했다. 실브라우저 DOM 계산 스타일 전수 감사(`scripts/audit_seed_design.py` → `evidence/seed_design_dom_audit.json`, `1440×960` 뷰포트) 결과 렌더링 고유 색상을 **`26/27색`(크림색 배경 `#f6f6f4`/`#fafaf8` 포함) → `12색`(쿨 뉴트럴 `#f3f4f5`/`#0e1014` + 코발트 브랜드 오버라이드)**으로, 글자 크기를 **`12종`(반픽셀 5종) → `7종`(`11/12/13/14/16/20/24px`)**으로, 모서리 반경을 **`6종 → 4종`(`4/8/12/9999px`)**으로 압축했다.
+  - **운영 인사이트 3축 단일 거버넌스 루프 (`app/gateway/ops_hub.py`, `[운영 인사이트]` 탭)**: ① **결정론적 운영 브리핑(`GET /v1/ops/briefing`)**이 공유 원장 기준 `spent_usd`와 `reserved_usd`, 만료 고아 예약금과 활성 예약, 업스트림 503 장애 플래그, PII 차단 비율(관측 분모 명시)을 분리 진단하고, ② **근거 인용형 엔지니어링 세컨드 브레인(`GET /v1/brain/entries`, `POST /admin/brain/notes`)**이 저장소 문서(`public`)와 노드 로컬 메모리 뷰(`node_local_in_memory`, `admin_only`/부서별 스코프 격리·사전 PII 차단)를 분리 색인하며, ③ **실측 기반 표준 워크플로우 추천기(`GET /v1/recommendations/workflows` + 화이트리스트 `X-Workflow-ID`)**가 `ID 태그 요청 수집 전`과 `ID 태그 요청 N건`(노드 로컬 집계)을 정직하게 구분해 5단계 가드레일을 우회하지 않고 입력창에만 안전 적용한다.
+  - **HTTP 422 · 401 오류 유형 엄격 분리 (Item ②) 및 W02 실제 백엔드 배지**: `pii_detected`에서만 Stage 2 `"422 개인정보 차단 ↩"` 및 PII 카운터 증가와 `evidence/s4_db_zero_raw_prompt.log` 합성 감사 근거를 연결하고, `idempotency_payload_mismatch`는 Stage 3 `"422 요청 키 충돌 ↩"`로 분리하며, 일반 `401`(`인증 거부 (401)`)과 로테이션 직후 구 키 `401`(`폐기 키 즉시 차단`)도 구분한다. `/readyz` `backends` 필드를 통해 클라우드(`PG 정상 · Redis 정상`)와 로컬(`SQLite 정상 · 로컬캐시 정상`)을 정확히 표기한다.
+  - **Chrome Playwright 실브라우저 E2E 검증 결과**: `INLINE_STYLE_ATTRS: 0`, `CSP_ERRORS: 0`, `PAGE_ERRORS: 0`, `EXTERNAL_REQS: 0`, 라이트·다크 양쪽 탭 고유 색상 `<= 12`·글자 크기 `<= 7`·반경 `<= 4`, 필드 인라인 검증(`#prompt-error`), 워크플로우 템플릿 적용 후 `실측 표본 1건` 전이 및 `pii_seq=[1건, 1건, 1건]` 전 항목 통과. *(※ Solid Cloud 5-VM은 실측 종료 후 `terraform destroy` 완료되었으므로 아래 v7 콘솔 캡처는 로컬 구동의 UI·거버넌스 검증 증빙임을 명시한다.)*
 
-![ModelPort Lite v6 AX 운영 콘솔 로컬 실구동 화면 (Studio Light — SQLite/로컬캐시 정확한 백엔드 배지 · 실 gpt-6.2-sol SSE · Cache HIT $0 · 보안 X-Ray · PydanticAI SRE 진단)](../evidence/console_paper_report.png)
+![ModelPort Lite v7 SEED Cool Light 콘솔 (게이트웨이 제어 탭 — 12색 시맨틱 토큰 · HTTP 422 분리 · 30셀 행 잠금 매트릭스 · 보안 X-Ray)](../evidence/console_paper_report.png)
 
-![ModelPort Lite v6 AX 운영 콘솔 로컬 실구동 화면 (True Obsidian Dark — 동일 검증 세션)](../evidence/console_graphite_live.png)
+![ModelPort Lite v7 SEED Dark 콘솔 (게이트웨이 제어 탭 — 동일 검증 세션)](../evidence/console_graphite_live.png)
+
+![ModelPort Lite v7 운영 인사이트 3축 탭 (결정론적 운영 브리핑 · 근거 인용 세컨드 브레인 · 표준 워크플로우 추천기)](../evidence/console_ops_insights.png)
 
 ### 3.4 W09 선언적 멱등성(`plan=0`) · 수평 확장(`2`) · 완전 재현성(`506s` 보존) 및 정리(`41s`)
 W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확장 사전 계획(`count` 2→3)**, **전체 재구축 Cold RTO(`destroy→apply→/readyz`)**, **최종 자원 정리(`expunge=true`)**를 각각 별도 원시 로그로 입증했다.
@@ -299,14 +302,15 @@ W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확
 
 ## 4. 검증 · 수치 (배점 15점)
 
-### 4.1 단위 · 동시성 · 보안 · 콘솔 422 · PydanticAI HITL 자동 테스트 (`pytest 75 + 실 PG16 CI 2 = 77건 PASS`)
+### 4.1 단위 · 동시성 · 보안 · 콘솔 422 · SEED v3 · 운영 인사이트 자동 테스트 (`pytest 80 + 실 PG16 CI 2 = 82건 PASS`)
 | 테스트 스위트 | 건수 | 핵심 검증 내용 | 실행 결과 |
 |---|---:|---|---|
 | `tests/unit/test_pii.py` | 18 | 합성 주민번호·전화·이메일·카드·`sk-`/`AKIA`/`mp_` 키 + 전각·Zero-width 우회 12종 `422` 및 정상 6종 오탐 0건 | **18 / 18 PASS** |
 | `tests/unit/test_pipeline.py` | 24 | 정상 `200`, 캐시 `HIT $0`, 타 부서 `MISS` 격리, PII 원문 미저장, 20스레드 Barrier 예산 불변식, `frontier 503` 폴백, 양쪽 장애 `502` 해제, Redis `BYPASS`, 키 교체 `401→200`, DB Fail-Closed `503`, 엄격 CSP | **24 / 24 PASS** |
-| `tests/unit/test_redteam_hardening.py` | **15** | Luhn(15/16자리)+소수점 배제, 혼합구분자·유니코드 하이픈·`+82`, 출력 PII 마스킹, 원자적 `Idempotency-Key`(`409`/`422`), 월 롤오버, TTL 회수 후 지연 정산, 80% Soft-Cap, `grace_seconds`, ReDoS + **신규 2건: `/readyz` `backends` 정확 노출 + `console.html` HTTP 422 `pii_detected`/`idempotency_payload_mismatch` 분기 회귀 검증** | **15 / 15 PASS** |
+| `tests/unit/test_redteam_hardening.py` | 15 | Luhn(15/16자리)+소수점 배제, 혼합구분자·유니코드 하이픈·`+82`, 출력 PII 마스킹, 원자적 `Idempotency-Key`(`409`/`422`), 월 롤오버, TTL 회수 후 지연 정산, 80% Soft-Cap, `grace_seconds`, ReDoS, `/readyz` `backends`, `console.html` HTTP 422·401 분기 회귀 검증 | **15 / 15 PASS** |
 | `tests/unit/test_mock_llm.py` / `test_cache.py` / `test_store.py` | 10 | 결정적 응답·`force_503` 토글(4), 부서 키 격리·닫힌 포트 Redis Fail-Fast `<=0.25s`(3), PG Fail-Closed·원문 컬럼 부재(3) | **10 / 10 PASS** |
-| `tests/unit/test_agent_and_usage.py` | 8 | `PydanticAI` HITL 읽기 3종·`requires_approval=True` 승인/거부·`UsageLimits`, `/v1/usage/me`, OpenAI→Claude 크로스벤더 폴백, GPT-6.2-sol `OpenAIResponsesModel`, OpenAI SSE `stream=true` | **8 / 8 PASS** |
+| `tests/unit/test_agent_and_usage.py` | 8 | `PydanticAI` HITL 읽기·`requires_approval=True` 승인/거부·`UsageLimits`, `/v1/usage/me`, OpenAI→Claude 크로스벤더 폴백, GPT-6.2-sol `OpenAIResponsesModel`, OpenAI SSE `stream=true` | **8 / 8 PASS** |
+| `tests/unit/test_seed_design_and_ops_hub.py` | **5** | **SEED Doctor 정적 CSS 토큰 감사(12색·7타이포·4반경·크림색 0건·인라인 `style` 0건)**, **운영 브리핑(`spent` vs `reserved`·고아 예약·부서 격리)**, **세컨드 브레인(출처 인용·PII `422` 차단)**, **통합 HITL 회수 거버넌스 루프**, **표준 워크플로우 추천(`403` 격리·핫패스 장애 격리)** | **5 / 5 PASS** |
 | `tests/integration/test_postgres_concurrency.py` | 2 | **GitHub Actions 실 `postgres:16-alpine` + `modelport_app` 최소권한**: 20스레드 `FOR UPDATE` + `DELETE audit_logs` 거부 + 월 롤오버 + TTL 지연 정산 + 원자적 멱등성 + 유예 키 교체 | **2 / 2 PASS (CI PG16)** |
 | **정적·컨테이너 공급망 사전 검증** | 6종 | Blocking `trivy config` · 멀티스테이지 빌드+OCI SHA+Blocking `trivy image --ignore-unfixed` · `promtool`(21규칙, 5테스트) · `nginx -t` · `pglast` · `OPA Conftest`(5-VM 6/6 + 위반 5/5) | **전 항목 PASS** |
 
@@ -411,7 +415,7 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 | **1. 시크릿 스캔** | `gitleaks/gitleaks-action@v2` (`fetch-depth: 0`) | **PASS** — 전체 Git 이력 `no leaks found` |
 | **2. IaC · 설정 · 정책 · 알림** | `Terraform 1.9.8` · `TFLint v0.54.0` · Blocking `trivy config` (`v0.35.0`, `exit-code: "1"`) · `OPA Conftest v0.56.0` · `Promtool v2.55.1` | **PASS** — `fmt/validate/tflint` 0건 · HIGH/CRITICAL 0건 · OPA 5-VM 정상 6/6 + 위반 5/5 차단 · Promtool 21규칙 5/5 PASS |
 | **3. 컨테이너 공급망 & 이미지 스캔** | 멀티스테이지 `docker build --build-arg GIT_SHA=${{ github.sha }}` + Blocking `trivy image` (`--ignore-unfixed`, `exit-code: "1"`) | **PASS** — OCI SHA 일치 + 수정 가능 CRITICAL/HIGH 취약점 **0건** (`CVE-2025-47273` 제거 실증) |
-| **4. 단위 · 하드닝 · 콘솔 422 · HITL · SSE** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **75 passed, 0 failed** |
+| **4. 단위 · 하드닝 · SEED Doctor · 운영 인사이트 · HITL** | `pytest 9.2.0` (Python 3.12, Ubuntu) | **PASS** — **80 passed, 0 failed** |
 | **5. 실 PostgreSQL 16 동시성·RBAC** | `postgres:16-alpine` + `02-app-role.sh`(`modelport_app`) | **PASS** — **2 passed** (`FOR UPDATE` 20스레드 · `DELETE audit_logs` 거부 · 롤오버 · TTL 지연 정산 · 멱등성 · 유예 키 교체) |
 
 #### DevSecOps · 정적 보안 분석 개선 전후 비교표 (Shift Left 실증)
@@ -424,7 +428,7 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 
 ### 5.3 시크릿 격리 및 오픈소스 라이선스 관리
 - **4중 시크릿 차단**: ① `.gitignore`, ② `.claude/settings.json` `deny` 규칙, ③ GitHub Actions `Gitleaks`(`0 leaks`), ④ `scripts/package_submission.ps1`의 ZIP 압축 직전 금지 파일·시크릿 정규식 자동 감사.
-- **라이선스·출처 고지**: `THIRD_PARTY.md`에 모든 Python 패키지(17종), 컨테이너 이미지(8종), IaC/보안 도구(7종)의 버전·라이선스·공식 URL과 수업 참고 레포(`dku-infra-course/lab1`) 출처를 명시했다.
+- **라이선스·출처 고지**: `THIRD_PARTY.md`에 모든 Python 패키지(17종), 컨테이너 이미지(8종), IaC/보안 도구(7종), 프론트엔드 디자인 토큰 기반(당근 **SEED Design System v3** `@seed-design/css`, `Apache-2.0`, 정적 서브셋 변경 고지 포함) 및 수업 참고 레포(`dku-infra-course/lab1`) 출처를 명시했다.
 
 ---
 
@@ -434,10 +438,10 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 **사전 설계 지침서(`SPEC.md`, `CLAUDE.md`, `AGENTS.md`)**와 **권한 하네스(`.claude/settings.json`)**를 먼저 구축한 뒤 파일 소유권을 분리했으며, **개발 시점 CLI 통제**와 **런타임 AIOps 승인 게이트**를 명확히 분리했다.
 
 1. **개발 시점 CLI 하네스 (`.claude/settings.json`)**: `deny`로 `terraform.tfvars`, `tf.plan`, `tfplan.json`, `**/*.tfstate*`, `.env`, `*.pem`, `*.key` 읽기 및 `terraform destroy`/`rm -rf`를 원천 차단하고, `ask`로 `terraform apply`/`git push`를 사람 승인에 묶으며, `allow`로 `fmt/validate/plan/pytest/trivy/conftest/gitleaks` 읽기 검증만 자동 허용한다.
-2. **런타임 AIOps SRE 에이전트 (`app/gateway/agent.py`, `pydantic-ai-slim==2.79.0`)**: 읽기 전용 3종(`inspect_cluster_health`·`inspect_finops_ledger`·`inspect_security_signals`, 실제 `backends` 반영)은 자율 실행하되, 상태 변경 3종(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)은 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**(`DeferredToolRequests`/`DeferredToolResults`)와 **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`**로 묶어 운영자 승인 없이는 단 한 건의 변경도 실행되지 않게 강제한다.
+2. **런타임 AIOps SRE 에이전트 (`app/gateway/agent.py`, `pydantic-ai-slim==2.79.0`)**: 읽기 전용 4종(`inspect_cluster_health`·`inspect_finops_ledger`·`inspect_security_signals`·`search_ops_second_brain`, 실제 `backends` 및 ADR/포스트모템 근거 반영)은 자율 실행하되, 상태 변경 3종(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)은 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**(`DeferredToolRequests`/`DeferredToolResults`)와 **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`**로 묶어 운영자 승인 없이는 단 한 건의 변경도 실행되지 않게 강제하며, 승인/반려 결과는 비식별 요약 레코드(`HITL-*`)로 세컨드 브레인에 자동 기록된다.
 
-### 6.2 AI 결과물 검증 절차 및 실제 AI 오류 포착·교정 사례 (총 12건)
-모든 AI 산출물은 ① 과제 안내서·W01~W14 교안 원문 대조 → ② 자동 게이트(`pytest`, Blocking `trivy`, `gitleaks`, `promtool`, `conftest`) → ③ Solid Cloud 실환경 실측 및 **3벤더 AI(Gemini Pro · Anthropic Claude · OpenAI GPT-6.2-sol) + 동료 Codex 감사**로 검증했으며, 실제로 AI가 틀렸거나 누락했던 **12건**을 포착·교정했다(`ai-log.md` 전문 수록).
+### 6.2 AI 결과물 검증 절차 및 실제 AI 오류 포착·교정 사례 (총 13건)
+모든 AI 산출물은 ① 과제 안내서·W01~W14 교안 원문 대조 → ② 자동 게이트(`pytest`, Blocking `trivy`, `gitleaks`, `promtool`, `conftest`) → ③ Solid Cloud 실환경 실측 및 **독립 AI 레드팀 심사 + 실브라우저 DOM 감사**로 검증했으며, 실제로 AI가 틀렸거나 누락했던 **13건**을 포착·교정했다(`ai-log.md` 전문 수록).
 
 | # | 단계 | AI의 잘못된 제안/코드 | 포착 방법 | 교정 조치 및 검증 |
 |---|---|---|---|---|
@@ -453,6 +457,7 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 | **10** | 3-AI 레드팀 | `budget_month` 미롤오버 · 고아 예약금 · S4 `Math.random()` 카드 `140건` 오탐 · 비차단 Trivy | 3개 독립 AI 레드팀 심사 | 월 롤오버+TTL 회수+`Idempotency-Key`+Luhn+Blocking Trivy+실 PG16 CI |
 | **11** | 3-AI 수업 감사 & GPT-6 | `99-` OpenSSH first-match-wins 오판 · `gpt-6.2-sol` 추론 토큰 소진/툴콜 거부 · `CVE-2025-47273` | 3벤더 교차 감사 + 실 API/CI | `00-` SSH · `reasoning_effort="low"` · `OpenAIResponsesModel` · 멀티스테이지 `pip/setuptools` 제거 |
 | **12** | **5-VM 확장 & Codex 4건 교정** | ① `console.html` HTTP 422 `idempotency_payload_mismatch`를 PII 차단으로 오집계 & 로컬 백엔드 고정 표기, ② 110s 무오류를 30일 SLO PASS로 혼동·2요인 동시 변경, ③ `pg_stat_wal_receiver.received_lsn` PG16 미존재 컬럼 SQL 오류, ④ `package_submission.ps1` `data-standby.yml` 누락 | 동료 Codex 실브라우저 재현 + Claude/GPT-6 리뷰 + 5-VM 실배포 로그 | ① `console.html`/`main.py`/`agent.py` 교정 + Playwright E2E PASS, ② `2×2` 통제 실험 & 30일 SLO 미측정 분리, ③ `flushed_lsn` 교정 후 5-VM 전 항목 완주, ④ 패키저 보강 |
+| **13** | **SEED v3 토큰화 & 운영 3축 GPT-6 심사** | ① v6 콘솔 `26/27색`(크림색 배경)·`12종` 반픽셀 타이포 및 라이트 경고색 `#9b7821` AA 대비(`3.9:1`) 미달, ② `search_brain` 기본 스코프·HITL `admin_only` 미분리·임의 `X-Workflow-ID` 메모리 증가 위험, ③ `mock` 모드 `fault_status()` 미갱신 및 마크다운 밑줄 삭제 | Playwright DOM 감사 + `gpt-6.2-sol` 사전/사후 심사 + `pytest`/캡처 검수 | ① SEED v3 12색(`#785806` `6.2:1` AA 전량 통과)·7타이포·4반경·바이트 해시 CSP 검증, ② `allowed_scope` 필수·`admin_only` 격리·화이트리스트 상한·`node_local_in_memory` 명시(`80/80 PASS`), ③ `fault_status()`·정규식·레이아웃 교정 |
 
 ---
 
@@ -550,13 +555,14 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 - **Public GitHub URL**: `https://github.com/Suya020504/modelport-lite` (`main` 브랜치, Gitleaks 0 leaks, CI 5/5 GREEN)
 - **제출 아카이브 구조** (`scripts/package_submission.ps1`로 금지 파일·시크릿 정규식 0건 자동 감사 후 패키징):
   - `REPORT.md`, `REPORT.pdf` (1:1 동일 내용), `README.md`, `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `ai-log.md`, `THIRD_PARTY.md`, `docs/ADR.md`, `docs/INTERVIEW_FAQ.md`
-  - `.claude/settings.json`, `.github/workflows/ci.yml`, `terraform/` (`tfvars`/`tfstate` 제외), `policy/`, `app/`, `config/`, `docker-compose*.yml` (`data-standby.yml` 포함), `scripts/`, `tests/`, `docs/`, `scenarios/`, `evidence/` (5-VM 실측 42종 + `4vm_baseline_archive/` 12종)
+  - `.claude/settings.json`, `.github/workflows/ci.yml`, `terraform/` (`tfvars`/`tfstate` 제외), `policy/`, `app/`, `config/`, `docker-compose*.yml` (`data-standby.yml` 포함), `scripts/`, `tests/`, `docs/`, `scenarios/`, `evidence/` (5-VM·SEED 감사 실측 43종 + `4vm_baseline_archive/` 12종)
 
 ### A.2 제3자(조교/평가자) 재현 실행 순서
 ```bash
-# 1. 로컬 단위·동시성·보안·콘솔 422·PydanticAI HITL·GPT-6·SSE 테스트 (75 passed; CI 실 PG16 2 passed = 77건)
+# 1. 로컬 단위·동시성·보안·SEED Doctor·운영 인사이트 3축·PydanticAI HITL 테스트 (80 passed; CI 실 PG16 2 passed = 82건)
 pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
+python scripts/audit_seed_design.py
 
 # 2. FinOps 5-VM HA($202/월) 민감도 분석 및 SVG 차트 재실행
 python scripts/analyze_finops.py --baseline evidence/k6_baseline.json --improved evidence/k6_improved.json --out docs/finops_analysis.md --svg docs/diagrams/finops-sensitivity.svg
