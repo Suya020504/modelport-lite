@@ -1,6 +1,6 @@
 # ModelPort Lite
 
-> 사내 생성형 AI 도입 시 발생하는 **예산 초과·개인정보 유출·업스트림 장애**를 앞단에서 통제하는 L7 AI 게이트웨이 및 5-VM 고가용성 인프라 구축 프로젝트  
+> 사내 생성형 AI 도입 시 발생하는 **예산 초과·개인정보 유출·업스트림 장애**를 앞단에서 통제하는 L7 AI 게이트웨이 및 5-VM 이중화 인프라 구축 프로젝트 (내부 VIP · PG16 Standby 전환 검증)  
 > **단국대학교 2026-2 「인프라 설계 및 구축」 기말 개인 과제** · **GitHub**: `https://github.com/Suya020504/modelport-lite` · **CI**: [GitHub Actions (5/5 통과)](https://github.com/Suya020504/modelport-lite/actions)
 
 기업에서 부서마다 외부 LLM API 키를 직접 발급해 쓰면 세 가지 문제가 바로 생깁니다.
@@ -30,7 +30,7 @@
 
 ## 1. 왜 이 구조로 설계했나 (정량 예측 뷰와 LLM 게이트웨이 분리)
 
-사내 업무에 AI를 붙일 때 가장 흔히 범하는 실수는 **수치 계산과 자연어 요약을 하나의 LLM 프롬프트에 한꺼번에 맡기는 것**입니다. 제조·식품(CPG) 기업의 원자재 구매나 재무 원가 분석처럼 숫자 정확도가 중요한 업무에서는 시계열 예측·오차율(`MAPE`)·변수 기여도를 결정론적 데이터 파이프라인에서 먼저 계산해 **`SELECT` 전용 뷰**로만 노출하고, LLM은 검증된 정량 지표를 바탕으로 보고서 초안을 정리하는 계층으로 분리해야 환각 수치와 원천 DB 오염을 막을 수 있습니다([`docs/ADR.md`](docs/ADR.md) `ADR-007`).
+사내 업무에 AI를 붙일 때 가장 흔히 범하는 실수는 **수치 계산과 자연어 요약을 하나의 LLM 프롬프트에 한꺼번에 맡기는 것**입니다. 제조·식품(CPG) 기업의 원자재 구매나 재무 원가 분석처럼 숫자 정확도가 중요한 업무에서는 시계열 예측·오차율(`MAPE`)·변수 기여도를 결정론적 데이터 파이프라인에서 먼저 계산해 **`SELECT` 전용 뷰**로만 노출하고, LLM은 검증된 정량 지표를 바탕으로 보고서 초안을 정리하는 계층으로 분리해야 임의 산술로 인한 수치 환각 위험을 줄이고 원천 DB 변경 사고를 방지할 수 있습니다([`docs/ADR.md`](docs/ADR.md) `ADR-007`).
 
 ![정량 예측(Custom ML) 읽기 전용 뷰와 전사 AI 어시스턴트 거버넌스 2계층 구조](docs/diagrams/cpg-mlops-llm-governance.svg)
 
@@ -41,7 +41,7 @@
 
 ## 2. 전체 인프라 아키텍처와 5단계 요청 파이프라인
 
-학생 계정 쿼터(`8 vCPU / 16 GiB`) 안에서 단일 장애점을 최대한 줄이고 관측 계층을 격리하기 위해 **`Medium(2C/4G) × 3 + Small(1C/2G) × 2`** 5-VM 3계층으로 배치했습니다. Solid Cloud는 Security Group을 지원하지 않기 때문에(`securitygroupsenabled=false`), Docker의 `iptables` 우회를 막는 `network_mode: host`와 각 VM의 `ufw` 화이트리스트로 동-서(East-West) 트래픽을 통제했습니다.
+학생 계정 쿼터(`8 vCPU / 16 GiB`) 안에서 단일 장애점을 최대한 줄이고 관측 계층을 격리하기 위해 **`Medium(2C/4G) × 3 + Small(1C/2G) × 2`** 5-VM 3계층으로 배치했습니다. Solid Cloud는 Security Group을 지원하지 않기 때문에(`securitygroupsenabled=false`), Docker의 `iptables` 우회를 방지하는 `network_mode: host`와 각 VM의 `ufw` 화이트리스트로 동-서(East-West) 트래픽을 통제했습니다.
 
 ![Solid Cloud 5-VM HA 3계층 아키텍처](docs/diagrams/architecture-5vm.svg)
 
@@ -69,8 +69,8 @@
 
 별도 프론트엔드 빌드 도구나 외부 차트 라이브러리·CDN 없이 단일 파일([`app/gateway/static/console.html`](app/gateway/static/console.html))로 동작하는 관측·제어 대시보드입니다. `default-src 'none'`과 SHA-256 해시 기반 CSP를 유지하기 위해 오픈소스 **당근 SEED Design System v3**(`@seed-design/css`, `Apache-2.0`)의 시맨틱 토큰 서브셋과 **Lucide Icons**(`v0.469.0`, `ISC`) `24×24` 인라인 스트로크 아이콘을 정적 코드로 이식했습니다([`DESIGN.md`](DESIGN.md)).
 
-- **비대칭 12컬럼 대시보드와 7종 인라인 SVG 시각화**: 단순 카드 나열 대신 상용 옵저버빌리티 서비스 구성을 참고해 ① **요청별 지연시간 막대 + 3점 이동평균 추세선(`500ms` SLO 상한선 포함)**, ② **5단계 검문소 처리량 퍼널 바**, ③ **`270°` 방사형 캐시 적중 게이지(`5.10%` 손익분기 마커)**, ④ **비용 귀속 워터폴 차트(`기준 원가 → -절감 차감 → =확정 지출`)**, ⑤ **컬럼 정렬 가능한 부서 예산 테이블 + 인라인 불릿 게이지(`80%` Soft-Cap 선) & 30셀 행 잠금 히트맵**, ⑥ **CPG `SELECT` 전용 정량 예측 시계열·신뢰구간 팬 차트 및 SHAP 변수 기여도 바(`ADR-007`)**, ⑦ **`2×2` 요인 실험 비교 차트 및 S4 PII 차단 파레토 막대**를 모두 순수 인라인 SVG로 구현했습니다.
-- **브라우저 DOM 계산 스타일 감사 ([`scripts/audit_seed_design.py`](scripts/audit_seed_design.py))**: Playwright로 렌더링된 전체 요소를 계측해 고유 색상을 기존 `26~27색`에서 **테마당 `12색`**, 글자 크기를 `12종`(반픽셀 포함)에서 **`7종` 정수 스케일**, 모서리 반경을 `6종`에서 **`3~4종`**으로 유지했습니다(인라인 `style` 0건, CSP·콘솔 오류 0건, 외부 요청 0건, WCAG AA 대비 `>= 4.5:1` 전 토큰 통과).
+- **비대칭 12컬럼 레이아웃과 7종 인라인 SVG 차트**: 카드 나열 대신 ① 요청별 지연 막대·이동평균 추세선(`500ms` SLO 선), ② 5단계 처리량 퍼널, ③ `270°` 손익분기(`5.10%`) 게이지, ④ 비용 귀속 워터폴, ⑤ 정렬 가능한 부서 예산 불릿 테이블·30셀 행 잠금 히트맵, ⑥ CPG `SELECT` 정량 예측 팬 차트·SHAP 기여도 바(`ADR-007`), ⑦ `2×2` 실험 비교 막대·PII 파레토 차트를 인라인 SVG로 구성했습니다.
+- **브라우저 DOM 계산 스타일 감사 ([`scripts/audit_seed_design.py`](scripts/audit_seed_design.py))**: Playwright로 렌더링된 전체 요소를 계측해 고유 색상을 기존 `26~27색`에서 **테마당 `12색`**, 글자 크기를 `12종`(반픽셀 포함)에서 **`7종` 정수 스케일**, 모서리 반경을 `6종`에서 **`3~4종`**으로 유지했습니다(인라인 `style` 0건, CSP·콘솔 오류 0건, 외부 요청 0건, 6개 전경 토큰×`layer`/`subtle` 표면 및 솔리드 버튼 조합 WCAG AA `>= 4.5:1` 통과, 라이선스 및 비제휴 고지는 [`THIRD_PARTY.md`](THIRD_PARTY.md) 수록).
 - **오류 유형 분리와 운영 3축 연동**: 같은 `HTTP 422`라도 개인정보 차단(`pii_detected`)과 멱등성 키 본문 충돌(`idempotency_payload_mismatch`)을 단계 퍼널과 카운터에서 엄격히 구분합니다. `[정량 예측 · 인사이트]` 탭에서는 규칙 기반 **운영 브리핑**(`/v1/ops/briefing`), 출처 문서(`ADR-001~007`, 포스트모템)를 인용하는 **엔지니어링 세컨드 브레인**(`/v1/brain/entries`), 5단계 검문소를 우회하지 않는 **부서 표준 워크플로우 카탈로그**(`/v1/recommendations/workflows`)가 한 화면에서 연동됩니다.
 
 | 라이트 모드 (`실시간 관측 · 제어` 탭) | 다크 모드 (`실시간 관측 · 제어` 탭) |
@@ -93,7 +93,7 @@
 | **W04** | Nginx L7 리버스 프록시, 무상태 앱 확장 vs 상태 저장 Data 계층 이중화 | Nginx 경로별 속도 제한(`/admin/ 5r/s`, `/metrics 404`) + PostgreSQL 16 Primary→Standby 물리 스트리밍 복제 구성 | [`config/nginx/nginx.conf`](config/nginx/nginx.conf), [`pg_replication_failover.log`](evidence/pg_replication_failover.log) |
 | **W05** | 웹 캐시 vs 데이터 캐시, `MISS→HIT` 짝 비교, 멀티테넌트 캐시 격리 | 인증·PII 우회를 막기 위해 Nginx 웹 캐시 배제; `dev MISS(369ms) → dev HIT(26.9ms, $0) → fin MISS(360ms)` 부서 격리 실측 | [`w05_cache_miss_vs_hit.log`](evidence/w05_cache_miss_vs_hit.log), [`app/gateway/cache.py`](app/gateway/cache.py) |
 | **W06** | Prometheus Pull·`up` 지표, `PENDING→FIRING` 전이, Alertmanager 범위 구분 | 13/13 타깃 `up` 확인, `for: 1m` 경보의 `inactive→pending→firing` 시각 실측, Alertmanager 미배치 범위 명시 | [`s4_alert_transitions.log`](evidence/s4_alert_transitions.log), [`live_smoke_check.log`](evidence/live_smoke_check.log) |
-| **W07** | 최소 권한, TLS 종료 지점과 내부 평문 경계, 민감정보 원문 미저장 | 5/5 VM `ufw` + TLS 종료 표 명시; DB 계정 3분리(`modelport_app` append-only / `monitor` / `repl`); DB·Redis 원문 `0건` 전수 스캔 | [`02-app-role.sh`](app/gateway/sql/02-app-role.sh), [`s4_db_zero_raw_prompt.log`](evidence/s4_db_zero_raw_prompt.log) |
+| **W07** | 최소 권한, TLS 종료 지점과 내부 평문 경계, 민감정보 원문 미저장 | 5/5 VM `ufw` + TLS 종료 표 명시; DB 계정 3분리(`modelport_app` [`audit_logs` append-only] / `monitor` / `repl`); DB·Redis 원문 `0건` 전수 스캔 | [`02-app-role.sh`](app/gateway/sql/02-app-role.sh), [`s4_db_zero_raw_prompt.log`](evidence/s4_db_zero_raw_prompt.log) |
 | **W08** | IaaS 책임 공유 모델, OpenSSH first-match-wins, Shift-Left CI | `50-cloud-init.conf`보다 앞서는 `00-modelport-hardening.conf` 적용; 푸시마다 5개 보안·테스트 잡 자동 검증 | [`cloud-init.tftpl`](terraform/templates/cloud-init.tftpl), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | **W09** | Terraform 선언적 IaC, `plan=0` 멱등성, `count` 수평 확장, `expunge=true` | 11/11 리소스 코드 배포, `detailed-exitcode=0` 무변경 확인, `edge_app` 2→3 확장 프리뷰(`exit 2`), `destroy 41s` 정리 | [`terraform_plan_nochange.log`](evidence/terraform_plan_nochange.log), [`terraform_destroy_5vm.log`](evidence/terraform_destroy_5vm.log) |
 | **W10** | 멀티스테이지 빌드, 레이어 캐시, 비루트 UID, 불변 이미지 커밋 라벨 | `cold 87s → cached 8s (-90.8%)`, `uid=10001`, 런타임 `pip/setuptools` 제거로 `CVE-2025-47273` 해소, OCI SHA 검증 | [`Dockerfile`](app/gateway/Dockerfile), [`docker_multistage_metrics.log`](evidence/docker_multistage_metrics.log) |
@@ -120,7 +120,7 @@
 | `2×2` ③ `2app_off` (**앱 2대 확장 단독**) | `2,639건` | `34.96 (+1.6%)` | `401.54 ms (-1.9%)` | **`459.07 ms (-8.0ms)`** | `0 / 2,639` | `0.00%` | `$0.000242 (0.0%)` |
 | `2×2` ④ `2app_on` (두 변경 결합) | **`2,926건`** | **`38.70 (+12.5%)`** | **`282.84 ms (-30.9%)`** | **`451.94 ms (-15.2ms)`** | `0 / 2,926` | `31.61%` | `$0.000175 (-27.7%)` |
 
-- **실험 해석**: 평균 지연 단축(`-29.6%`)과 비용 절감(`-29.8%`)은 **Redis 데이터 캐시**가 대부분을 이끌었고, **앱 2대 수평 확장**은 I/O 대기 비중이 큰 60 VU 구간에서 평균 지연보다 **꼬리 지연(`p95 -8~15ms`) 완화와 S1 서버 장애 시 무중단 이중화**에 기여했습니다.
+- **실험 해석 (단일 시행 관측 기준)**: 이번 75초 통제 실험에서 평균 지연 단축(`-29.6%`)과 비용 절감(`-29.8%`)은 **Redis 데이터 캐시** 구간에서 크게 관측되었고, **앱 2대 수평 확장**은 I/O 대기 비중이 큰 60 VU 구간에서 평균 지연보다 **꼬리 지연(`p95` 확장 단독 관측 차이 `-8.0~10.1ms`, 두 변경 결합 시 `-15.2ms`) 완화와 S1 서버 장애 시 내부 VIP 자동 전환 이중화**(전환 순간 `24/905건` TCP 리셋 제외; 외부 `:443` 자동 전환은 단일 NAT 정적 포워딩 제약으로 미검증)에 기여했습니다.
 - **판정 기준 분리**: 표의 `0 / 3,556`건은 110초 단기 부하 시험의 비-200 오류 건수이며, **30일 누적 가용성 SLO 목표(`99.5%`) 달성 여부는 30일 운영 데이터가 없는 학기 실습 특성상 '미측정'**으로 구분합니다.
 
 ### 5.2 복합 장애(S1) · 보안 사고(S4) · DB 페일오버 실측 요약
@@ -131,9 +131,9 @@
 | **PG16 페일오버** | `data-core-1` Primary 단독 강제 중단 후 `data-core-2` `pg_promote(true, 60)` 실행 | 중단 직후 Fail-Closed `503`(무과금 호출 0건) → **`4초` 만에 Standby 승격** → 게이트웨이 재기동 없이(`target_session_attrs=read-write`) **`12초` 만에 양쪽 Edge 쓰기 자동 복구** (`5/5` 사전 카나리 무손실) | [`pg_replication_failover.log`](evidence/pg_replication_failover.log) |
 | **S4 보안 사고** | 합성 PII 5종 대량 주입 + 유출 API 키 악용 중 20초 시점 키 로테이션(`/rotate`) | k6 체크 **`1,821/1,821 (100%)`** · PII `200` 통과 **`0건`** · 카드 오탐 **`0건`** · DB/Redis 원문 저장 **`0건`** · 로테이션 `< 1초` 내 구 키 **`990/990` 전량 `401`** · 경보 `inactive→pending→firing` 실측 | [`S4_security_postmortem.md`](scenarios/S4_security_postmortem.md), [`s4_attack_output.log`](evidence/s4_attack_output.log) |
 
-### 5.3 FinOps 손익분기 분석 (월 고정비 `$202` 가정)
+### 5.3 FinOps 손익분기 모의 추정 (월 고정비 `$202` 가정)
 
-임직원 5,000명(월 110만 건, 평균 1,200 토큰, 합성 단가 Frontier `$3.00/1M` · sLLM `$0.40/1M`) 가정에서 동급 상용 클라우드 5-VM 고정비(`$202/월`)를 차감해도 **캐시 적중률이 `5.10%`만 넘으면 손익분기점을 통과**합니다. 목표 반복률 35%(실측 `34.39%`)와 미스 트래픽 15% 경량 모델 오프로딩 결합 시 월 API+인프라 총비용을 `$3,960.00`에서 **`$2,441.38`로 낮춰 월 `$1,518.62`(38.3%) 순절감**이 발생합니다([`docs/finops_analysis.md`](docs/finops_analysis.md)).
+임직원 5,000명(월 110만 건, 평균 1,200 토큰, 합성 단가 Frontier `$3.00/1M` · sLLM `$0.40/1M`) 모의 가정에서 동급 상용 클라우드 5-VM 고정비(`$202/월`)를 차감할 때, **경량 모델(sLLM) 오프로딩이 없는(0%) 보수적 조건 기준으로도 캐시 적중률이 `5.10%`만 넘으면 손익분기점을 통과**합니다. 목표 반복률 35%(5-VM 시험 적중률 `34.39%`)와 미스 트래픽 15% 경량 모델 오프로딩을 결합한 모의 시나리오에서는 월 API+인프라 총비용이 `$3,960.00`에서 **`$2,441.38`로 낮아져 월 `$1,518.62`(38.3%) 추정 순절감**이 산출됩니다([`docs/finops_analysis.md`](docs/finops_analysis.md)).
 
 ![FinOps 5-VM HA 캐시 적중률 × sLLM 오프로딩 민감도 및 손익분기 차트](docs/diagrams/finops-sensitivity.svg)
 
@@ -164,7 +164,7 @@ AI 도구를 활용해 빠르게 프로토타입을 만들었지만, 실제 클�
 
 1. **PostgreSQL 비동기(`async`) 복제와 수동 승격**: `data-core-2` Hot Standby와 게이트웨이 다중 호스트(`target_session_attrs=read-write`)로 `12초` 무재기동 복구를 확인했지만, 비동기 복제 특성상 Primary 급사 시 미전송 WAL 유실 가능성은 남습니다. 상용 전환 시 **Patroni + etcd 자동 승격**이 필요합니다.
 2. **단일 Redis(`data-core-1`) 및 단일 관측 호스트(`model-ops-1`)**: `8 vCPU` 쿼터 안에서 DB 이중화를 우선하느라 Redis와 관측 스택은 단일 인스턴스로 두었습니다(Redis 중단 시 `BYPASS 200` 우회 확인).
-3. **단일 Source NAT 포트포워딩 및 선점형 VRRP**: 캠퍼스 클라우드 단일 공인/NAT IP 제약으로 외부 `:443`은 `edge-app-1`, `:8443`은 `edge-app-2`로 정적 연결했고 VIP 자동 전환은 내부망(`192.168.10.100`)에서 실측했습니다. 상용 환경에서는 클라우드 매니지드 **ALB/NLB**로 대체합니다.
+3. **단일 Source NAT 포트포워딩 및 선점형 VRRP**: 캠퍼스 클라우드 단일 Source NAT IP 제약으로 외부 `:443`은 `edge-app-1`, `:8443`은 `edge-app-2`로 정적 포워딩되어 **외부 `:443` 단일 엔드포인트 자동 전환은 검증하지 않았으며**, Keepalived VIP 자동 전환은 내부망(`192.168.10.100`)에서 실측했습니다. 상용 환경에서는 클라우드 매니지드 **ALB/NLB**로 대체합니다.
 4. **노드 로컬 인메모리 보조 뷰(`node_local_in_memory`)**: 예산·감사 원장은 PostgreSQL에 영속 저장되지만, 콘솔의 런타임 운영 메모와 `X-Workflow-ID` 호출 카운터는 기존 5테이블 백업 증빙 보존을 위해 각 게이트웨이 프로세스 메모리에만 유지됩니다.
 5. **30일 가용성 SLO 미측정 및 Alertmanager 미배치**: 단기 k6 부하 결과로 30일 SLO(`99.5%`) 달성을 단정하지 않으며, 경보는 Prometheus `FIRING`과 Grafana 패널까지만 검증했습니다(외부 Slack/PagerDuty 연동은 Alertmanager 추가 대상).
 

@@ -54,3 +54,29 @@ All third-party open-source packages, container images, Terraform providers, and
 > **Reference & Architecture Benchmarking Notice**:
 > 1. Solid Cloud CloudStack provider compatibility patterns (`cloudstack/cloudstack ~> 0.5.0`, `is_source_nat` data source workaround) and W14 postmortem structure were verified against the Dankook University course reference repository (`https://github.com/dku-infra-course/lab1`).
 > 2. The two-tier separation between deterministic quantitative ML forecasting (`SELECT`-only forecast/MAPE/feature-attribution views) and governed natural-language LLM analyst reporting (`ADR-007`, `docs/diagrams/cpg-mlops-llm-governance.svg`) benchmarks the public enterprise architecture presented at **AWS AI x Industry Week 2025** (*"AI로 읽는 미래: 원자재 가격 예측과 데이터 기반 구매 혁신의 시작"*, AWS Korea public session & slide deck). No third-party trademarks, proprietary datasets, or company logos are used in the ModelPort Lite service name, UI, or synthetic test fixtures.
+> 3. **Non-Affiliation Notice**: ModelPort Lite is an independent university final-project artifact and is not affiliated with, endorsed by, or sponsored by Daangn Inc. (Karrot), Lucide Contributors, Amazon Web Services, or any referenced enterprise.
+
+## 4. Bundled Static Asset License Texts (Apache-2.0 Notice & ISC / MIT Permission Notice)
+
+### Karrot SEED Design System v3 (`@seed-design/css` adapted semantic token subset — Apache License 2.0)
+- Copyright Daangn Inc. Licensed under the Apache License, Version 2.0 (`http://www.apache.org/licenses/LICENSE-2.0`).
+- **State of Modifications (Apache-2.0 §4(b))**: Adapted as a zero-CDN static 12-token CSS variable subset in `app/gateway/static/console.html` with brand primary color tokens overridden to `#135fcd` (light) / `#41a2f9` (dark) to satisfy `Content-Security-Policy: default-src 'none'`. Distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.
+
+### Lucide Icons (`v0.469.0` inline SVG subset — ISC License & Feather MIT Notice)
+```text
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
+All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without
+fee is hereby granted, provided that the above copyright notice and this permission notice appear
+in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+OF THIS SOFTWARE.
+```

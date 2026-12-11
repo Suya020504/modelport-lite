@@ -2095,7 +2095,7 @@ table.data-table {
               <rect class="fac-bar-both" id="fac-b4" x="76" y="108" width="108" height="16" rx="3"/>
               <text class="svg-val-txt" id="fac-t4" x="190" y="120">282.8ms (-31%)</text>
             </svg>
-            <span class="sec-sub" id="fac-conclusion">결론: 평균 지연·단가 절감(-29.8%)은 캐시가 주도하고, 앱 2대 확장은 p95 꼬리 지연(-8~15ms)과 S1 무중단 HA를 담당</span>
+            <span class="sec-sub" id="fac-conclusion">결론: 평균 지연·단가 절감(-29.8%)은 캐시가 주도하고, 앱 2대 확장은 p95 꼬리 지연(-8.0~10.1ms, 결합 -15.2ms)과 S1 내부 VIP 전환을 담당</span>
           </div>
         </div>
 
@@ -2382,7 +2382,7 @@ table.data-table {
     p95: {
       bars: [158, 156, 154, 151],
       labels: ["467.1ms", "462.0ms (-5ms)", "459.1ms (-8ms)", "451.9ms (-15ms)"],
-      note: "결론: p95 꼬리 지연은 캐시 미스 구간이 결정하므로 앱 2대 수평 확장이 -8~15ms 완화에 직접 기여"
+      note: "결론: p95 꼬리 지연은 캐시 미스 구간이 결정하므로 앱 2대 수평 확장이 단독 -8.0~10.1ms(캐시 결합 -15.2ms) 완화에 직접 기여"
     },
     rps: {
       bars: [138, 154, 140, 156],

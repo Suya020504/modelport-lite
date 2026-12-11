@@ -1,7 +1,7 @@
 # ModelPort Lite Design System Specification (Karrot SEED v3 Foundation Adaptation)
 
 > **Upstream Foundation**: Karrot **SEED Design System v3** (`@seed-design/css`, Apache-2.0, `https://seed-design.io` / `https://github.com/daangn/seed-design`)  
-> **Adaptation & Security Constraint**: Ported as a **Zero-CDN Static CSS Token Subset** to satisfy ModelPort Lite's strict hash-based Content Security Policy (`default-src 'none'`, `0` external network requests, `0` runtime `<style>` injections, `0` inline `style=""` attributes), with brand tokens overridden to **ModelPort Enterprise Cobalt**.
+> **Adaptation & Security Constraint**: Ported as a **Zero-CDN Static CSS Token Subset** to satisfy ModelPort Lite's strict hash-based Content Security Policy (`default-src 'none'`, `0` external network requests, `0` runtime `<style>` injections, `0` inline `style=""` attributes), with brand tokens overridden to **ModelPort Cobalt Blue** (full `Apache-2.0` / `ISC` license & non-affiliation notices in `THIRD_PARTY.md`).
 
 ---
 
@@ -71,10 +71,10 @@ AI 생성 UI 특유의 분포 수렴(크림색 배경 `#f6f6f4`/`#fafaf8`, 반�
 ## 5. 시각 자산 및 외부 오픈소스 재료 (Verified Visual Assets Only)
 - **디자인 토큰 기반**: 당근 **SEED Design System v3** (`@seed-design/css`, `Apache-2.0`, `https://github.com/daangn/seed-design`, 2026-12 확인) — 정적 12색·7타이포·4반경 서브셋 이식 및 코발트 브랜드(`#135fcd`/`#41a2f9`) 오버라이드.
 - **아이콘 세트**: **Lucide Icons** (`v0.469.0`, `ISC`, `https://github.com/lucide-icons/lucide`, 2026-12 확인) — 외부 CDN 요청 없이 일관된 `stroke-width: 1.85~2.0` 인라인 정적 SVG로만 사용하며 유니코드 특수문자·이모지 대용을 금지한다.
-- **차트 및 구조도 (v8 Analytics Observatory 7종 인라인 데이터 시각화)**: 균등 스탯 카드 나열을 배제하고 비대칭 12컬럼 대시보드 밴드(`8:4`, `5:7`, `5:4:3`, `6:6`) 위에 ① 실시간 요청 지연 시계열(24버킷 결과 막대 + 3점 이동평균 영역/추세선 + `500ms` SLO 임계선), ② 5단계 검문소 처리량 퍼널 바, ③ `270°` 방사형 캐시 적중 게이지(`5.10%` 5-VM 손익분기 마커), ④ 비용 귀속 워터폴 차트(`기준 원가 → -절감 귀속 → =확정 지출`), ⑤ 컬럼 정렬 가능한 부서 원장 데이터 테이블 + 인라인 불릿 게이지(`80%` Soft-Cap 점선), ⑥ CPG `SELECT` 전용 정량 예측 시계열·신뢰구간 팬 차트 및 SHAP 피처 기여도 누적 바(`ADR-007`), ⑦ `2×2` 통제 요인 분리 비교 막대 및 S4 PII 차단 파레토 차트를 외부 차트 라이브러리 없이 순수 인라인 SVG(`role="img"`, `aria-label`)로 구현한다. 모든 `docs/diagrams/*.svg` 구조도는 흰 바탕(`#ffffff`)과 시맨틱 토큰을 사용하며 카드 좌측 두꺼운 색 테두리(`border-left > 1px`)를 금지한다.
+- **차트 및 구조도 (v8 데이터 관측 대시보드 7종 인라인 데이터 시각화)**: 균등 스탯 카드 나열을 배제하고 비대칭 12컬럼 대시보드 밴드(`8:4`, `5:7`, `5:4:3`, `6:6`) 위에 ① 실시간 요청 지연 시계열(24버킷 결과 막대 + 3점 이동평균 영역/추세선 + `500ms` SLO 임계선), ② 5단계 검문소 처리량 퍼널 바, ③ `270°` 방사형 캐시 적중 게이지(`5.10%` 5-VM 손익분기 마커), ④ 비용 귀속 워터폴 차트(`기준 원가 → -절감 귀속 → =확정 지출`), ⑤ 컬럼 정렬 가능한 부서 원장 데이터 테이블 + 인라인 불릿 게이지(`80%` Soft-Cap 점선), ⑥ CPG `SELECT` 전용 정량 예측 시계열·신뢰구간 팬 차트 및 SHAP 피처 기여도 누적 바(`ADR-007`), ⑦ `2×2` 통제 요인 분리 비교 막대 및 S4 PII 차단 파레토 차트를 외부 차트 라이브러리 없이 순수 인라인 SVG(`role="img"`, `aria-label`)로 구현한다. 모든 `docs/diagrams/*.svg` 구조도는 흰 바탕(`#ffffff`)과 시맨틱 토큰을 사용하며 카드 좌측 두꺼운 색 테두리(`border-left > 1px`)를 금지한다.
 
 ---
 
 ## 6. 마지막 확인 (SEED Doctor Static Test + Playwright DOM & Screenshot Gate)
-1. **정적 계약 테스트 (`pytest`)**: `:root` 외부 색상 리터럴 `0건`, 비허용 `font-size` `0건`, 비허용 `border-radius` `0건`, 인라인 `style` `0건`, Strict Hash CSP 일치 자동 검증.
+1. **정적 계약 테스트 (`pytest`)**: `:root` 외부 색상 리터럴 `0건`, 비허용 `font-size` `0건`, 비허용 `border-radius` `0건`, 인라인 `style` `0건`, **라이트·다크 양쪽 테마의 6개 전경 토큰×`layer`/`subtle` 표면 조합 및 3개 솔리드 버튼 전경 조합(테마당 15개 사용 색상 쌍) WCAG 2.1 AA(`>= 4.5:1`) 수학적 자동 검증(`test_seed_doctor_static_css_wcag_contrast_and_byte_exact_csp`)**, Strict Hash CSP 일치 자동 검증.
 2. **실브라우저 DOM 계수 & 캡처 육안 검수 (`Playwright`)**: 동일 `1440×960` 뷰포트에서 실제 렌더링된 고유 색상 `<= 12개`, 고유 글자 크기 `<= 7종`, 고유 반경 `<= 4종`, CSP/콘솔 오류 `0건`을 라이트·다크 양쪽 탭에서 측정하고 캡처를 육안 확인한다.
