@@ -1,191 +1,211 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 800" width="1160" height="800" role="img" aria-label="ModelPort Lite Solid Cloud 5-VM HA 3-Tier Infrastructure Architecture with PG16 Streaming Replication and W07 Encryption Boundary">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 820" width="1160" height="820" role="img" aria-label="ModelPort Lite Solid Cloud 5-VM HA 3-Tier Infrastructure Architecture with PG16 Streaming Replication and W07 Encryption Boundary">
   <defs>
     <style>
-      .bg { fill: #FAF9F5; }
-      .frame { fill: #F3F1EA; stroke: #B8B2A6; stroke-width: 1.5; rx: 10; }
-      .zone { fill: #FFFFFF; stroke: #C9C3B8; stroke-width: 1.5; rx: 8; }
-      .node { fill: #FFFFFF; stroke: #334155; stroke-width: 1.5; rx: 8; }
-      .node-data { fill: #FDF8F3; stroke: #9A3412; stroke-width: 1.5; rx: 8; }
-      .node-standby { fill: #FFFBF5; stroke: #C2410C; stroke-width: 1.5; stroke-dasharray: 6 3; rx: 8; }
-      .node-ops { fill: #F4F7FB; stroke: #1D4ED8; stroke-width: 1.5; rx: 8; }
-      .vr { fill: #1E293B; stroke: #0F172A; stroke-width: 1.5; rx: 8; }
-      .vip { fill: #FEF3C7; stroke: #B45309; stroke-width: 1.5; rx: 6; }
-      .badge-vpn { fill: #E0E7FF; stroke: #3730A3; stroke-width: 1; rx: 5; }
-      .badge-user { fill: #ECFDF5; stroke: #047857; stroke-width: 1; rx: 5; }
-      .badge-deny { fill: #FEE2E2; stroke: #B91C1C; stroke-width: 1; rx: 5; }
-      .badge-ok { fill: #DCFCE7; stroke: #15803D; stroke-width: 1; rx: 5; }
-      .title { font: 700 20px "Noto Sans KR", "Segoe UI", sans-serif; fill: #18181B; }
-      .sub { font: 400 12px "Noto Sans KR", "Segoe UI", sans-serif; fill: #52525B; }
-      .h2 { font: 700 13.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #18181B; }
-      .h2-inv { font: 700 13.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #F8FAFC; }
-      .txt { font: 400 11.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #334155; }
-      .txt-inv { font: 400 11px "Noto Sans KR", "Segoe UI", sans-serif; fill: #CBD5E1; }
-      .mono { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #1E3A8A; }
-      .mono-ok { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #047857; }
+      .bg { fill: #FFFFFF; }
+      .frame { fill: #F8FAFC; stroke: #94A3B8; stroke-width: 1.5; stroke-dasharray: 7 4; rx: 12; }
+      .zone { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.5; rx: 10; }
+      .node { fill: #FFFFFF; stroke: #334155; stroke-width: 1.6; rx: 10; }
+      .node-data { fill: #FFFBF7; stroke: #C2410C; stroke-width: 1.6; rx: 10; }
+      .node-standby { fill: #FFFBF7; stroke: #EA580C; stroke-width: 1.6; stroke-dasharray: 6 3; rx: 10; }
+      .node-ops { fill: #F5F8FF; stroke: #135FCD; stroke-width: 1.6; rx: 10; }
+      .vr { fill: #1E293B; stroke: #0F172A; stroke-width: 1.6; rx: 10; }
+      .vip { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.6; rx: 8; }
+      .badge-vpn { fill: #EFF6FF; stroke: #135FCD; stroke-width: 1.2; rx: 8; }
+      .badge-user { fill: #EFFAF4; stroke: #00745F; stroke-width: 1.2; rx: 8; }
+      .badge-deny { fill: #FEF2F2; stroke: #CA1D13; stroke-width: 1.1; rx: 6; }
+      .badge-ok { fill: #EFFAF4; stroke: #00745F; stroke-width: 1.2; rx: 8; }
+      .pill { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; rx: 10; }
+      .title { font: 700 20px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .sub { font: 400 12px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #555D6D; }
+      .h2 { font: 700 13.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .h2-inv { font: 700 13.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #F8FAFC; }
+      .txt { font: 400 11.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #334155; }
+      .txt-inv { font: 400 11px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #CBD5E1; }
+      .pill-txt { font: 600 11px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .mono { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #135FCD; }
+      .mono-ok { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #00745F; }
       .mono-warn { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #9A3412; }
       .mono-inv { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #FDE68A; }
-      .arrow { stroke: #334155; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
-      .arrow-blue { stroke: #1D4ED8; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
-      .arrow-green { stroke: #047857; stroke-width: 1.8; fill: none; marker-end: url(#arr-green); }
+      .arrow { stroke: #334155; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .arrow-blue { stroke: #135FCD; stroke-width: 1.8; fill: none; marker-end: url(#arr-blue); }
+      .arrow-green { stroke: #00745F; stroke-width: 1.8; fill: none; marker-end: url(#arr-green); }
       .arrow-vrrp { stroke: #B45309; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; }
       .arrow-wal { stroke: #C2410C; stroke-width: 2.0; stroke-dasharray: 6 3; fill: none; marker-end: url(#arr-wal); }
-      .arrow-egress { stroke: #15803D; stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; marker-end: url(#arr-green); }
+      .arrow-egress { stroke: #00745F; stroke-width: 1.8; stroke-dasharray: 5 3; fill: none; marker-end: url(#arr-green); }
     </style>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
     </marker>
     <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#135FCD"/>
     </marker>
     <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#00745F"/>
     </marker>
     <marker id="arr-wal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#C2410C"/>
     </marker>
   </defs>
 
-  <rect class="bg" width="1160" height="800"/>
+  <rect class="bg" width="1160" height="820"/>
 
-  <!-- Header -->
-  <text x="32" y="38" class="title">ModelPort Lite — Solid Cloud 5-VM HA 3계층 아키텍처 (Edge HA + PG16 스트리밍 복제)</text>
-  <text x="32" y="59" class="sub">Zone: DKU (Apache CloudStack ~> 0.5.0) | 총 자원: 5 VMs · 8 vCPU / 16 GiB / 100 GiB (학생 쿼터 100% · OPA R4 &lt;= 5 VM 통과) | host-mode UFW 동-서 망분리</text>
+  <!-- Header with Cobalt Bar -->
+  <rect x="32" y="22" width="6" height="38" rx="3" fill="#135FCD"/>
+  <text x="48" y="38" class="title">ModelPort Lite — Solid Cloud 5-VM HA 3계층 인프라 구성도 (Edge 이중화 + PG16 스트리밍 복제)</text>
+  <text x="48" y="57" class="sub">Zone: DKU (Apache CloudStack ~&gt; 0.5.0) | 총 자원: 5 VMs · 8 vCPU / 16 GiB / 100 GiB (OPA R4 &lt;= 5 VMs 통과) | host-mode UFW 동-서 망분리</text>
 
-  <!-- Dual Path Entry: User Service Path vs Admin VPN Path (W01/W07) -->
-  <rect x="32" y="78" width="215" height="74" class="badge-user"/>
-  <text x="44" y="100" class="h2">사용자 서비스 경로 (W01)</text>
-  <text x="44" y="119" class="txt">SDK · 웹콘솔 · k6 부하 클라이언트</text>
-  <text x="44" y="138" class="mono-ok">🔒 HTTPS :443 (TLS 1.2/1.3)</text>
+  <!-- Dual Path Entry Stacked cleanly on Left (Zero line overlap!) -->
+  <rect x="32" y="74" width="270" height="44" class="badge-user"/>
+  <text x="44" y="93" class="h2">사용자 서비스 경로 (W01)</text>
+  <text x="44" y="110" class="mono-ok">SDK · 웹콘솔 · k6 → HTTPS :443 (TLS 1.3)</text>
 
-  <rect x="257" y="78" width="215" height="74" class="badge-vpn"/>
-  <text x="269" y="100" class="h2">운영자 관리 경로 (VPN 전용)</text>
-  <text x="269" y="119" class="txt">DKU OpenVPN (10.8.0.0/24)</text>
-  <text x="269" y="138" class="mono">🔒 SSH 2201~2205 · Grafana :3000</text>
+  <rect x="32" y="124" width="270" height="44" class="badge-vpn"/>
+  <text x="44" y="143" class="h2">운영자 관리 경로 (VPN 10.8.0.0/24)</text>
+  <text x="44" y="160" class="mono">SSH :2201~2205 · Grafana :3000</text>
 
   <!-- Virtual Router -->
-  <rect x="502" y="78" width="376" height="74" class="vr"/>
-  <text x="516" y="100" class="h2-inv">Solid Cloud Virtual Router (NAT 10.0.1.105)</text>
-  <text x="516" y="119" class="txt-inv">Ingress: VPN 대역(10.8/10.0)만 허용 (0.0.0.0/0 금지 · OPA R1/R2)</text>
-  <text x="516" y="138" class="mono-inv">PF: 443→.10 | 8443→.11 | 3000→.30 | 2201..2205→22</text>
+  <rect x="412" y="78" width="414" height="84" class="vr"/>
+  <text x="428" y="102" class="h2-inv">Solid Cloud Virtual Router (사설 NAT 10.0.1.105)</text>
+  <text x="428" y="123" class="txt-inv">Ingress: VPN 대역(10.8/10.0)만 허용 (0.0.0.0/0 금지 · OPA R1/R2)</text>
+  <text x="428" y="145" class="mono-inv">PF: 443→.10 | 8443→.11 | 3000→.30 | 2201..2205→22</text>
 
   <!-- Egress Policy Box -->
-  <rect x="904" y="78" width="224" height="74" class="badge-ok"/>
-  <text x="916" y="100" class="h2">Egress Firewall (S4)</text>
-  <text x="916" y="119" class="txt">허용: TCP 80/443, UDP 53, ICMP</text>
-  <text x="916" y="138" class="mono-ok">TCP 25 차단 · protocol all 금지</text>
+  <rect x="906" y="78" width="222" height="84" class="badge-ok"/>
+  <text x="920" y="102" class="h2">Egress 방화벽 (S4)</text>
+  <text x="920" y="123" class="txt">허용: TCP 80/443, UDP 53, ICMP</text>
+  <text x="920" y="145" class="mono-ok">비인가 TCP 25 실측 차단</text>
 
-  <line x1="247" y1="106" x2="500" y2="106" class="arrow-green"/>
-  <line x1="472" y1="130" x2="500" y2="130" class="arrow-blue"/>
-  <line x1="878" y1="115" x2="902" y2="115" class="arrow-egress"/>
+  <line x1="302" y1="96" x2="410" y2="96" class="arrow-green"/>
+  <rect x="314" y="85" width="84" height="20" class="pill"/>
+  <text x="356" y="99" text-anchor="middle" class="pill-txt">HTTPS 요청</text>
+
+  <line x1="302" y1="146" x2="410" y2="146" class="arrow-blue"/>
+  <rect x="318" y="135" width="76" height="20" class="pill"/>
+  <text x="356" y="149" text-anchor="middle" class="pill-txt">VPN 관제</text>
+
+  <line x1="826" y1="120" x2="904" y2="120" class="arrow-egress"/>
+  <rect x="836" y="96" width="58" height="19" class="pill"/>
+  <text x="865" y="109" text-anchor="middle" class="pill-txt">반출통제</text>
 
   <!-- Isolated Network Outer Frame -->
-  <rect x="32" y="176" width="1096" height="546" class="frame"/>
-  <text x="50" y="200" class="h2">Isolated Network (192.168.10.0/24) — DefaultIsolatedNetworkOfferingWithSourceNatService</text>
-  <text x="50" y="218" class="sub">securitygroupsenabled = false 대응: 전 VM Docker Compose network_mode: host 적용 → 각 VM의 UFW가 유일한 East-West 방화벽 수행</text>
+  <rect x="32" y="190" width="1096" height="544" class="frame"/>
+  <text x="50" y="212" class="h2">Isolated Network (192.168.10.0/24) — DefaultIsolatedNetworkOfferingWithSourceNatService</text>
+  <text x="50" y="229" class="sub">securitygroupsenabled = false 대응: 5대 전 VM Docker Compose network_mode: host 적용 → 각 VM의 UFW가 동-서(East-West) 방화벽 수행</text>
+
+  <!-- VR down arrows to Edge (routed right and left cleanly without crossing text) -->
+  <path d="M 550 162 L 550 176 L 370 176 L 370 270" class="arrow-green"/>
+  <rect x="410" y="166" width="104" height="20" class="pill"/>
+  <text x="462" y="180" text-anchor="middle" class="pill-txt">포트포워딩 :443</text>
+
+  <path d="M 710 162 L 710 176 L 893 176 L 893 270" class="arrow-blue"/>
+  <rect x="756" y="166" width="100" height="20" class="pill"/>
+  <text x="806" y="180" text-anchor="middle" class="pill-txt">보조 :8443 / SSH</text>
 
   <!-- Tier 1: Edge & App HA -->
-  <rect x="50" y="232" width="1060" height="168" class="zone"/>
-  <text x="66" y="253" class="h2">Tier 1 · Edge &amp; App 이중화 계층 (Active-Standby VIP .100 + Active-Active Nginx L7 Upstream)</text>
+  <rect x="50" y="236" width="1060" height="168" class="zone"/>
+  <text x="66" y="257" class="h2">Tier 1 · Edge &amp; App 이중화 계층 (Active-Standby VIP .100 + Active-Active Nginx L7 분산)</text>
 
   <!-- VM1 -->
-  <rect x="68" y="266" width="398" height="122" class="node"/>
-  <text x="82" y="287" class="h2">VM1 · edge-app-1</text>
-  <text x="330" y="287" class="mono">Medium (2C / 4 GiB)</text>
-  <text x="82" y="305" class="mono">192.168.10.10 | SSH :2201 | HTTPS :443 (내부/외부)</text>
-  <text x="82" y="324" class="txt">• Nginx TLS 1.2/1.3 종료 + L7 LB(.10/.11) + limit_req</text>
-  <text x="82" y="341" class="txt">• Keepalived MASTER (prio 110, vrrp_script local nginx+gw)</text>
-  <text x="82" y="358" class="txt">• FastAPI Gateway #1 (:8000, USER 10001, PG 멀티호스트 탐색)</text>
-  <text x="82" y="376" class="mono-warn">UFW: 22(VPN/VR), 80/443, 8000(.10/.11/.30), 9100(.30), VRRP 112</text>
+  <rect x="68" y="270" width="398" height="122" class="node"/>
+  <text x="82" y="291" class="h2">VM1 · edge-app-1</text>
+  <text x="330" y="291" class="mono">Medium (2C / 4 GiB)</text>
+  <text x="82" y="309" class="mono">192.168.10.10 | SSH :2201 | HTTPS :443 (내부/외부)</text>
+  <text x="82" y="328" class="txt">• Nginx TLS 1.2/1.3 종료 + L7 LB(.10/.11) + limit_req</text>
+  <text x="82" y="345" class="txt">• Keepalived MASTER (prio 110, 로컬 nginx+gw 이중 점검)</text>
+  <text x="82" y="362" class="txt">• FastAPI Gateway #1 (:8000, USER 10001, PG 멀티호스트 탐색)</text>
+  <text x="82" y="380" class="mono-warn">UFW: 22(VPN/VR), 80/443, 8000(.10/.11/.30), 9100(.30), VRRP 112</text>
 
   <!-- VIP Badge -->
-  <rect x="498" y="294" width="164" height="66" class="vip"/>
-  <text x="580" y="317" text-anchor="middle" class="h2">Keepalived VIP</text>
-  <text x="580" y="336" text-anchor="middle" class="mono-warn">192.168.10.100:443</text>
-  <text x="580" y="351" text-anchor="middle" class="sub">VRRP (IP proto 112)</text>
-  <line x1="466" y1="327" x2="498" y2="327" class="arrow-vrrp"/>
-  <line x1="662" y1="327" x2="694" y2="327" class="arrow-vrrp"/>
+  <rect x="498" y="298" width="164" height="66" class="vip"/>
+  <text x="580" y="320" text-anchor="middle" class="h2">Keepalived VIP</text>
+  <text x="580" y="339" text-anchor="middle" class="mono-warn">192.168.10.100:443</text>
+  <text x="580" y="355" text-anchor="middle" class="sub">VRRP 전환 (/healthz 55/55)</text>
+  <line x1="466" y1="331" x2="498" y2="331" class="arrow-vrrp"/>
+  <line x1="662" y1="331" x2="694" y2="331" class="arrow-vrrp"/>
 
   <!-- VM2 -->
-  <rect x="694" y="266" width="398" height="122" class="node"/>
-  <text x="708" y="287" class="h2">VM2 · edge-app-2</text>
-  <text x="956" y="287" class="mono">Medium (2C / 4 GiB)</text>
-  <text x="708" y="305" class="mono">192.168.10.11 | SSH :2202 | 내부 :443 (외부 PF :8443)</text>
-  <text x="708" y="324" class="txt">• Nginx TLS 1.2/1.3 종료 + L7 LB(.10/.11) + limit_req</text>
-  <text x="708" y="341" class="txt">• Keepalived BACKUP (prio 100, MASTER 장애 시 VIP 자동 승계)</text>
-  <text x="708" y="358" class="txt">• FastAPI Gateway #2 (:8000, USER 10001, PG 멀티호스트 탐색)</text>
-  <text x="708" y="376" class="mono-warn">UFW: 22(VPN/VR), 80/443, 8000(.10/.11/.30), 9100(.30), VRRP 112</text>
+  <rect x="694" y="270" width="398" height="122" class="node"/>
+  <text x="708" y="291" class="h2">VM2 · edge-app-2</text>
+  <text x="956" y="291" class="mono">Medium (2C / 4 GiB)</text>
+  <text x="708" y="309" class="mono">192.168.10.11 | SSH :2202 | 내부 :443 (외부 PF :8443)</text>
+  <text x="708" y="328" class="txt">• Nginx TLS 1.2/1.3 종료 + L7 LB(.10/.11) + limit_req</text>
+  <text x="708" y="345" class="txt">• Keepalived BACKUP (prio 100, MASTER 장애 시 VIP 자동 승계)</text>
+  <text x="708" y="362" class="txt">• FastAPI Gateway #2 (:8000, USER 10001, PG 멀티호스트 탐색)</text>
+  <text x="708" y="380" class="mono-warn">UFW: 22(VPN/VR), 80/443, 8000(.10/.11/.30), 9100(.30), VRRP 112</text>
 
-  <!-- VR down arrows to Edge -->
-  <path d="M 650 152 L 650 188 L 267 188 L 267 264" class="arrow-green"/>
-  <path d="M 730 152 L 730 188 L 893 188 L 893 264" class="arrow-blue"/>
+  <!-- Orthogonal East-West Bus (Zero crossing lines!) -->
+  <line x1="234" y1="392" x2="234" y2="460" class="arrow"/>
+  <rect x="140" y="407" width="188" height="20" class="pill"/>
+  <text x="234" y="421" text-anchor="middle" class="pill-txt">예산 잠금(:5432) · 캐시(:6379)</text>
+
+  <path d="M 580 404 L 580 460" class="arrow"/>
+  <rect x="492" y="407" width="176" height="20" class="pill"/>
+  <text x="580" y="421" text-anchor="middle" class="pill-txt">승격 시 자동 재연결(:5432)</text>
+
+  <line x1="948" y1="392" x2="948" y2="432" class="arrow-blue"/>
+  <rect x="854" y="407" width="188" height="20" class="pill"/>
+  <text x="948" y="421" text-anchor="middle" class="pill-txt">추론(:8001/8002) · 메트릭 수집</text>
 
   <!-- Tier 2: Data HA (Primary + Streaming Standby) -->
-  <rect x="50" y="420" width="724" height="284" class="zone"/>
-  <text x="66" y="441" class="h2">Tier 2 · 비공개 데이터 이중화 계층 (PostgreSQL 16 Streaming Replication · 외부 PF 0건 OPA R2)</text>
+  <rect x="50" y="434" width="724" height="284" class="zone"/>
+  <text x="66" y="454" class="h2">Tier 2 · 비공개 데이터 이중화 계층 (PostgreSQL 16 스트리밍 복제 · 외부 포트포워딩 0건 OPA R2)</text>
 
   <!-- VM3 Data Primary -->
-  <rect x="66" y="454" width="336" height="234" class="node-data"/>
-  <text x="80" y="476" class="h2">VM3 · data-core-1 (Primary)</text>
-  <text x="294" y="476" class="mono-warn">Small (1C / 2 GiB)</text>
-  <text x="80" y="495" class="mono-warn">192.168.10.20 | SSH :2203 (내부 전용)</text>
-  <text x="80" y="516" class="txt">• PostgreSQL 16 Primary (:5432)</text>
-  <text x="88" y="532" class="txt">wal_level=replica · wal_keep_size=512MB</text>
-  <text x="88" y="548" class="txt">FOR UPDATE 예산 원장 · append-only audit_logs</text>
-  <text x="88" y="564" class="txt">최소권한: modelport_app / _monitor / _repl</text>
-  <text x="80" y="584" class="txt">• Redis 7 (:6379): 부서격리 캐시 (TTL 600s)</text>
-  <text x="88" y="600" class="txt">단일 노드 잔여 한계 → 장애 시 BYPASS 우회</text>
-  <text x="80" y="620" class="txt">• 백업 cron: scripts/backup.sh (.sql.gz/.sha256)</text>
-  <rect x="80" y="636" width="308" height="38" class="badge-deny"/>
-  <text x="88" y="652" class="mono-warn">UFW: 5432(.10/.11/.21/.30) · 6379(.10/.11/.30)</text>
-  <text x="88" y="667" class="mono-warn">Exporters(:9100/:9187/:9121) → .30만 허용</text>
+  <rect x="66" y="464" width="332" height="240" class="node-data"/>
+  <text x="80" y="486" class="h2">VM3 · data-core-1 (Primary)</text>
+  <text x="290" y="486" class="mono-warn">Small (1C / 2 GiB)</text>
+  <text x="80" y="505" class="mono-warn">192.168.10.20 | SSH :2203 (내부 전용)</text>
+  <text x="80" y="525" class="txt">• PostgreSQL 16 Primary (:5432)</text>
+  <text x="88" y="541" class="txt">wal_level=replica · wal_keep_size=512MB</text>
+  <text x="88" y="557" class="txt">FOR UPDATE 예산 원장 · append-only audit_logs</text>
+  <text x="88" y="573" class="txt">최소권한: modelport_app / _monitor / _repl</text>
+  <text x="80" y="593" class="txt">• Redis 7 (:6379): 부서 격리 캐시 (TTL 600s)</text>
+  <text x="88" y="609" class="txt">단일 노드 잔여 한계 → 장애 시 BYPASS 우회</text>
+  <text x="80" y="629" class="txt">• 백업 cron: scripts/backup.sh (.sql.gz/.sha256)</text>
+  <rect x="80" y="646" width="304" height="44" class="badge-deny"/>
+  <text x="88" y="664" class="mono-warn">UFW: 5432(.10/.11/.21/.30) · 6379(.10/.11/.30)</text>
+  <text x="88" y="681" class="mono-warn">Exporters(:9100/:9187/:9121) → .30만 허용</text>
 
   <!-- WAL Streaming Arrow Primary -> Standby -->
-  <line x1="402" y1="540" x2="438" y2="540" class="arrow-wal"/>
-  <text x="420" y="528" text-anchor="middle" class="mono-warn">WAL</text>
-  <text x="420" y="556" text-anchor="middle" class="sub">5432</text>
+  <line x1="398" y1="560" x2="442" y2="560" class="arrow-wal"/>
+  <rect x="397" y="530" width="46" height="20" class="pill"/>
+  <text x="420" y="544" text-anchor="middle" class="pill-txt">WAL</text>
+  <text x="420" y="577" text-anchor="middle" class="sub">비동기</text>
 
   <!-- VM5 Data Standby -->
-  <rect x="440" y="454" width="318" height="234" class="node-standby"/>
-  <text x="454" y="476" class="h2">VM5 · data-core-2 (Hot Standby)</text>
-  <text x="648" y="476" class="mono-warn">Small (1C / 2 GiB)</text>
-  <text x="454" y="495" class="mono-warn">192.168.10.21 | SSH :2205 (내부 전용)</text>
-  <text x="454" y="516" class="txt">• PostgreSQL 16 Hot Streaming Standby</text>
-  <text x="462" y="532" class="txt">pg_basebackup -Fp -Xs -R 부트스트랩</text>
-  <text x="462" y="548" class="txt">pg_hba: 192.168.10.21/32 scram-sha-256</text>
-  <text x="462" y="564" class="txt">비동기 스트리밍 실시간 WAL 복제</text>
-  <text x="454" y="584" class="txt">• 장애 전환(Promotion) &amp; 앱 자동 재연결</text>
-  <text x="462" y="600" class="txt">SELECT pg_promote(true, 60) → Read-Write</text>
-  <text x="462" y="616" class="txt">psycopg 3 target_session_attrs=read-write</text>
-  <rect x="454" y="636" width="290" height="38" class="badge-deny"/>
-  <text x="462" y="652" class="mono-warn">UFW: 5432(.10/.11/.20/.30) · 22(VPN/VR)</text>
-  <text x="462" y="667" class="mono-warn">Exporters(:9100/:9187) → .30만 허용</text>
+  <rect x="444" y="464" width="314" height="240" class="node-standby"/>
+  <text x="458" y="486" class="h2">VM5 · data-core-2 (Standby)</text>
+  <text x="652" y="486" class="mono-warn">Small (1C / 2 GiB)</text>
+  <text x="458" y="505" class="mono-warn">192.168.10.21 | SSH :2205 (내부 전용)</text>
+  <text x="458" y="525" class="txt">• PostgreSQL 16 Hot Streaming Standby</text>
+  <text x="466" y="541" class="txt">pg_basebackup -Fp -Xs -R 부트스트랩</text>
+  <text x="466" y="557" class="txt">pg_hba: 192.168.10.21/32 scram-sha-256</text>
+  <text x="466" y="573" class="txt">실시간 WAL 재생 (replay_lag_bytes = 0)</text>
+  <text x="458" y="593" class="txt">• 장애 승격(4s) &amp; 게이트웨이 무재기동 복구(12s)</text>
+  <text x="466" y="609" class="txt">SELECT pg_promote(true, 60) → Read-Write</text>
+  <text x="466" y="625" class="txt">psycopg 3 target_session_attrs=read-write</text>
+  <rect x="458" y="646" width="286" height="44" class="badge-deny"/>
+  <text x="466" y="664" class="mono-warn">UFW: 5432(.10/.11/.20/.30) · 22(VPN/VR)</text>
+  <text x="466" y="681" class="mono-warn">Exporters(:9100/:9187) → .30만 허용</text>
 
   <!-- Tier 3: Model & Ops -->
-  <rect x="790" y="420" width="320" height="284" class="node-ops"/>
-  <text x="806" y="446" class="h2">Tier 3 · VM4 · model-ops-1</text>
-  <text x="806" y="465" class="mono">Medium (2C / 4 GiB) · 192.168.10.30</text>
-  <text x="806" y="483" class="mono">SSH :2204 | Grafana :3000 (VPN 전용)</text>
-  <text x="806" y="506" class="txt">• Mock LLM Upstreams (실습용 0원 대역)</text>
-  <text x="814" y="522" class="txt">mock-frontier (:8001, $3/1M) + 장애 주입</text>
-  <text x="814" y="538" class="txt">mock-sllm (:8002, $0.4/1M) 자동 폴백 대상</text>
-  <text x="806" y="560" class="txt">• Prometheus (:9090): 5-VM 12타깃 수집</text>
-  <text x="814" y="576" class="txt">Fast/Slow Burn Rate · PII/Auth 경보 규칙</text>
-  <text x="806" y="598" class="txt">• Grafana (:3000): AX 포털 29개 지표 패널</text>
-  <text x="806" y="616" class="txt">• k6 부하/보안 생성기 (Closed/Open/2x2/S4)</text>
-  <rect x="806" y="636" width="288" height="46" class="badge-vpn"/>
-  <text x="814" y="653" class="mono">UFW: 8001/8002(.10/.11) · 3000(VPN만)</text>
-  <text x="814" y="670" class="mono">잔여 한계: 실습 단일 관측(상용 시 HA 분리)</text>
+  <rect x="790" y="434" width="320" height="284" class="node-ops"/>
+  <text x="806" y="458" class="h2">Tier 3 · VM4 · model-ops-1</text>
+  <text x="806" y="477" class="mono">Medium (2C / 4 GiB) · 192.168.10.30</text>
+  <text x="806" y="495" class="mono">SSH :2204 | Grafana :3000 (VPN 전용)</text>
+  <text x="806" y="517" class="txt">• 모의 AI 업스트림 (합성 단가 · 0원 부하 실험)</text>
+  <text x="814" y="533" class="txt">mock-frontier (:8001, $3.00/1M) + 장애 주입</text>
+  <text x="814" y="549" class="txt">mock-sllm (:8002, $0.40/1M) 자동 폴백 대상</text>
+  <text x="806" y="570" class="txt">• Prometheus (:9090): 5-VM 13타깃 수집(13/13 up)</text>
+  <text x="814" y="586" class="txt">21규칙 (Fast 14.4x / Slow 6x Burn · PII/Auth)</text>
+  <text x="806" y="607" class="txt">• Grafana (:3000): 5섹션 29패널(34블록) AX 포털</text>
+  <text x="806" y="625" class="txt">• k6 부하/보안 검증기 (Closed/Open/2x2/CPU/S4)</text>
+  <rect x="806" y="646" width="288" height="44" class="badge-vpn"/>
+  <text x="814" y="664" class="mono">UFW: 8001/8002(.10/.11) · 3000(VPN만)</text>
+  <text x="814" y="681" class="mono">잔여 한계: 실습 단일 관측(상용 시 이중화 분리)</text>
 
-  <!-- Internal East-West Arrows -->
-  <line x1="250" y1="388" x2="250" y2="452" class="arrow"/>
-  <line x1="360" y1="388" x2="540" y2="452" class="arrow"/>
-  <line x1="820" y1="388" x2="640" y2="452" class="arrow"/>
-  <line x1="930" y1="388" x2="930" y2="418" class="arrow-blue"/>
-  <text x="258" y="414" class="mono-warn">PG(.20/.21) · Redis(.20)</text>
-  <text x="938" y="410" class="mono">HTTP 8001/8002 · Scrape</text>
-
-  <!-- W07 Encryption Boundary Legend Footer -->
-  <rect x="32" y="736" width="1096" height="48" rx="8" fill="#FFFFFF" stroke="#B8B2A6" stroke-width="1.2"/>
-  <text x="48" y="756" class="h2">W07 암호화 경계 &amp; 신뢰 경계 (TLS 종료 전후 구분)</text>
-  <text x="48" y="774" class="txt">🔒 외부/VPN 구간: HTTPS(TLS 1.2/1.3) &amp; SSH(Ed25519 키 전용, 00-modelport-hardening.conf)  |  🔓 Isolated VPC 내부(192.168.10.0/24): HTTP :8000/:8001/:8002 · PG :5432(scram-sha-256) · Redis :6379(requirepass) — host-mode UFW 격리 (상용 전환 시 내부 mTLS/PG SSL 적용)</text>
+  <!-- W07 Encryption Boundary & Line Legend Footer -->
+  <rect x="32" y="748" width="1096" height="54" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="48" y="769" class="h2">W07 암호화 경계 및 선 범례 (실선 = 기본 요청·수집 흐름 | 점선 = VRRP·비동기 WAL 복제·Egress 반출 통제)</text>
+  <text x="48" y="789" class="txt">외부/VPN 구간 암호화: HTTPS(TLS 1.2/1.3) · SSH(Ed25519 키 전용) | 격리망(192.168.10.0/24): HTTP :8000/:8001/:8002 · PG :5432(scram-sha-256) · Redis :6379(requirepass) UFW 격리</text>
 </svg>

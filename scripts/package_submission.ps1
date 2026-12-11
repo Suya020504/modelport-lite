@@ -47,7 +47,7 @@ try {
 
   # Top-level files
   $TopFiles = @(
-    "README.md", "SPEC.md", "CLAUDE.md", "AGENTS.md", "ai-log.md", "THIRD_PARTY.md",
+    "README.md", "DESIGN.md", "SPEC.md", "CLAUDE.md", "AGENTS.md", "ai-log.md", "THIRD_PARTY.md",
     ".gitignore", "docker-compose.yml", "docker-compose.edge.yml", "docker-compose.data.yml", "docker-compose.data-standby.yml", "docker-compose.ops.yml"
   )
   foreach ($f in $TopFiles) {

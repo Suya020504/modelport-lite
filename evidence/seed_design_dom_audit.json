@@ -61,8 +61,8 @@
         "11px",
         "12px",
         "13px",
-        "14px",
         "16px",
+        "16.38px",
         "20px",
         "24px"
       ],
@@ -70,11 +70,10 @@
         "\"JetBrains Mono\"",
         "\"Pretendard Variable\""
       ],
-      "unique_radii_count": 4,
+      "unique_radii_count": 3,
       "unique_radii": [
         "4px",
         "8px",
-        "12px",
         "9999px"
       ],
       "inline_style_attrs": 0
@@ -100,8 +99,8 @@
         "11px",
         "12px",
         "13px",
-        "14px",
         "16px",
+        "16.38px",
         "20px",
         "24px"
       ],
@@ -109,11 +108,10 @@
         "\"JetBrains Mono\"",
         "\"Pretendard Variable\""
       ],
-      "unique_radii_count": 4,
+      "unique_radii_count": 3,
       "unique_radii": [
         "4px",
         "8px",
-        "12px",
         "9999px"
       ],
       "inline_style_attrs": 0
@@ -134,14 +132,12 @@
         "rgb(26, 28, 32)",
         "rgb(85, 93, 109)"
       ],
-      "unique_font_sizes_count": 6,
+      "unique_font_sizes_count": 4,
       "unique_font_sizes": [
         "11px",
         "12px",
         "13px",
-        "14px",
-        "16px",
-        "20px"
+        "16px"
       ],
       "unique_font_families": [
         "\"JetBrains Mono\"",
@@ -149,8 +145,8 @@
       ],
       "unique_radii_count": 3,
       "unique_radii": [
+        "4px",
         "8px",
-        "12px",
         "9999px"
       ],
       "inline_style_attrs": 0
@@ -171,14 +167,12 @@
         "rgb(53, 206, 154)",
         "rgb(65, 162, 249)"
       ],
-      "unique_font_sizes_count": 6,
+      "unique_font_sizes_count": 4,
       "unique_font_sizes": [
         "11px",
         "12px",
         "13px",
-        "14px",
-        "16px",
-        "20px"
+        "16px"
       ],
       "unique_font_families": [
         "\"JetBrains Mono\"",
@@ -186,8 +180,8 @@
       ],
       "unique_radii_count": 3,
       "unique_radii": [
+        "4px",
         "8px",
-        "12px",
         "9999px"
       ],
       "inline_style_attrs": 0
@@ -197,6 +191,6 @@
     "light_colors": "26 -> 12",
     "dark_colors": "27 -> 12",
     "font_sizes": "12 -> 7",
-    "border_radii": "6 -> 4"
+    "border_radii": "6 -> 3"
   }
 }

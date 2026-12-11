@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" role="img" aria-label="CPG Quantitative Forecast View and Governed LLM Analyst Two-Tier Reference Architecture on Solid Cloud 5-VM HA">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 21px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .lead { font: 400 12.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #555D6D; }
+      .meta { font: 600 11.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #555D6D; }
+      .grp-green { fill: #EFFAF4; stroke: #75CFA0; stroke-width: 1.8; stroke-dasharray: 7 4; rx: 14; }
+      .grp-slate { fill: #F4F6F9; stroke: #334155; stroke-width: 2.2; rx: 16; }
+      .grp-blue { fill: #EFF6FF; stroke: #93C5FD; stroke-width: 1.8; stroke-dasharray: 7 4; rx: 14; }
+      .grp-amber { fill: #FFFBEB; stroke: #F59E0B; stroke-width: 1.8; stroke-dasharray: 7 4; rx: 14; }
+      .tag-green { fill: #00745F; rx: 11; }
+      .tag-slate { fill: #1E293B; rx: 11; }
+      .tag-blue { fill: #135FCD; rx: 11; }
+      .tag-amber { fill: #B45309; rx: 11; }
+      .tag-txt { font: 700 11.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #FFFFFF; }
+      .node { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.5; rx: 10; }
+      .node-strong { fill: #FFFFFF; stroke: #135FCD; stroke-width: 1.7; rx: 10; }
+      .ic-green { fill: #EFFAF4; stroke: #75CFA0; stroke-width: 1; rx: 8; }
+      .ic-blue { fill: #EFF6FF; stroke: #93C5FD; stroke-width: 1; rx: 8; }
+      .ic-amber { fill: #FFFBEB; stroke: #FCD34D; stroke-width: 1; rx: 8; }
+      .ic-slate { fill: #F1F5F9; stroke: #CBD5E1; stroke-width: 1; rx: 8; }
+      .nm { font: 700 13.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .ds { font: 400 11.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #555D6D; }
+      .step-box { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.3; rx: 8; }
+      .step-num { font: 700 10.5px "Consolas", "JetBrains Mono", monospace; fill: #135FCD; }
+      .step-lbl { font: 700 12px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .pill { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; rx: 10; }
+      .pill-txt { font: 600 11px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .line-solid { stroke: #334155; stroke-width: 1.9; fill: none; marker-end: url(#m-slate); }
+      .line-blue { stroke: #135FCD; stroke-width: 1.9; fill: none; marker-end: url(#m-blue); }
+      .line-green { stroke: #00745F; stroke-width: 1.9; fill: none; marker-end: url(#m-green); }
+      .line-dash { stroke: #B45309; stroke-width: 1.9; stroke-dasharray: 6 4; fill: none; marker-end: url(#m-amber); }
+    </style>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#135FCD"/>
+    </marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#00745F"/>
+    </marker>
+    <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1200" height="660"/>
+
+  <!-- Header -->
+  <rect x="36" y="24" width="6" height="40" rx="3" fill="#135FCD"/>
+  <text x="52" y="41" class="title">정량 예측(Custom ML)과 전사 AI 어시스턴트는 어떻게 역할을 나누고 연결되나</text>
+  <text x="52" y="61" class="lead">시계열 예측·오차율(MAPE)·변수 기여도는 읽기 전용 정량 뷰에서 산출하고, LLM은 5단계 보안·예산 검문소를 거쳐 의사결정 요약만 수행한다 (ADR-007)</text>
+  <text x="1164" y="40" text-anchor="end" class="meta">수업 W01~W14 기반 레퍼런스 설계</text>
+  <text x="1164" y="58" text-anchor="end" class="ds">AWS CPG MLOps·AI Analyst 공개 구조 벤치마킹</text>
+
+  <!-- Top Entry: Internal Enterprise Departments over OpenVPN -->
+  <rect x="390" y="84" width="420" height="66" class="node-strong"/>
+  <rect x="406" y="97" width="40" height="40" class="ic-blue"/>
+  <g transform="translate(416,107)" stroke="#135FCD" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+  </g>
+  <text x="458" y="114" class="nm">사내 현업 부서 (구매 · 생산 · 영업 · 마케팅 · R&amp;D)</text>
+  <text x="458" y="133" class="ds">OpenVPN 전용 사설 경계(W01·W07) · 공인 0.0.0.0/0 미개방</text>
+
+  <line x1="600" y1="150" x2="600" y2="202" class="line-blue"/>
+  <rect x="612" y="165" width="166" height="22" class="pill"/>
+  <text x="695" y="180" text-anchor="middle" class="pill-txt">HTTPS(TLS 1.3) 시황·전략 질의</text>
+
+  <!-- Left Group: Quantitative Data & Custom ML Layer (Reference / Read-Only Snapshot) -->
+  <rect x="36" y="204" width="308" height="364" class="grp-green"/>
+  <rect x="50" y="193" width="264" height="22" class="tag-green"/>
+  <text x="182" y="208" text-anchor="middle" class="tag-txt">1계층 · 정량 예측 뷰 (레퍼런스 / SELECT 전용)</text>
+
+  <!-- Node L1 -->
+  <rect x="52" y="232" width="276" height="76" class="node"/>
+  <rect x="64" y="250" width="40" height="40" class="ic-green"/>
+  <g transform="translate(74,260)" stroke="#00745F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="8"/><line x1="2" y1="10" x2="18" y2="10"/><path d="M10 2a12 12 0 0 1 0 16 12 12 0 0 1 0-16z"/>
+  </g>
+  <text x="114" y="259" class="nm">외부 시장 · 기상 · 선물 원천</text>
+  <text x="114" y="277" class="ds">Egress 80/443 화이트리스트 수집 (W07)</text>
+  <text x="114" y="294" class="ds">API 키 0600 분리 · 비인가 포트 차단</text>
+
+  <line x1="190" y1="308" x2="190" y2="346" class="line-green"/>
+  <rect x="198" y="317" width="104" height="20" class="pill"/>
+  <text x="250" y="331" text-anchor="middle" class="pill-txt">일 배치 피처 정제</text>
+
+  <!-- Node L2 -->
+  <rect x="52" y="348" width="276" height="92" class="node"/>
+  <rect x="64" y="374" width="40" height="40" class="ic-green"/>
+  <g transform="translate(74,384)" stroke="#00745F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 6 11 13 7 9 2 14"/><polyline points="14 6 18 6 18 10"/>
+  </g>
+  <text x="114" y="374" class="nm">시계열 ML 예측 · 오차 평가</text>
+  <text x="114" y="392" class="ds">LLM 대신 결정론적 ML이 수치 산출</text>
+  <text x="114" y="409" class="ds">최근월물·원월물 예측치 + 누적 MAPE</text>
+  <text x="114" y="426" class="ds">기상·환율·유가 피처 기여도(%) 계산</text>
+
+  <line x1="190" y1="440" x2="190" y2="476" class="line-green"/>
+  <rect x="198" y="448" width="96" height="20" class="pill"/>
+  <text x="246" y="462" text-anchor="middle" class="pill-txt">통합 뷰 적재</text>
+
+  <!-- Node L3 -->
+  <rect x="52" y="478" width="276" height="74" class="node"/>
+  <rect x="64" y="495" width="40" height="40" class="ic-green"/>
+  <g transform="translate(74,505)" stroke="#00745F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="10" cy="4" rx="7" ry="2.5"/><path d="M3 4v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V4"/><path d="M3 10c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>
+  </g>
+  <text x="114" y="505" class="nm">읽기 전용 정량 스냅샷 뷰</text>
+  <text x="114" y="523" class="ds">SELECT 전용 격리 (DROP/DELETE 불가)</text>
+  <text x="114" y="540" class="ds">현재: 콘솔 합성 뷰 · 확장: 사내 DW 연동</text>
+
+  <!-- Arrow Left -> Center -->
+  <line x1="344" y1="515" x2="416" y2="515" class="line-green"/>
+  <rect x="346" y="485" width="68" height="22" class="pill"/>
+  <text x="380" y="500" text-anchor="middle" class="pill-txt">정량값 참조</text>
+
+  <!-- Center Conductor: ModelPort Lite 5-VM HA Governance Control Plane (Implemented & Measured) -->
+  <rect x="418" y="204" width="364" height="364" class="grp-slate"/>
+  <rect x="436" y="193" width="268" height="22" class="tag-slate"/>
+  <text x="570" y="208" text-anchor="middle" class="tag-txt">2계층 · ModelPort Lite 게이트웨이 (5-VM 실측)</text>
+
+  <rect x="436" y="230" width="328" height="62" class="node"/>
+  <rect x="448" y="241" width="40" height="40" class="ic-slate"/>
+  <g transform="translate(458,251)" stroke="#1E293B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V5l7-3z"/>
+  </g>
+  <text x="498" y="256" class="nm">Edge HA · Keepalived VIP(.100) + Nginx</text>
+  <text x="498" y="275" class="ds">edge-app-1/2 이중화 · TLS 1.3 · /metrics 차단</text>
+
+  <!-- 5-Step Guardrail Grid -->
+  <rect x="436" y="304" width="158" height="52" class="step-box"/>
+  <text x="448" y="322" class="step-num">STEP 01 · W07</text>
+  <text x="448" y="341" class="step-lbl">부서 SHA-256 키 인증</text>
+
+  <rect x="606" y="304" width="158" height="52" class="step-box"/>
+  <text x="618" y="322" class="step-num">STEP 02 · 캐시 선행</text>
+  <text x="618" y="341" class="step-lbl">개인정보·시크릿 422 차단</text>
+
+  <rect x="436" y="366" width="158" height="52" class="step-box"/>
+  <text x="448" y="384" class="step-num">STEP 03 · W05</text>
+  <text x="448" y="403" class="step-lbl">부서 격리 캐시 (26.9ms)</text>
+
+  <rect x="606" y="366" width="158" height="52" class="step-box"/>
+  <text x="618" y="384" class="step-num">STEP 04 · 동시성 잠금</text>
+  <text x="618" y="403" class="step-lbl">FOR UPDATE 예산 예약</text>
+
+  <rect x="436" y="428" width="328" height="54" class="step-box"/>
+  <text x="448" y="447" class="step-num">STEP 05 · 의사결정 리포팅 &amp; 무중단 폴백</text>
+  <text x="448" y="467" class="step-lbl">정량 스냅샷 기반 시나리오 요약 · 503 시 sLLM 전환</text>
+
+  <!-- Center Verification Memo -->
+  <rect x="436" y="494" width="328" height="58" class="node"/>
+  <text x="450" y="514" class="nm">운영 인사이트 3축 &amp; W14 승인 분리</text>
+  <text x="450" y="534" class="ds">결정론 브리핑($0) · 출처 인용 세컨드 브레인 · 표준 템플릿</text>
+
+  <!-- Right Top Group: Stateful Data HA -->
+  <rect x="856" y="204" width="308" height="172" class="grp-amber"/>
+  <rect x="872" y="193" width="218" height="22" class="tag-amber"/>
+  <text x="981" y="208" text-anchor="middle" class="tag-txt">비공개 원장 · 캐시 계층 (Tier 2 HA)</text>
+
+  <rect x="872" y="228" width="276" height="64" class="node"/>
+  <rect x="884" y="240" width="40" height="40" class="ic-amber"/>
+  <g transform="translate(894,250)" stroke="#B45309" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="9" width="14" height="10" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3"/>
+  </g>
+  <text x="934" y="253" class="nm">PG16 Primary(.20) ⇄ Standby(.21)</text>
+  <text x="934" y="272" class="ds">append-only 감사 원장 · 12s 무재기동 승격</text>
+
+  <rect x="872" y="300" width="276" height="62" class="node"/>
+  <rect x="884" y="311" width="40" height="40" class="ic-amber"/>
+  <g transform="translate(894,321)" stroke="#B45309" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="10 2 2 6 10 10 18 6 10 2"/><polyline points="2 10 10 14 18 10"/><polyline points="2 14 10 18 18 14"/>
+  </g>
+  <text x="934" y="325" class="nm">Redis 7 부서 격리 캐시 (.20)</text>
+  <text x="934" y="344" class="ds">아침 반복 시황 질의 $0 · 장애 시 BYPASS</text>
+
+  <!-- Arrow Center <-> Right Top -->
+  <line x1="782" y1="290" x2="854" y2="290" class="line-solid"/>
+  <rect x="784" y="260" width="68" height="22" class="pill"/>
+  <text x="818" y="275" text-anchor="middle" class="pill-txt">잠금 · 정산</text>
+
+  <!-- Right Bottom Group: Dual Model & Observability / HITL -->
+  <rect x="856" y="396" width="308" height="172" class="grp-blue"/>
+  <rect x="872" y="385" width="236" height="22" class="tag-blue"/>
+  <text x="990" y="400" text-anchor="middle" class="tag-txt">모델 이중화 · 관측 · 승인 (Tier 3 Ops)</text>
+
+  <rect x="872" y="420" width="276" height="64" class="node"/>
+  <rect x="884" y="432" width="40" height="40" class="ic-blue"/>
+  <g transform="translate(894,442)" stroke="#135FCD" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="4" width="12" height="12" rx="2"/><line x1="8" y1="1" x2="8" y2="4"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="8" y1="16" x2="8" y2="19"/><line x1="12" y1="16" x2="12" y2="19"/><line x1="1" y1="8" x2="4" y2="8"/><line x1="16" y1="8" x2="19" y2="8"/>
+  </g>
+  <text x="932" y="445" class="nm">Frontier 주력 ↔ 경량 sLLM 폴백</text>
+  <text x="932" y="464" class="ds">시나리오 vs 저비용 요약 · 396건 폴백</text>
+
+  <rect x="872" y="492" width="276" height="62" class="node"/>
+  <rect x="884" y="503" width="40" height="40" class="ic-blue"/>
+  <g transform="translate(894,513)" stroke="#135FCD" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 10 14 10 12 16 8 4 6 10 2 10"/>
+  </g>
+  <text x="932" y="517" class="nm">Prometheus 13타깃 · 승인 게이트</text>
+  <text x="932" y="536" class="ds">Grafana 29패널 · 변경은 사람 승인 필수</text>
+
+  <!-- Arrow Center <-> Right Bottom (Solid call + Dashed fallback/HITL) -->
+  <line x1="782" y1="455" x2="854" y2="455" class="line-blue"/>
+  <rect x="784" y="427" width="68" height="22" class="pill"/>
+  <text x="818" y="442" text-anchor="middle" class="pill-txt">요약 호출</text>
+
+  <line x1="782" y1="523" x2="854" y2="523" class="line-dash"/>
+  <rect x="783" y="495" width="70" height="22" class="pill"/>
+  <text x="818" y="510" text-anchor="middle" class="pill-txt">승인 · 폴백</text>
+
+  <!-- Legend Footer -->
+  <rect x="36" y="590" width="1128" height="46" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="56" y1="613" x2="96" y2="613" stroke="#334155" stroke-width="2"/>
+  <text x="106" y="617" class="ds">실선: 기본 요청 · 정량 조회 · 예산 잠금 흐름</text>
+  <line x1="366" y1="613" x2="406" y2="613" stroke="#B45309" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="416" y="617" class="ds">점선: 장애 시 sLLM 폴백 · PG16 비동기 WAL 복제 · 운영자 승인(HITL) 실행</text>
+  <text x="1146" y="617" text-anchor="end" class="ds">아이콘: Lucide (ISC) · 색상: SEED v3 토큰 호환</text>
+</svg>

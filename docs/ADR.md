@@ -110,3 +110,19 @@
   - **LangGraph / CrewAI**: 30개 이상 무거운 의존성 대비 단일 트리아지·승인 하네스에 과설계(Over-engineering).
 - **되돌림 기준**: 100개 이상의 상용/사내 LLM 프로바이더 라우팅과 다중 에이전트 워크플로우가 필요해지는 5만 명 규모 확장 시, LiteLLM Proxy + Temporal/Pydantic-Graph 영속 체크포인트 DB로 분리 확장한다.
 - **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `app/gateway/main.py`, `tests/unit/test_agent_and_usage.py` (8/8 PASS — OpenAI GPT-6 `gpt-6.2-sol` Chat/Responses API + OpenAI SSE `stream=true` 가드레일·캐시 계약 포함), 실 OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI Responses API 툴콜 실증 완료.
+
+---
+
+## ADR-007: 정량 예측(Custom ML · Read-Only 데이터 뷰) 계층과 생성형 LLM 리포팅(AI Gateway) 계층의 역할 분리
+
+- **상태**: Accepted (엔터프라이즈 데이터·AI 의사결정 레퍼런스 아키텍처 반영)
+- **맥락**: 제조·유통(CPG) 기업의 원자재 시황·구매 의사결정 어시스턴트처럼 시계열 가격 예측치, 누적 오차율(MAPE), 변수 기여도(기상·환율·유가·변동성 가중치)를 구매·생산·영업·마케팅·R&D 등 여러 부서가 자연어로 조회·요약할 때, 생성형 LLM에게 수치 예측이나 쓰기 권한이 열려 있는 DB 쿼리를 직접 맡기면 ① 환각 수치로 인한 구매 의사결정 오류, ② 자동 생성 쿼리의 원장 훼손(`DROP`/`DELETE`), ③ 비공개 계약 단가·담당자 연락처(PII)의 외부 모델 유출, ④ 아침 입찰 시간대 동일 시황 반복 질의로 인한 API 비용 급증이 동시에 발생한다.
+- **결정**:
+  1. **계산·예측과 자연어 해석의 엄격한 2계층 분리**: 시계열 예측값, 오차율(APE/MAPE), 피처 중요도, 예산·통계 집계는 결정론적 ML/통계 파이프라인과 읽기 전용(`SELECT` 전용) 데이터 뷰에서만 산출하고, LLM은 검증된 정량 스냅샷을 입력받아 의사결정 리포트(상승/하락 시나리오 요약)만 작성한다.
+  2. **5단계 거버넌스 게이트웨이 강제 경유**: 정량 뷰 요약 요청이라 하더라도 예외 없이 `ModelPort Lite`의 5단계 파이프라인(부서 키 인증 → 캐시 선행 PII 차단 → 부서 격리 Redis 캐시 → `SELECT ... FOR UPDATE` 예산 예약 → 주력 `frontier` 장애 시 경량 `sllm` 1회 폴백)을 통과시킨다.
+  3. **DB 최소권한 및 상태 변경 승인 분리 (W07 · W14)**: 게이트웨이와 분석 뷰는 읽기 전용 또는 `audit_logs` append-only(`modelport_app`) 권한만 가지며, 예약금 회수·키 폐기·장애 복구 같은 상태 변경은 `PydanticAI` `@agent.tool(requires_approval=True)` 사람 승인(HITL) 없이는 실행되지 않는다.
+- **기각한 대안**:
+  - **프롬프트만으로 LLM에게 시계열 가격 예측까지 직접 요청**: 수치 일관성과 오차율(MAPE) 검증이 불가능하며 동일 입력에도 예측 숫자가 흔들려 현업 의사결정 근거로 사용할 수 없다.
+  - **부서별 현업 대시보드에서 외부 상용 LLM API 직접 호출**: 협력사 담당자 개인정보 유출 통제, 아침 피크 시간대 부서 내 반복 질의 캐싱(`HIT $0`), 부서별 월 예산 상한 강제가 모두 불가능해진다.
+- **되돌림 기준**: 읽기 전용 정량 조회 대상을 실시간 사내 데이터 웨어하우스(예: Athena / PostgreSQL Read Replica) Text-to-SQL로 확장할 경우, 현재의 정적 Read-Only 스냅샷 뷰를 **SQL AST 파서(`SELECT` 단일 문장·허용 뷰 화이트리스트·`statement_timeout 3s`·최대 반환 행 수 강제) 전용 읽기 계정**으로 승격한다.
+- **검증 근거**: `docs/diagrams/cpg-mlops-llm-governance.svg`, `app/gateway/ops_hub.py` (`CURATED_WORKFLOWS` 읽기 전용 정량 컨텍스트 스냅샷 및 5단계 가드레일 보존 계약), `app/gateway/sql/02-app-role.sh` (`modelport_app` 최소권한 검증), 공개 CPG MLOps–LLM 연동 아키텍처 벤치마킹(`THIRD_PARTY.md` 참조).

@@ -127,7 +127,7 @@ def render_finops_svg(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="ModelPort Lite FinOps Sensitivity and Break-Even Chart">',
         "  <defs>",
         "    <style>",
-        '      .bg { fill: #FAF9F5; }',
+        '      .bg { fill: #FFFFFF; }',
         '      .plot { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.2; }',
         '      .grid { stroke: #E2E8F0; stroke-width: 1; }',
         '      .axis { stroke: #334155; stroke-width: 1.4; }',

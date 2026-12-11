@@ -142,6 +142,12 @@ async def test_seed_doctor_static_css_wcag_contrast_and_byte_exact_csp(build_gat
     assert re.findall(r"\brgba?\s*\(", outside_root) == []
     assert re.findall(r"\bhsla?\s*\(", outside_root) == []
     assert "font-style: italic" not in css_no_comments.lower()
+    assert re.findall(r"border-left\s*:\s*[3-9]px", css_no_comments, flags=re.I) == []
+
+    # Zero raw Markdown backtick leaks in HTML markup outside <script> and <style>
+    html_markup_only = re.sub(r"<(?:script|style)>.*?</(?:script|style)>", "", html, flags=re.S)
+    assert "`" not in html_markup_only, "Raw Markdown backtick leaked into visible HTML markup"
+    assert 'viewBox="0 0 24 24"' in html_markup_only
 
     for fs_val in re.findall(r"font-size\s*:\s*([^;\}]+)", outside_root):
         assert fs_val.strip() in ALLOWED_FONT_VARS, f"Disallowed non-SEED font-size: {fs_val}"
@@ -232,6 +238,13 @@ async def test_second_brain_mandatory_scope_pii_guard_and_admin_only_isolation(b
     adr1 = next(e for e in data["entries"] if e["doc_id"] == "ADR-001")
     assert adr1["source_path"] == "docs/ADR.md"
     assert adr1["section"].startswith("## ADR-001:")
+
+    all_entries = hub.search_brain("", allowed_scope="fleet", limit=25)["entries"]
+    assert any(e["doc_id"] == "ADR-007" and e["source_path"] == "docs/ADR.md" for e in all_entries)
+    for entry in all_entries:
+        assert "`" not in entry["title"], f"Raw backtick leaked in title: {entry['title']}"
+        assert entry["decision"].strip() != "결정:", f"Empty decision prefix in {entry['doc_id']}"
+        assert "기각한 대안: 되돌림 기준" not in entry["constraints"], f"Stacked prefix bug in {entry['doc_id']}"
 
     # 3. Operator note containing synthetic PII must be rejected 422 with ZERO persistence
     synthetic_rrn = "900101-" + "1234567"
@@ -457,6 +470,12 @@ async def test_workflow_recommender_bounded_allowlist_guardrails_and_fault_isola
     wf0 = next(w for w in r0.json()["workflows"] if w["workflow_id"] == "mkt-campaign-brief-v1")
     assert wf0["evidence_status"] == "curated_no_samples_yet"
     assert "ID 태그 요청 수집 전" in wf0["evidence_label"]
+
+    wf_cpg_mkt = next(w for w in r0.json()["workflows"] if w["workflow_id"] == "mkt-cpg-cost-margin-brief-v1")
+    assert "SELECT" in wf_cpg_mkt["readonly_context_preview"] and "MAPE" in wf_cpg_mkt["readonly_context_preview"]
+    r_fin = await gw.client.get("/v1/recommendations/workflows", headers={"X-API-Key": gw.key("fin")})
+    wf_cpg_fin = next(w for w in r_fin.json()["workflows"] if w["workflow_id"] == "fin-cpg-commodity-hedge-v1")
+    assert "SELECT" in wf_cpg_fin["readonly_context_preview"] and "피처 가중치 변동" in wf_cpg_fin["readonly_context_preview"]
 
     # 4. Execute registered template twice (MISS then HIT) -> transitions to "measured"
     tpl_prompt = wf0["prompt_template"]

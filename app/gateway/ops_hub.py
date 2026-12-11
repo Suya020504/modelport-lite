@@ -55,6 +55,15 @@ CURATED_WORKFLOWS: dict[str, list[dict[str, Any]]] = {
             "standardization_reason": "경량 모델(sLLM, $0.40/1M)로도 충분한 아이디어 구조화 업무로, Frontier 대비 토큰 단가를 86.7% 절감합니다.",
             "prompt_template": "기업 클라우드 비용 최적화(FinOps) 뉴스레터 독자를 위한 주간 콘텐츠 주제 3가지를 [주제 제목 / 핵심 독자 고민 / 요약 문단] 표로 추천해줘.",
         },
+        {
+            "workflow_id": "mkt-cpg-cost-margin-brief-v1",
+            "title": "원자재 시황 변동 구간별 판촉·원가 방어 시나리오 요약",
+            "category": "CPG 정량뷰 · LLM 리포팅",
+            "recommended_model": "sllm",
+            "readonly_context_preview": "SELECT 전용 합성 예측 뷰: Palm-Near 예측 $1,029/MT (3개월 누적 MAPE 4.1%) · 주요 피처 가중치: 바이오디젤 정책/유가 34.0%, 환율 16.5%, 기상 11.2%",
+            "standardization_reason": "정량 예측 수치(MAPE·피처 비중)는 결정론적 읽기 전용 뷰에서 고정 조회하고, LLM(경량 sLLM)은 마케팅 판촉 영향 요약만 수행해 환각 수치와 호출 단가를 동시에 낮춥니다.",
+            "prompt_template": "[정량 조회 스냅샷: 합성 팜유 최근월물 예측 $1,029/MT, 3개월 누적 오차율(MAPE) 4.1%, 유가·환율 기여도 50.5%] 위 정량 지표만 근거로 분기 판촉비 운영 시 주의할 원가 변동 요인 3가지를 요약해줘. (임의 예측 수치 생성 및 개인 식별정보 입력 금지)",
+        },
     ],
     "dev": [
         {
@@ -90,6 +99,15 @@ CURATED_WORKFLOWS: dict[str, list[dict[str, Any]]] = {
             "recommended_model": "sllm",
             "standardization_reason": "공통 산식 설명 질의를 sLLM + 부서 캐시로 처리해 단가를 절감합니다.",
             "prompt_template": "월 고정비 $202 게이트웨이 도입 시 프롬프트 캐시 적중률과 경량 모델 오프로딩 비율에 따른 손익분기 해석 포인트를 3줄로 설명해줘.",
+        },
+        {
+            "workflow_id": "fin-cpg-commodity-hedge-v1",
+            "title": "원자재 최근월물·원월물 예측 및 오차율(MAPE) 기반 구매 리스크 브리프",
+            "category": "CPG 정량뷰 · 구매 의사결정",
+            "recommended_model": "frontier",
+            "readonly_context_preview": "SELECT 전용 합성 예측 뷰: Cocoa-Near 예측 $5,033/MT (MAPE 5.2%) vs 원월물 $4,845/MT (MAPE 3.2%) · 피처 가중치 변동: 기상 45.6%→18.4%, 시장 변동성 42.5%",
+            "standardization_reason": "시계열 예측과 오차율 계산은 Custom ML 읽기 전용 뷰로 분리하고(ADR-007), 아침 입찰 전 부서 내 반복 시황 브리프를 표준화해 부서 캐시 적중($0)을 유도합니다.",
+            "prompt_template": "[정량 조회 스냅샷: 합성 코코아 최근월물 예측 $5,033/MT(누적 MAPE 5.2%), 원월물 예측 $4,845/MT(누적 MAPE 3.2%), 기상 피처 비중 45.6%→18.4% 감소, 안전재고 여력 18일] 주어진 정량 수치만 바탕으로 분할 매수(Bull) 대 이연(Bear) 판단 시 점검할 리스크 항목을 표로 정리해줘. (개인 식별정보·실제 거래처명 제외)",
         },
     ],
     "hr": [
@@ -158,8 +176,9 @@ class OpsIntelligenceHub:
                 heading = blocks[idx].strip()
                 body = blocks[idx + 1] if idx + 1 < len(blocks) else ""
                 adr_id = heading.split(":", 1)[0].strip()
+                clean_heading = self._strip_md_inline(heading)
                 decision = self._extract_bullet_section(body, ("결정", "맥락"))
-                constraints = self._extract_bullet_section(body, ("되돌림 기준", "정직한 제약", "기각한 대안", "검증 근거"))
+                constraints = self._extract_bullet_section(body, ("되돌림 기준", "정직한 제약", "기각한 대안"))
                 raw_decision = decision or self._compact_lines(body, 260)
                 raw_rationale = self._extract_bullet_section(body, ("맥락", "기각한 대안")) or "아키텍처 트레이드오프 및 운영 불변식 보호"
                 raw_constraints = constraints or "상용 확장 시 되돌림 기준(Reversal Threshold) 적용"
@@ -167,12 +186,12 @@ class OpsIntelligenceHub:
                     {
                         "doc_id": adr_id,
                         "category": "adr",
-                        "title": redact_pii(heading)[0],
+                        "title": redact_pii(clean_heading)[0],
                         "decision": redact_pii(raw_decision)[0],
                         "rationale": redact_pii(raw_rationale)[0],
                         "constraints": redact_pii(raw_constraints)[0],
                         "source_path": "docs/ADR.md",
-                        "section": redact_pii(f"## {heading}")[0],
+                        "section": redact_pii(f"## {clean_heading}")[0],
                         "scope": "public",
                         "persistence": "repository_markdown",
                         "indexed_at": ts,
@@ -234,11 +253,15 @@ class OpsIntelligenceHub:
         return len(entries)
 
     @staticmethod
+    def _strip_md_inline(text: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r"[*`]+", "", text or "")).strip()
+
+    @staticmethod
     def _extract_first_heading(text: str) -> str:
         for line in text.splitlines():
             s = line.strip()
             if s.startswith("#"):
-                return s[:120]
+                return re.sub(r"[*`]+", "", s).strip()[:120]
         return ""
 
     @staticmethod
@@ -261,14 +284,27 @@ class OpsIntelligenceHub:
         out: list[str] = []
         capture = False
         for line in body.splitlines():
-            s = line.strip()
-            if s.startswith("- **"):
+            raw = line.rstrip()
+            s = raw.strip()
+            if not s:
+                continue
+            is_top_bullet = raw.startswith("- **")
+            if is_top_bullet:
                 capture = any(f"**{p}" in s for p in prefixes)
-            if capture and s:
-                clean = re.sub(r"[*`]+", "", s.lstrip("- ").strip())
-                out.append(clean)
-                if sum(len(x) for x in out) >= 260:
-                    break
+                if capture:
+                    after_colon = s.split(":", 1)[1].strip() if ":" in s else ""
+                    clean_top = re.sub(r"[*`]+", "", after_colon).strip()
+                    if clean_top:
+                        out.append(clean_top)
+            elif capture:
+                if s.startswith(("#", "|---", "```")):
+                    continue
+                sub = re.sub(r"^(?:[-*]|\d+\.)\s*", "", s)
+                clean_sub = re.sub(r"[*`]+", "", sub).strip()
+                if clean_sub:
+                    out.append(clean_sub)
+            if sum(len(x) for x in out) >= 260:
+                break
         joined = " ".join(out)
         return (joined[:259] + "…") if len(joined) > 260 else joined
 
@@ -728,6 +764,7 @@ class OpsIntelligenceHub:
                         "title": tpl["title"],
                         "category": tpl["category"],
                         "recommended_model": tpl["recommended_model"],
+                        "readonly_context_preview": tpl.get("readonly_context_preview"),
                         "standardization_reason": tpl["standardization_reason"],
                         "prompt_template": tpl["prompt_template"],
                         "evidence_status": "measured" if calls > 0 else "curated_no_samples_yet",

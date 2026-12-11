@@ -123,3 +123,13 @@
   - `docs/DESIGN_SYSTEM.md`, `AGENTS.md`, `CLAUDE.md`, `THIRD_PARTY.md`(SEED v3 `Apache-2.0` 출처 및 변경 고지)를 수립하고 `console.html`을 **테마당 정확히 12개 `--seed-*` 시맨틱 색상 토큰(쿨 뉴트럴 `#f3f4f5`/`#0e1014` + 코발트 브랜드 오버라이드), 7개 정적 글자 크기(`11/12/13/14/16/20/24px`), 4개 반경(`4/8/12/9999px`), 커스텀 체크박스/SVG 프로그레스 바**로 재구축.
   - `app/gateway/ops_hub.py`, `main.py`, `agent.py`(4번째 읽기 전용 도구 `search_ops_second_brain` + HITL 승인 결과 세컨드 브레인 자동 기록), `upstream.py`(`mock` 모드 `fault_status()` 동기화)를 구현하고 정적 SEED Doctor + 거버넌스 루프 단위 테스트 5건 추가(**단위 `80/80 PASS` + 실 PG16 CI `2/2` = 총 `82건`**).
   - 재현 스크립트 `scripts/audit_seed_design.py`로 동일 뷰포트(`1440×960`) 라이트·다크·양쪽 탭 전수 검증 결과 **고유 색상 `26/27 → 12색`, 글자 크기 `12 → 7종`, 반경 `6 → 4종`, 인라인 `style` `0건`, CSP/런타임 오류 `0건`, 외부 요청 `0건`** 달성(`evidence/seed_design_dom_audit.json`, `evidence/console_ops_insights.png`).
+
+### 사례 #14 — 도식·문서 구 수치 불일치 전수 감사, 세컨드 브레인 마크다운 파서·백틱 누수 버그 수정 및 정량 예측↔LLM 2계층 거버넌스(`ADR-007`) 확장 (2026-12-11)
+- **상황**: 최종 제출 전 전체 SVG 도식·문서·콘솔 DOM·원시 실측 로그(`evidence/*`) 간 수치 정합성을 전수 대조하고, 제조·유통(CPG) 도메인의 MLOps 정량 예측↔생성형 LLM 리포팅 분리 아키텍처를 W01~W14 수업 원리에 맞춰 레퍼런스 확장(`ADR-007`)함.
+- **포착한 주요 오류/불일치**:
+  1. **SVG 도식 및 `PRD.md`의 구 버전 수치 잔존**: `architecture-5vm.svg`(`12타깃` vs 실측 `13타깃`), `devsecops-cicd.svg`(`4개 차단 게이트/18 rules/70건/4-VM` vs 실제 `5개 잡/21규칙/80+건/5-VM`), `pipeline-5step.svg`(`75건`), `PRD.md`(`27패널` 및 하단 `4-VM` 행), 미사용 `docs/prototypes/`(`$128`/`4-VM`)의 잔존 불일치를 정적 감사 스크립트로 포착.
+  2. **콘솔 HTML 백틱(`` ` ``) 원문 노출 및 `ops_hub.py` 불릿 파서 중복 접두사 버그**: `console.html` 설명문 6곳에서 마크다운 백틱이 HTML에 그대로 노출되었고, `ops_hub.py` `reindex_documents()`가 `ADR.md` 제목의 백틱을 제거하지 않으며 `_extract_bullet_section()`이 하위 번호 목록을 놓쳐 `"한계 · 되돌림 기준: 기각한 대안: 되돌림 기준:"`처럼 빈 라벨이 중첩되던 버그를 실브라우저 캡처 검수로 발견.
+  3. **Grafana `0 No data` 문구와 실제 보안 캡처 간 불일치**: `evidence/grafana_ax_portal_security.png`의 `예산 차단 429 (부서별)` 패널은 해당 구간 `429` 발생이 `0`건이어서 Prometheus 카운터 라벨 시계열 미방출로 `No data`가 표시되는 정상 동작인데, 보고서 본문 두 곳에 `"0 No data"`로 일괄 표기되어 있던 점을 교정.
+- **조치 및 검증**:
+  - 미사용 `docs/prototypes/` 삭제, 4개 기존 SVG 수치·레이아웃 교정(화이트 `#FFFFFF` 캔버스, 교차 화살표 제거, 동사 라벨 추가) 및 신규 2계층 거버넌스 도식 `docs/diagrams/cpg-mlops-llm-governance.svg` 제작 후 헤드리스 Chrome 렌더링 시각 검수(텍스트 겹침·잘림 0건 확인).
+  - `console.html`의 백틱 6곳을 `<code class="code-chip mono">`로 치환하고 좌측 컬러 보더(`border-left: 3px`)를 제거, 오픈소스 **Lucide Icons (`v0.469.0`, `ISC`)** 인라인 스트로크 아이콘으로 통일. `ops_hub.py`에 `_strip_md_inline()`과 계층형 `_extract_bullet_section()` 교정 및 합성 `SELECT` 전용 CPG 정량 스냅샷 워크플로우 2종 추가, `S1`/`S4` 포스트모템에 W14 `5 Whys` 및 `Terraform HCL diff` 보강 후 `pytest 80/80 PASS` 및 `audit_seed_design.py` 통과 확인.

@@ -21,7 +21,7 @@
 ### 1.2 타깃 고객과 페르소나
 | 구분 | 대상 | 핵심 고민 (Pain Point) | ModelPort Lite 제공 가치 |
 |---|---|---|---|
-| **운영 고객** | 중견·대기업 AX/DT 추진팀, 클라우드 운영팀 | 부서별 개별 API 키 발급으로 비용 통제·보안 감사 불가 | 부서별 월 예산 한도 강제, 5섹션 27패널 Grafana AX 관제 포털, append-only 감사 원장 |
+| **운영 고객** | 중견·대기업 AX/DT 추진팀, 클라우드 운영팀 | 부서별 개별 API 키 발급으로 비용 통제·보안 감사 불가 | 부서별 월 예산 한도 강제, 5섹션 29패널(34블록) Grafana AX 관제 포털, append-only 감사 원장 |
 | **보안 담당자** | 정보보안·DevSecOps 담당자 | 직원이 주민번호·사내 키를 AI에 실수 입력, 키 유출 사고 | 캐시·모델 호출 전 PII 정규식 차단(원문 미저장), 즉시 키 로테이션, 망분리·Egress 통제 |
 | **실사용자** | 사내 10개 부서 임직원 (가정 5,000명) | 특정 상용 AI 장애 시 업무 전면 중단, 반복 질의 응답 지연 | 서버 이중화(VIP) + `mock-frontier` 장애 시 `mock-sllm` 자동 폴백 + 캐시 초고속 응답 |
 
@@ -74,7 +74,7 @@
 | **FR-04** | 동시성 안전 예산 예약·정산 | `SELECT ... FOR UPDATE`(SQLite 테스트는 `BEGIN IMMEDIATE`)로 모델 호출 전 최대 토큰 비용 선점. 초과 시 `429` 차단. 동시 20스레드 요청에서도 불변식 `spent + reserved <= monthly_budget_usd` 100% 보장. `budget_never_overspent` DB CHECK 제약 병행. | `app/gateway/store.py`, `sql/init.sql`, `test_5b_store_reservation_is_atomic_under_20_threads` |
 | **FR-05** | 모의 AI 호출 & 자동 폴백 | 기본 `mock-frontier`(1.5s 타임아웃) 호출. `503`/5xx/타임아웃 시 `mock-sllm`으로 1회 자동 폴백(`fallback=true`, 폴백 응답은 캐시 저장 금지). 양쪽 실패 시 예약금 즉시 해제 후 `502`. | `app/gateway/upstream.py`, `app/mock_llm/main.py`, `test_6*_fallback*` |
 | **FR-06** | 관리자 운영·키 로테이션 API | `X-Admin-Key` 인증 필수. `GET /admin/summary`(부서별 예산·캐시·PII·폴백 요약), `POST /admin/keys/{dept}/rotate`(유출 키 즉시 폐기·신규 키 발급 — S4 대응), `POST /admin/upstream-fault`(런타임 장애 주입). | `app/gateway/main.py`, `test_8_key_rotation_old_401_new_200` |
-| **FR-07** | 경량 테스트 콘솔 & AX 운영 포털 | `GET /` 단일 HTML 콘솔(해시 CSP, 6가지 시나리오 클릭 체험) + **Grafana 5섹션 27패널 AX 운영 포털**(`config/grafana/dashboards/modelport-ax-portal.json`). | `console.html`, `modelport-ax-portal.json` |
+| **FR-07** | 경량 테스트 콘솔 & AX 운영 포털 | `GET /` 단일 HTML 콘솔(해시 CSP, 6가지 시나리오 및 운영 인사이트 3축 체험) + **Grafana 5섹션 29패널(34블록) AX 운영 포털**(`config/grafana/dashboards/modelport-ax-portal.json`). | `console.html`, `modelport-ax-portal.json` |
 | **FR-08** | 백업·복원 자동화 (W14 표준) | `scripts/backup.sh`(`pg_dump`→`.sql.gz`/`.sha256`/`.meta` + 테이블별 행 수·내용 해시) & `scripts/restore.sh`(체크섬 선검증→복원→정합성 대조→`T0/T1/RPO/RTO` 출력, 변조 시 `exit 2`). | `scripts/backup.sh`, `scripts/restore.sh` |
 
 ---
@@ -103,7 +103,7 @@
 | **SEC-02** | 경계 최소 개방 & TLS | VR 방화벽은 VPN CIDR(`10.8.0.0/24`)만 허용, `5432/6379` 외부 포워딩 원천 금지, Egress는 `80/443/53/ICMP`만 허용, Nginx TLS 1.2/1.3 종료. |
 | **SEC-03** | Terraform 정적 분석 | `terraform fmt -check`, `terraform validate`, `tflint`, `trivy config terraform/` + `trivy config app/` (misconfig 0). |
 | **SEC-04** | Policy as Code (OPA) | `policy/terraform.rego` 5규칙(SSH `0.0.0.0/0` 차단, DB/Redis 포워딩 차단, `expunge=true`, 디스크≤40GB·VM≤5, Egress `all` 금지) — 정상 통과 + 위반 픽스처 차단 증빙. |
-| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 5잡(`gitleaks` · `fmt/validate/tflint/Blocking trivy config/conftest/promtool` · `멀티스테이지 빌드+SHA+Blocking trivy image` · `pytest(75건)` · `실 PG16 modelport_app 동시성(2건)` = 77건) 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
+| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 5잡(`gitleaks` · `fmt/validate/tflint/Blocking trivy config/conftest/promtool` · `멀티스테이지 빌드+SHA+Blocking trivy image` · `pytest(80+건)` · `실 PG16 modelport_app 동시성(2건)`) 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
 | **SEC-06** | 시크릿 0건 & 라이선스 | `.gitignore` + `.claude/settings.json`(`deny`로 `tfvars`/`tfstate`/`.env`/키 차단) + `gitleaks` 0건 + `THIRD_PARTY.md` 핀 버전 정리. |
 
 ---
@@ -164,7 +164,7 @@ Client(HTTPS) → VR(443) → Keepalived VIP(.100) → Nginx LB(TLS·1차 Rate L
 | 채점 항목 | 배점 | 현재 준비 상태 | 남은 실측·마무리 작업 |
 |---|---:|---|---|
 | ① 기획·요구사항 | 8 | ✅ PRD · 규모 가정 · 트레이드오프 완료 | `REPORT.md` 1장 반영 |
-| ② 인프라 설계 | 20 | ✅ 4-VM 설계 · `network.tf` · `ufw` · 3종 흐름도 완료 | 다이어그램 SVG/PNG 삽입 |
+| ② 인프라 설계 | 20 | ✅ 5-VM HA 설계(직전 4-VM 기준선 보존) · `network.tf` · `ufw` · 4종 구조도 완료 | 다이어그램 SVG 삽입 |
 | ③ 구축·재현성 | 12 | ✅ Terraform 모듈·변수분리·앱 구현 완료 | **Solid Cloud `apply` + `destroy→apply` 시간 실측** |
 | ④ 검증·수치 | 15 | ✅ k6·`backup/restore.sh`·`analyze_finops.py` 준비 완료 | **Solid Cloud 실측(k6·장애·SLO·RPO/RTO) 및 캡처** |
 | ⑤ 보안·DevSecOps | 10 | ✅ `gitleaks`/`trivy`/`promtool`/`nginx -t` 통과, OPA·CI 완성 | GitHub Push 후 **CI 녹색 통과 + OPA 위반 차단 캡처** |
@@ -176,7 +176,7 @@ Client(HTTPS) → VR(443) → Keepalived VIP(.100) → Nginx LB(TLS·1차 Rate L
 ---
 
 ## 8. 6일 실행 마일스톤 (Wave 2 ~ 제출)
-- **Step 1 (12/7 밤 ~ 12/8)**: PC에 Terraform 설치 → GitHub Public 레포 연결 & CI 통과 확인 → Solid Cloud `terraform apply`로 4-VM 최초 프로비저닝 + `deploy_to_vms.sh` 서비스 기동
+- **Step 1 (12/7 밤 ~ 12/9)**: PC에 Terraform 설치 → GitHub Public 레포 연결 & CI 5잡 통과 확인 → Solid Cloud `terraform apply`로 1차 4-VM 및 최종 5-VM HA(`8C/16G`, PG16 Primary/Standby) 프로비저닝 + `deploy_to_vms.sh` 서비스 기동 완료
 - **Step 2 (12/9)**: 네이버클라우드 인턴 서류 제출 우선 + Grafana 대시보드·Keepalived VIP 동작 확인
 - **Step 3 (12/10~11)**: k6 개선 전후 부하 테스트 + S1(장애) · S4(보안사고) 실재현 + `backup.sh`/`restore.sh` RPO·RTO 실측 + 모든 캡처 마스킹 확보
 - **Step 4 (12/12)**: `destroy → apply` 재생성 RTO 실측 + `analyze_finops.py` 최종 수치 반영 + `docs/REPORT.md` & `REPORT.pdf` 완성 + `gitleaks` 최종 0건 확인

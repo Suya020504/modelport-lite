@@ -101,9 +101,9 @@ modelport-lite/
 ├─ ai-log.md / THIRD_PARTY.md # Owner: Gemini
 ├─ terraform/                 # Owner: Gemini (CloudStack ~> 0.5.0, 5-VM HA modules, cloud-init)
 ├─ policy/                    # Owner: Gemini (OPA Conftest Rego rules + 5-VM valid & violation fixtures)
-├─ .github/workflows/         # Owner: Gemini (CI: gitleaks, fmt/validate/tflint/trivy/conftest/promtool, multi-stage image, pytest 75, PG16 2)
+├─ .github/workflows/         # Owner: Gemini (CI: gitleaks, fmt/validate/tflint/trivy/conftest/promtool, multi-stage image, pytest 80, PG16 2)
 ├─ app/                       # Owner: Opus 5.5 (Antigravity)
-│  ├─ gateway/                # FastAPI gateway, PG16 multi-host read-write, PII, cache, budget, PydanticAI HITL, static v6 console
+│  ├─ gateway/                # FastAPI gateway, PG16 multi-host read-write, PII, cache, budget, Ops Hub, PydanticAI HITL, SEED v3 console
 │  └─ mock_llm/               # Parameterized mock-frontier & mock-sllm FastAPI app
 ├─ config/                    # Owner: Opus 5.5 (Antigravity)
 │  ├─ nginx/                  # Reverse proxy, TLS, upstream LB, passive healthcheck

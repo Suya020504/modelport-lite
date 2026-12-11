@@ -1,113 +1,128 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" width="1120" height="380" role="img" aria-label="ModelPort Lite Fixed 5-Step Request Pipeline">
   <defs>
     <style>
-      .bg { fill: #FAF9F5; }
-      .card { fill: #FFFFFF; stroke: #334155; stroke-width: 1.5; rx: 8; }
-      .fail { fill: #FEF2F2; stroke: #B91C1C; stroke-width: 1.3; rx: 6; }
-      .hit { fill: #EFF6FF; stroke: #1D4ED8; stroke-width: 1.3; rx: 6; }
-      .warn { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.3; rx: 6; }
-      .ok { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 6; }
-      .title { font: 700 18px "Noto Sans KR", "Segoe UI", sans-serif; fill: #18181B; }
-      .sub { font: 400 12px "Noto Sans KR", "Segoe UI", sans-serif; fill: #52525B; }
-      .step { font: 700 13px "Noto Sans KR", "Segoe UI", sans-serif; fill: #0F172A; }
-      .txt { font: 400 11.5px "Noto Sans KR", "Segoe UI", sans-serif; fill: #334155; }
-      .mono { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #1E3A8A; }
-      .mono-bad { font: 700 11px "Consolas", "JetBrains Mono", monospace; fill: #991B1B; }
+      .bg { fill: #FFFFFF; }
+      .card { fill: #FFFFFF; stroke: #334155; stroke-width: 1.5; rx: 10; }
+      .fail { fill: #FEF2F2; stroke: #CA1D13; stroke-width: 1.3; rx: 8; }
+      .hit { fill: #EFF6FF; stroke: #135FCD; stroke-width: 1.3; rx: 8; }
+      .warn { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.3; rx: 8; }
+      .ok { fill: #EFFAF4; stroke: #00745F; stroke-width: 1.5; rx: 8; }
+      .pill { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.1; rx: 9; }
+      .title { font: 700 18px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .sub { font: 400 12px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #555D6D; }
+      .step { font: 700 13px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #0F172A; }
+      .txt { font: 400 11.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #334155; }
+      .pill-txt { font: 600 10px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
+      .mono { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #135FCD; }
+      .mono-bad { font: 700 11px "Consolas", "JetBrains Mono", monospace; fill: #CA1D13; }
       .mono-warn { font: 700 11px "Consolas", "JetBrains Mono", monospace; fill: #92400E; }
-      .mono-ok { font: 700 11px "Consolas", "JetBrains Mono", monospace; fill: #166534; }
+      .mono-ok { font: 700 11px "Consolas", "JetBrains Mono", monospace; fill: #00745F; }
       .arr { stroke: #334155; stroke-width: 1.8; fill: none; marker-end: url(#a); }
-      .arr-bad { stroke: #B91C1C; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; marker-end: url(#ab); }
-      .arr-blue { stroke: #1D4ED8; stroke-width: 1.5; fill: none; marker-end: url(#abl); }
+      .arr-bad { stroke: #CA1D13; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; marker-end: url(#ab); }
+      .arr-blue { stroke: #135FCD; stroke-width: 1.6; fill: none; marker-end: url(#abl); }
     </style>
     <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
     </marker>
     <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#CA1D13"/>
     </marker>
     <marker id="abl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#135FCD"/>
     </marker>
   </defs>
 
   <rect class="bg" width="1120" height="380"/>
-  <text x="28" y="36" class="title">ModelPort Lite — 고정 5단계 AI 검문소 파이프라인 (POST /v1/chat/completions)</text>
-  <text x="28" y="56" class="sub">원칙: PII 검사는 캐시보다 선행(원문 미저장) · 예산 예약은 모델 호출 전 행 잠금(Fail-Closed) · 캐시 장애는 우회(Graceful Degradation)</text>
+  <rect x="28" y="20" width="6" height="36" rx="3" fill="#135FCD"/>
+  <text x="44" y="36" class="title">ModelPort Lite — 고정 5단계 AI 검문소 요청 흐름 (POST /v1/chat/completions)</text>
+  <text x="44" y="55" class="sub">PII 검사는 캐시보다 항상 먼저(원문 무저장) · 예산 예약은 모델 호출 전 행 잠금(Fail-Closed) · 캐시 장애는 5초 서킷 우회(BYPASS)</text>
 
   <!-- Step 1 -->
-  <rect x="28" y="80" width="190" height="122" class="card"/>
-  <text x="42" y="102" class="mono">STEP 01</text>
-  <text x="42" y="122" class="step">부서 API 키 인증</text>
-  <text x="42" y="143" class="txt">X-API-Key SHA-256</text>
-  <text x="42" y="160" class="txt">PostgreSQL 해시 대조</text>
-  <text x="42" y="178" class="txt">본문 파싱 전 즉시 인증</text>
+  <rect x="28" y="84" width="186" height="122" class="card"/>
+  <text x="42" y="106" class="mono">STEP 01</text>
+  <text x="42" y="126" class="step">부서 API 키 인증</text>
+  <text x="42" y="147" class="txt">X-API-Key SHA-256</text>
+  <text x="42" y="164" class="txt">PostgreSQL 해시 대조</text>
+  <text x="42" y="182" class="txt">본문 파싱 전 즉시 인증</text>
 
-  <rect x="28" y="236" width="190" height="62" class="fail"/>
-  <text x="42" y="258" class="mono-bad">무효 / 폐기 키 → 401</text>
-  <text x="42" y="276" class="txt">DB 장애 시 Fail-Closed 503</text>
-  <text x="42" y="291" class="txt">S4 로테이션 시 즉시 차단</text>
-  <line x1="123" y1="202" x2="123" y2="234" class="arr-bad"/>
+  <rect x="28" y="242" width="186" height="64" class="fail"/>
+  <text x="42" y="263" class="mono-bad">무효 / 폐기 키 → 401</text>
+  <text x="42" y="281" class="txt">DB 장애 시 Fail-Closed 503</text>
+  <text x="42" y="297" class="txt">로테이션 &lt; 1초 즉시 차단</text>
+  <line x1="121" y1="206" x2="121" y2="240" class="arr-bad"/>
 
   <!-- Step 2 -->
-  <line x1="218" y1="141" x2="246" y2="141" class="arr"/>
-  <rect x="248" y="80" width="190" height="122" class="card"/>
-  <text x="262" y="102" class="mono">STEP 02 (캐시 선행)</text>
-  <text x="262" y="122" class="step">PII 정규식 가드레일</text>
-  <text x="262" y="143" class="txt">주민번호·전화·이메일·카드</text>
-  <text x="262" y="160" class="txt">더미키(sk-/AKIA/mp_*)</text>
-  <text x="262" y="178" class="txt">NFKC · Zero-width 우회방어</text>
+  <line x1="214" y1="145" x2="250" y2="145" class="arr"/>
+  <rect x="215" y="119" width="34" height="18" class="pill"/>
+  <text x="232" y="131" text-anchor="middle" class="pill-txt">인증</text>
 
-  <rect x="248" y="236" width="190" height="62" class="fail"/>
-  <text x="262" y="258" class="mono-bad">PII 감지 → 422 차단</text>
-  <text x="262" y="276" class="txt">DB·Redis·로그 원문 0건</text>
-  <text x="262" y="291" class="txt">{dept, pii_type, ts}만 기록</text>
-  <line x1="343" y1="202" x2="343" y2="234" class="arr-bad"/>
+  <rect x="252" y="84" width="186" height="122" class="card"/>
+  <text x="266" y="106" class="mono">STEP 02 (캐시 선행)</text>
+  <text x="266" y="126" class="step">PII 정규식·Luhn 차단</text>
+  <text x="266" y="147" class="txt">주민번호·전화·이메일·카드</text>
+  <text x="266" y="164" class="txt">API키 · 소수점 오탐 배제</text>
+  <text x="266" y="182" class="txt">NFKC · Zero-width 정규화</text>
+
+  <rect x="252" y="242" width="186" height="64" class="fail"/>
+  <text x="266" y="263" class="mono-bad">PII 감지 → 422 차단</text>
+  <text x="266" y="281" class="txt">DB·Redis·로그 원문 0건</text>
+  <text x="266" y="297" class="txt">{dept, pii_type, ts}만 기록</text>
+  <line x1="345" y1="206" x2="345" y2="240" class="arr-bad"/>
 
   <!-- Step 3 -->
-  <line x1="438" y1="141" x2="466" y2="141" class="arr"/>
-  <rect x="468" y="80" width="190" height="122" class="card"/>
-  <text x="482" y="102" class="mono">STEP 03</text>
-  <text x="482" y="122" class="step">Redis 정확일치 캐시</text>
-  <text x="482" y="143" class="txt">키: mp:v1:{dept}:{model}:</text>
-  <text x="482" y="160" class="txt">{policy_ver}:{sha256}</text>
-  <text x="482" y="178" class="txt">타 부서 동일 질의 = MISS</text>
+  <line x1="438" y1="145" x2="474" y2="145" class="arr"/>
+  <rect x="439" y="119" width="34" height="18" class="pill"/>
+  <text x="456" y="131" text-anchor="middle" class="pill-txt">통과</text>
 
-  <rect x="468" y="236" width="190" height="62" class="hit"/>
-  <text x="482" y="256" class="mono">HIT → 200 (비용 $0)</text>
-  <text x="482" y="274" class="txt">Step 4(PG잠금)·5(LLM) 생략</text>
-  <text x="482" y="290" class="txt">Redis 장애: 5s 서킷 BYPASS</text>
-  <line x1="563" y1="202" x2="563" y2="234" class="arr-blue"/>
+  <rect x="476" y="84" width="186" height="122" class="card"/>
+  <text x="490" y="106" class="mono">STEP 03</text>
+  <text x="490" y="126" class="step">부서 격리 Redis 캐시</text>
+  <text x="490" y="147" class="txt">키: mp:v1:{dept}:{model}:</text>
+  <text x="490" y="164" class="txt">{policy_ver}:{sha256}</text>
+  <text x="490" y="182" class="txt">타 부서 동일 질의 = MISS</text>
+
+  <rect x="476" y="242" width="186" height="64" class="hit"/>
+  <text x="490" y="263" class="mono">HIT → 200 (비용 $0)</text>
+  <text x="490" y="281" class="txt">Step 4·5 생략 (실측 26.9ms)</text>
+  <text x="490" y="297" class="txt">Redis 장애: 5s 서킷 BYPASS</text>
+  <line x1="569" y1="206" x2="569" y2="240" class="arr-blue"/>
 
   <!-- Step 4 -->
-  <line x1="658" y1="141" x2="686" y2="141" class="arr"/>
-  <rect x="688" y="80" width="190" height="122" class="card"/>
-  <text x="702" y="102" class="mono">STEP 04 (동시성 안전)</text>
-  <text x="702" y="122" class="step">PG 행 잠금 예산 예약</text>
-  <text x="702" y="143" class="txt">SELECT ... FOR UPDATE</text>
-  <text x="702" y="160" class="txt">spent + reserved + req</text>
-  <text x="702" y="178" class="txt">&lt;= monthly_budget_usd</text>
+  <line x1="662" y1="145" x2="698" y2="145" class="arr"/>
+  <rect x="663" y="119" width="34" height="18" class="pill"/>
+  <text x="680" y="131" text-anchor="middle" class="pill-txt">미스</text>
 
-  <rect x="688" y="236" width="190" height="62" class="warn"/>
-  <text x="702" y="258" class="mono-warn">한도 초과 → 429 차단</text>
-  <text x="702" y="276" class="txt">DB 장애 → 503 Fail-Closed</text>
-  <text x="702" y="291" class="txt">DB CHECK 제약 이중 방어</text>
-  <line x1="783" y1="202" x2="783" y2="234" class="arr-bad"/>
+  <rect x="700" y="84" width="186" height="122" class="card"/>
+  <text x="714" y="106" class="mono">STEP 04 (동시성 안전)</text>
+  <text x="714" y="126" class="step">PG 행 잠금 예산 예약</text>
+  <text x="714" y="147" class="txt">SELECT ... FOR UPDATE</text>
+  <text x="714" y="164" class="txt">spent + reserved + req</text>
+  <text x="714" y="182" class="txt">&lt;= monthly_budget_usd</text>
+
+  <rect x="700" y="242" width="186" height="64" class="warn"/>
+  <text x="714" y="263" class="mono-warn">한도 초과 → 429 차단</text>
+  <text x="714" y="281" class="txt">멱등 키 충돌 → 409 / 422</text>
+  <text x="714" y="297" class="txt">80% 도달 시 sLLM 절약 전환</text>
+  <line x1="793" y1="206" x2="793" y2="240" class="arr-bad"/>
 
   <!-- Step 5 -->
-  <line x1="878" y1="141" x2="906" y2="141" class="arr"/>
-  <rect x="908" y="80" width="184" height="122" class="card"/>
-  <text x="922" y="102" class="mono">STEP 05</text>
-  <text x="922" y="122" class="step">모델 호출 · 폴백 · 정산</text>
-  <text x="922" y="143" class="txt">1차: mock-frontier (1.5s)</text>
-  <text x="922" y="160" class="txt">503/지연 → mock-sllm 1회</text>
-  <text x="922" y="178" class="txt">정산 + 감사로그 + 캐시 600s</text>
+  <line x1="886" y1="145" x2="922" y2="145" class="arr"/>
+  <rect x="887" y="119" width="34" height="18" class="pill"/>
+  <text x="904" y="131" text-anchor="middle" class="pill-txt">예약</text>
 
-  <rect x="908" y="236" width="184" height="62" class="ok"/>
-  <text x="922" y="258" class="mono-ok">성공 → 200 정산 완료</text>
-  <text x="922" y="276" class="txt">폴백 응답은 캐시 저장 금지</text>
-  <text x="922" y="291" class="txt">양쪽 실패 시 예약 해제 502</text>
-  <line x1="1000" y1="202" x2="1000" y2="234" class="arr"/>
+  <rect x="924" y="84" width="168" height="122" class="card"/>
+  <text x="938" y="106" class="mono">STEP 05</text>
+  <text x="938" y="126" class="step">모델 호출 · 폴백 · 정산</text>
+  <text x="938" y="147" class="txt">1차: frontier 호출</text>
+  <text x="938" y="164" class="txt">503/지연 → sllm 1회 폴백</text>
+  <text x="938" y="182" class="txt">출력 PII 마스킹 · 실비 정산</text>
+
+  <rect x="924" y="242" width="168" height="64" class="ok"/>
+  <text x="938" y="263" class="mono-ok">성공 → 200 정산 완료</text>
+  <text x="938" y="281" class="txt">폴백 응답은 캐시 미적재</text>
+  <text x="938" y="297" class="txt">양쪽 실패 시 예약 해제 502</text>
+  <line x1="1008" y1="206" x2="1008" y2="240" class="arr"/>
 
   <!-- Footer Note -->
-  <text x="28" y="346" class="sub">불변식 검증: pytest 73/73(PydanticAI HITL · GPT-6.2-sol · OpenAI SSE 포함) + 실 PG16(modelport_app) CI 2/2 = 75건 PASS | Nginx 웹캐시 미사용</text>
+  <text x="28" y="348" class="sub">검증: 로컬 단위·보안·SEED 토큰 감사 + GitHub Actions 실 PostgreSQL 16(modelport_app 최소권한) 20스레드 동시성 전 항목 통과 | Nginx 앞단 웹캐시 미사용(인증·PII 우회 방지)</text>
 </svg>

@@ -37,13 +37,58 @@
 
 ---
 
-## 3. 원인 분석 — 3분류 (Trigger · Latent · Amplifying)
+## 3. 근본 원인 분석 — 5 Whys 인과 사슬 및 3분류 (Trigger · Latent · Amplifying)
+
+### 3.1 5 Whys 원인 사슬 (W14 공식 포스트모템 규격)
+1. **왜 유출된 마케팅팀 키(`mkt`)로 `[0s, 20s]` 동안 145건의 정상 호출이 통과되었나?** → 유효한 키 해시가 폐기되기 전까지는 Step 1 인증만으로는 정상 사용자와 키 유출 공격자를 구분할 수 없기 때문이다.
+2. **왜 같은 유출 키로 보낸 합성 개인정보(주민번호·연락처·카드·이메일·API 키) 330건은 단 1건도 외부 모델이나 Redis에 남지 않았나?** → Step 2 PII 정규식·Luhn 가드레일을 Step 3 Redis 캐시보다 앞에 배치하고 `audit_logs` 테이블에서 프롬프트 원문 컬럼 자체를 제거했기 때문이다.
+3. **왜 초기 4-VM 1차 실험에서는 카드번호 차단 건수가 `140건`으로 과다 집계되었나?** → 부하 스크립트의 `Math.random()` 소수점 문자열(`0.1234567890123456`)이 경계 조건 없는 16자리 숫자 패턴에 걸렸기 때문이며, `(?<![\d.])` 소수점 배제와 Luhn 체크섬 검증을 적용해 5-VM 재실측에서 오탐을 `0건`(`card 12건`)으로 바로잡았다.
+4. **왜 초기 Ubuntu 24.04 클라우드 이미지에서 `99-modelport-hardening.conf`만으로는 SSH 비밀번호 로그인 차단 보장이 불완전했나?** → OpenSSH는 먼저 읽힌 설정이 우선(first-match-wins)하므로 `50-cloud-init.conf`의 설정이 `99-` 파일보다 앞섰기 때문이며, 파일명을 `00-modelport-hardening.conf`로 앞당겨 5/5 VM `sshd -T`로 검증했다.
+5. **왜 컨테이너 내부에서 비인가 외부 포트(TCP 25) 반출이 실패(`BLOCKED_OK`)했나?** → CloudStack 격리망 Egress 방화벽을 기본 전체 허용이 아닌 `80/443/53/ICMP` 화이트리스트로 선언하고 OPA 정책(`R5`)으로 CI에서 상시 검증했기 때문이다.
+
+### 3.2 기여 요인 3분류
 
 | 원인 분류 | 분석 내용 |
 |---|---|
 | **트리거 원인 (Trigger)** | 마케팅팀 더미 API 키(`mp_demo_mkt_...`) 유출을 가정한 `s4_attack.js`의 대량 호출, PII 포함 프롬프트 반출 시도, 무작위 키 추측 공격 |
-| **잠재 원인 (Latent)** | ① 배포 직후 초기 데모 키 미교체 상태, ② Solid Cloud `securitygroupsenabled=false` 환경에서 Docker 기본 포트 게시 사용 시 `ufw`가 우회되어 DB/Redis가 내부망에 과노출될 잠재 위험, ③ (v1 4-VM 1차 실측 시) 무경계 `\d{16}` 정규식으로 인한 소수점 카드 오탐 및 `99-modelport-hardening.conf` OpenSSH first-match-wins 위험 |
-| **증폭 원인 (Amplifying)** | PII 검사가 캐시 뒤에 위치하거나 Egress 방화벽이 `protocol = all`로 개방되어 있었다면, 유출 프롬프트가 Redis/로그에 잔존하거나 비인가 외부 포트로 반출되어 피해가 기하급수적으로 확대될 수 있었음 |
+| **잠재 원인 (Latent)** | ① 배포 직후 초기 데모 키 미교체 상태, ② Solid Cloud `securitygroupsenabled=false` 환경에서 Docker 기본 포트 게시 사용 시 `ufw`가 우회되어 DB/Redis가 내부망에 과노출될 잠재 위험, ③ 초기 무경계 `\d{16}` 정규식으로 인한 소수점 카드 오탐 및 `99-modelport-hardening.conf` OpenSSH 우선순위 위험 |
+| **증폭 원인 (Amplifying)** | PII 검사가 캐시 뒤에 위치하거나 Egress 방화벽이 `protocol = all`로 개방되어 있었다면, 유출 프롬프트가 Redis/로그에 잔존하거나 비인가 외부 포트로 반출되어 피해가 확대될 수 있었음 |
+
+---
+
+## 3.3 조치 내용과 Terraform · 보안 하드닝 설계 변경 내역 (`diff`)
+
+경계 방화벽, Egress 화이트리스트, 호스트 동-서 `ufw` 및 OpenSSH 우선순위 하드닝을 Terraform 코드(`terraform/network.tf`, `terraform/templates/cloud-init.tftpl`)와 OPA 정책(`policy/terraform.rego`)에 선언해 재현 가능하게 잠갔다.
+
+```diff
+# terraform/network.tf (공인 전체 개방 금지 · VPN CIDR 한정 및 Egress 포트 화이트리스트 강제)
+ resource "cloudstack_firewall" "ingress_admin_web" {
+-  cidr_list = ["0.0.0.0/0"]
++  cidr_list = [var.vpn_cidr, var.vpn_nat_cidr] # 10.8.0.0/24 + 10.0.0.0/24 (OPA R1/R2 검증)
+   rule {
+     protocol = "tcp"
+     ports    = ["443", "8443", "3000", "2201-2205"] # 5432/6379 외부 포워딩 원천 배제
+   }
+ }
+
+ resource "cloudstack_egress_firewall" "egress_restricted" {
+-  rule { protocol = "all"  cidr_list = ["0.0.0.0/0"] }
++  rule { protocol = "tcp"  ports = ["80", "443"] cidr_list = ["192.168.10.0/24"] }
++  rule { protocol = "udp"  ports = ["53"]        cidr_list = ["192.168.10.0/24"] }
++  rule { protocol = "icmp" icmp_type = -1 icmp_code = -1 cidr_list = ["192.168.10.0/24"] }
+ }
+
+# terraform/templates/cloud-init.tftpl (OpenSSH first-match-wins 우선순위 및 VPN 전용 ufw)
+-cat >/etc/ssh/sshd_config.d/99-modelport-hardening.conf <<'EOF'
++rm -f /etc/ssh/sshd_config.d/50-cloud-init.conf
++cat >/etc/ssh/sshd_config.d/00-modelport-hardening.conf <<'EOF'
+ PasswordAuthentication no
+ PermitRootLogin no
+ EOF
+-ufw allow 22/tcp
++ufw allow from 10.8.0.0/24 to any port 22 proto tcp
++ufw allow from 10.0.0.0/24 to any port 22 proto tcp
+```
 
 ---
 
@@ -52,7 +97,7 @@
   - **1차 4-VM 오탐 근본원인 교정 후 5-VM 클라우드 실환경 클린 재입증 완료**: v1 4-VM 실측에서 발견한 `card 140건` 소수점 오탐을 `pii.py` Luhn + `(?<![\d.])` 및 `s4_attack.js` 영숫자 토큰으로 교정한 뒤, 5-VM 실환경에서 **`checks 100.00% (1,821/1,821)` · 카드 오탐 `0건`(`card 12건`)**으로 완전 재입증함.
   - **W06 `inactive → pending → firing` 실측 타임스탬프 확보**: 단순 최종 스냅샷을 넘어 `13:23:35Z inactive → 13:23:53Z pending (activeAt 13:23:51.588Z) → 13:24:53Z firing` 3단계 상태 전이를 원시 로그(`evidence/s4_alert_transitions.log`)로 증명함.
   - **5/5 VM `00-modelport-hardening.conf` + VPN-only `ufw` 실환경 검증**: 1차 4-VM 이후 코드로 보강한 `00-` SSH 하드닝과 VPN 한정 `ufw`가 이번 5-VM 실배포 5대 전원에 실제 적용·검증됨(`evidence/vm_hardening_ufw_sshd.log`).
-  - **콘솔 HTTP 422 오류 유형 분리 (Item ② 교정)**: 브라우저 콘솔(`console.html`)에서도 `422`를 `error.type`별로 분리해 `pii_detected`만 PII 차단 카운터에 집계하고 `idempotency_payload_mismatch`는 "같은 요청 키에 다른 본문이 사용됨"으로 분리 표시하며, 원문 미저장 검증 문구에 합성 감사 증빙(`evidence/s4_db_zero_raw_prompt.log`)을 직접 연결함.
+  - **콘솔 HTTP 422 오류 유형 분리**: 브라우저 콘솔(`console.html`)에서도 `422`를 `error.type`별로 분리해 `pii_detected`만 PII 차단 카운터에 집계하고 `idempotency_payload_mismatch`는 "같은 요청 키에 다른 본문이 사용됨"으로 분리 표시하며, 원문 미저장 검증 문구에 합성 감사 증빙(`evidence/s4_db_zero_raw_prompt.log`)을 직접 연결함.
 - **아쉬운 점 (현실적 한계 투명 명시)**:
   - **Alertmanager 외부 통지 미배치 & 예약 로테이션 한계**: Prometheus `FIRING`과 Grafana 시각화까지 실증했으나, 실제 Slack/PagerDuty 외부 발송은 Alertmanager 연동 영역이며, `T+20s` 키 로테이션은 경보 수신 기반 수동 대응이 아닌 스크립트 예약 실행임.
   - **정규식 기반 PII 탐지 경계**: 구조화 PII 5군 + 전각/제로폭/유니코드 하이픈/혼합구분자/`+82` 우회 및 출력 `redact_pii()` 마스킹은 검증 코퍼스 100% 차단하지만, 비정형 자연어 문맥 기밀(연봉·계약 조건)이나 Base64 인코딩은 상용 확장 시 Stage 2.5 한국어 NER/DLP 결합 대상임(`docs/ADR.md` ADR-005).

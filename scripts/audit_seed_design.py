@@ -224,14 +224,17 @@ def main() -> None:
                 feed_after_pii = page.locator("#log").inner_text()
                 assert "pii_detected" in feed_after_pii and "HTTP 422" in feed_after_pii
 
-                # Capture Light Mode Tab 1 audit & screenshot
+                # Capture Light Mode Tab 1 audit & screenshot (scroll to top so Band 1 & Band 2 charts are framed)
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(100)
                 tab1_light = page.evaluate(AUDIT_JS)
                 evidence_dir = REPO_ROOT / "evidence"
                 page.screenshot(path=str(evidence_dir / "console_paper_report.png"), full_page=False)
 
                 # Switch to Dark Mode on Tab 1 -> audit & screenshot
                 page.click("#theme-dark")
-                page.wait_for_timeout(250)
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(200)
                 tab1_dark = page.evaluate(AUDIT_JS)
                 page.screenshot(path=str(evidence_dir / "console_graphite_live.png"), full_page=False)
 
@@ -256,8 +259,11 @@ def main() -> None:
                 wf_text = page.locator("#wf-list").inner_text()
                 assert "ID 태그 요청 1건" in wf_text
 
+                page.evaluate("window.scrollTo(0, 0); document.documentElement.setAttribute('data-capture', 'full')")
+                page.wait_for_timeout(100)
                 tab2_light = page.evaluate(AUDIT_JS)
                 page.screenshot(path=str(evidence_dir / "console_ops_insights.png"), full_page=True)
+                page.evaluate("document.documentElement.removeAttribute('data-capture')")
 
                 page.click("#theme-dark")
                 page.wait_for_timeout(250)

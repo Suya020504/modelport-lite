@@ -39,13 +39,55 @@
 
 ---
 
-## 3. 원인 분석 — 3분류 (Trigger · Latent · Amplifying)
+## 3. 근본 원인 분석 — 5 Whys 인과 사슬 및 3분류 (Trigger · Latent · Amplifying)
+
+### 3.1 5 Whys 원인 사슬 (W14 공식 포스트모템 규격)
+1. **왜 개선 전 단일 Edge 중단 시 20초(`19/28회`) 동안 전면 `HTTP 000` 장애가 발생했나?** → 단일 `edge-app-1` 호스트가 멈추자 클라이언트가 우회할 대체 진입점과 백엔드가 없었다.
+2. **왜 Edge를 2대로 늘렸는데도 동시 20-VU 부하 중 `24/905건(2.65%)`의 비-200 실패가 남았나?** → HTTP `5xx` 오류는 0건이었지만, Keepalived L3 VIP(`.100`) 이동 순간(`13:22:15Z`)과 `edge-app-1` 복구 후 선점형(preemptive) 회수 순간(`13:22:58Z`)에 기존에 열려 있던 TCP/TLS 소켓이 `connection reset by peer`로 끊겼다.
+3. **왜 `mock-frontier` `503` 장애가 동시에 겹쳤는데도 채팅 요청의 97.35%(`881/905건`)가 정상 완료되었나?** → 게이트웨이 5단계에서 업스트림 `503`/타임아웃 감지 시 경량 `sllm`으로 1회 자동 폴백(`396건`)하고 폴백 응답은 캐시에 적재하지 않도록 격리했기 때문이다.
+4. **왜 Redis 중단 시에는 서비스가 `200 OK`로 계속 동작했고, PostgreSQL Primary 중단 시에는 `503`으로 차단되었다가 `12초` 만에 복구되었나?** → 캐시는 성능 최적화 계층이라 5초 서킷브레이커로 `BYPASS` 우회한 반면, 예산·인증 원장인 PostgreSQL은 무과금·키 우회를 막기 위해 Fail-Closed(`503`)로 잠그고 `data-core-2` Hot Standby 승격(`4초`) 직후 `psycopg 3` `target_session_attrs=read-write`가 재기동 없이 새 Primary를 자동 탐색했기 때문이다.
+5. **왜 앱 컨테이너 재시작 연쇄 장애가 발생하지 않았나?** → `/healthz`(프로세스 생존)에서 외부 DB·Redis 의존성 검사를 분리해(`/readyz`에만 배치), 하위 캐시·DB 순단이 Keepalived나 컨테이너 헬스체크 연쇄 다운으로 번지지 않게 설계했기 때문이다.
+
+### 3.2 기여 요인 3분류
 
 | 원인 분류 | 분석 내용 |
 |---|---|
 | **트리거 원인 (Trigger)** | ① `edge-app-1` 전체 스택 중단, ② `mock-frontier` `force_503=true` 동시 주입, ③ `data-core-1` Redis 중단, ④ `data-core-1` PostgreSQL 16 Primary 단독 중단 |
-| **잠재 원인 (Latent)** | ① 개선 전 단일 Edge에서는 장애 시 우회 경로가 전무해 20초 전면 중단(`HTTP 000`) 발생. ② Keepalived 기본 선점(preempt) 모드에서는 `edge-app-1` 복구 직후 VIP가 다시 되돌아가며 진행 중 HTTP/2 연결을 한 번 더 끊는 잠재 요인이 존재. ③ `/healthz`에 외부 의존성(Redis/DB)이 묶여 있으면 캐시 장애만으로 정상 Edge까지 연쇄 다운될 위험 존재. ④ 비동기 스트리밍 복제(`async`)와 수동 `pg_promote()`는 자동 승격(Patroni) 미도입 상태에서 네트워크 단절 시 최근 미복제 커밋 손실 가능성을 내포. |
+| **잠재 원인 (Latent)** | ① 개선 전 단일 Edge에서는 장애 시 우회 경로가 없어 20초 전면 중단(`HTTP 000`) 발생. ② Keepalived 기본 선점(preempt) 모드에서는 `edge-app-1` 복구 직후 VIP가 되돌아가며 진행 중 HTTP/2 연결을 한 번 더 끊는 잠재 요인이 존재. ③ `/healthz`에 외부 의존성(Redis/DB)이 묶여 있으면 캐시 장애만으로 정상 Edge까지 연쇄 다운될 위험 존재. ④ 비동기 스트리밍 복제(`async`)와 수동 `pg_promote()`는 자동 승격(Patroni) 미도입 상태에서 네트워크 단절 시 최근 미복제 커밋 손실 가능성을 내포. |
 | **증폭 원인 (Amplifying)** | 고부하 구간에서 `redis-py` 기본 재시도(요청당 `~7.6s` 지연)가 겹치면 워커 풀이 고갈되어 전체 `p95`와 `5xx`가 폭증함 *(사례 #3에서 `Retry(NoBackoff(), 0)` + 5초 서킷브레이커로 사전 교정)*; 또한 `psycopg` 단일 호스트 연결 문자열을 썼다면 Standby 승격 후에도 전 Edge를 수동 재기동할 때까지 `503` 장애가 증폭됨 *(멀티호스트 `target_session_attrs=read-write`로 12초 무재기동 해소)*. |
+
+---
+
+## 3.3 조치 내용과 Terraform · 인프라 설계 변경 내역 (`diff`)
+
+단일 Edge·단일 DB 구조의 단일 장애점(SPOF)을 제거하기 위해 Terraform(`terraform/variables.tf`, `terraform/main.tf`, `terraform/templates/cloud-init.tftpl`)과 게이트웨이 DB 연결 문자열을 아래와 같이 변경해 5-VM HA 구성을 배포했다.
+
+```diff
+# terraform/variables.tf & terraform/main.tf (단일 DB · Small Edge -> 5-VM Edge Medium×2 + PG16 Primary/Standby×2)
+ variable "edge_offering" {
+   type    = string
+-  default = "small"   # 1 vCPU / 2 GiB
++  default = "medium"  # 2 vCPU / 4 GiB (고부하 TLS·L7 처리 여유 확보)
+ }
+
+ module "edge_app" {
+   source        = "./modules/vm"
+-  instance_count = 1
++  instance_count = 2  # edge-app-1(.10 MASTER) + edge-app-2(.11 BACKUP), Keepalived VIP .100 공유
+   offering_id   = local.offering_map[var.edge_offering]
+ }
+
+ module "data_core" {
+   source        = "./modules/vm"
+-  instance_count = 1  # data-core-1(.20) 단일 PostgreSQL 16
++  instance_count = 2  # data-core-1(.20 Primary) + data-core-2(.21 Async Streaming Hot Standby)
+   private_ips   = [var.data_ip, var.data_standby_ip]
+ }
+
+# docker-compose.edge.yml (게이트웨이 무재기동 Primary 자동 탐색)
+-PG_HOST: "192.168.10.20"
++PG_HOST: "192.168.10.20,192.168.10.21" # psycopg 3 target_session_attrs=read-write 적용
+```
 
 ---
 
