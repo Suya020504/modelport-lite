@@ -28,10 +28,10 @@
 - **상태**: Accepted (5-VM HA 업그레이드 반영 완료)
 - **맥락**: AI 게이트웨이의 하위 의존성(PostgreSQL 16 Primary/Standby, Redis 7, 상용 LLM 업스트림)이 장애를 일으킬 때 모든 의존성을 동일하게 Fail-Open 또는 Fail-Closed로 처리하면 보안·비용·가용성 중 하나가 무너진다.
 - **결정**:
-  - **PostgreSQL 16 Streaming Replication + Fail-Closed (`HTTP 503`)**: `data-core-1`(Primary `.20`) → `data-core-2`(Hot Standby `.21`) 물리 WAL 스트리밍 복제(`modelport_repl` 최소권한 + `scram-sha-256` HBA + `wal_keep_size=512MB`)를 구성하고, 게이트웨이 연결 풀(`psycopg 3`)에 `PG_HOST=192.168.10.20,192.168.10.21` + **`target_session_attrs="read-write"`**를 적용했다. Primary 중단 구간(승격 완료 전)에는 무제한 과금·폐기 키 악용 방지를 위해 **Fail-Closed(`HTTP 503`)**로 차단하되, `SELECT pg_promote(true, 60)`(`4초`) 직후 **게이트웨이 재기동이나 `.env` 변경 없이 `12초` 만에 양쪽 Edge가 새 Primary(`.21`)를 자동 발견해 쓰기를 복구**한다. *(단, 비동기 복제(`async`)와 수동 `pg_promote()`이므로 네트워크 단절·디스크 급사 시 미전송 WAL 손실 가능성을 정직하게 명시한다.)*
-  - **Redis 장애 → Graceful Degradation (`BYPASS`, `HTTP 200`)**: 캐시는 성능·비용 최적화 계층이며 `REDIS_HOST=192.168.10.20`을 `PG_HOST` 멀티호스트와 독립 유지한다. `Retry(NoBackoff(), 0)` + `200ms` 소켓 타임아웃 + `5s` 서킷브레이커로 요청당 우회 지연을 `<= 0.25s`로 제한한다.
+  - **PostgreSQL 16 비동기 복제와 쓰기 복구** · 주 서버와 대기 서버를 게이트웨이의 다중 호스트 목록에 등록하고 `target_session_attrs=read-write`를 적용했다. 쓰기 가능한 DB가 없는 동안에는 503을 반환한다. 주 서버 중단 시점부터 수동 승격 완료까지 4초, VIP에서 첫 쓰기 성공까지 12초가 걸렸다. 이후 두 Edge 경로의 쓰기 성공을 확인했다. 대기 서버로 아직 전송되지 않은 쓰기는 장애 시 손실될 수 있다.
+  - **Redis 장애** · 캐시 연결 실패를 감지하면 재시도 없이 우회하고 5초간 재접속을 유예한다. Redis 단독 중단 시험에서 `BYPASS`와 HTTP 200을 확인했다. 우회가 추가한 지연은 이 시험에서 따로 측정하지 않았다.
   - **상용 Frontier 장애 (`503`/타임아웃) → 경량 `sllm` 1회 자동 폴백 (`HTTP 200`)**: 폴백 응답은 품질 차이로 인한 캐시 오염을 막기 위해 Redis에 저장하지 않는다.
-  - **예산 80% Soft-Cap 도달 (`SOFT_BUDGET_DOWNGRADE=true`) → `sllm` 정책 다운그레이드**: 부서 예산이 80%를 초과하면 전면 차단(`429`) 전에 경량 모델(`$0.40/1M`, 단가 87% 절감)로 자동 전환해 업무 연속성과 FinOps 목표(15% sLLM 오프로딩)를 동시 달성한다.
+  - **예산 80% 정책** · `SOFT_BUDGET_DOWNGRADE=true`일 때 예산 사용률이 기준에 도달하면 경량 모델로 전환한다. 모의 토큰 단가 차이는 약 87%다. 비용표의 경량 모델 전환율 15%는 민감도 분석을 위한 가정이다.
   - **`/healthz` vs `/readyz` 분리**: `/healthz`는 의도적으로 DB/Redis를 검사하지 않아 Redis 장애가 Keepalived VIP 강등이나 정상 컨테이너 연쇄 재시작으로 번지지 않게 하며, `/readyz`는 `backends: {store, cache}`를 함께 반환해 실제 연결 백엔드(PostgreSQL/SQLite · Redis/로컬캐시/비활성)를 콘솔에 정확히 노출한다.
 - **기각한 대안**:
   - **전 의존성 Fail-Open**: DB 중단 시 부서 한도 초과 과금과 유출 키 통과가 발생해 1순위 목표(보안·규제)에 위배된다.
@@ -46,12 +46,13 @@
 - **상태**: Accepted
 - **맥락**: 사내 반복 질의(규정·템플릿·FAQ)의 중복 과금을 제거하되, 타 부서 기밀 교차 유출과 유사 문장 오답 반환을 막아야 한다.
 - **결정**: 캐시 키를 `mp:v1:{dept_id}:{model}:{policy_ver}:{sha256(norm_prompt)}`로 고정하고 `TTL = 600s`, Redis `maxmemory 256mb` + `allkeys-lru`를 적용한다. PII 검사는 반드시 캐시 조회보다 먼저 실행한다.
-  - **메모리 용량 산정**: 5,000명(일 50,000건, 10분 창 평균 ~350~2,000 고유 질의 × 평균 응답+메타 `~2 KB`) 기준 10분 활성 워킹셋은 `~4~10 MB` 수준이며, 최악 피크(`50,000 고유 키 × 2 KB ≈ 100 MB`)에서도 `256 MB` 한도 이내에 안전하게 수용된다.
+  - **메모리 추정** · 일 50,000건을 8시간에 균등 배분하면 10분당 평균 약 1,042건이다. 모두 고유한 캐시 키이고 한 건이 2KB라면 값 자체는 약 2.1MB다. 50,000건이 한꺼번에 적재되면 약 100MB이며, 키·자료구조의 부가 메모리와 실제 응답 길이에 따라 달라진다.
 - **기각한 대안**:
-  - **벡터 시맨틱 캐시(Embedding + pgvector/Qdrant)**: 임베딩 모델 추론 비용·지연이 추가되고, "2025년 매출"과 "2026년 매출"처럼 코사인 유사도가 `0.97` 이상이지만 답이 완전히 다른 질의에서 오답을 반환할 위험이 크다.
+  - **벡터 기반 유사도 캐시** · 임베딩 연산이 추가되고, 연도나 조건 한 가지가 다른 질문에 잘못된 답을 재사용할 위험이 있다. 이번 실험은 정규화한 질문이 같은 경우만 다뤘다.
   - **전사 공용 캐시(부서 키 제외)**: 재무팀이 질의한 내부 문맥 응답이 타 부서로 반환될 수 있는 멀티테넌트 격리 위반 위험이 존재한다.
 - **되돌림 기준**: 월간 호출량이 **`> 1,000만 건`**을 넘고 오프라인 평가셋(1,000+ 쌍)에서 오답률 `< 0.5%`가 증명된 읽기 전용 사내 FAQ 도메인에 한해 부서별 opt-in 시맨틱 캐시 레이어를 추가한다.
-- **검증 근거**: Solid Cloud 5-VM 실측 — W05 단건 `dev #1 MISS 369.25ms ($0.000234) → dev #2 HIT 26.88ms (13.7×, $0) → fin #3 MISS 360.01ms` 부서 격리 증명(`evidence/w05_cache_miss_vs_hit.log`), k6 110s 합산 캐시 적중률 `34.39%` · 평균 지연 `-34.6%` · 모의 단가 `-31.3%`(`evidence/k6_improved.json`), **통제 `2×2` 요인 실험(`evidence/w13_factorial_2x2.log`)에서 캐시 단독 효과 평균 지연 `-29.6%` · RPS `+11.6%` · 단가 `-29.8%` 분리 입증**.
+- **검증 근거** · 같은 질문에 개발팀 첫 요청은 MISS 369.25ms, 두 번째는 HIT 26.88ms·모의 비용 $0, 재무팀 첫 요청은 MISS 360.01ms였다. [부서별 캐시 검증](../evidence/w05_cache_miss_vs_hit.log)
+- **효과 비교** · 110초 시험은 앱 증설과 캐시 사용을 합쳐 평균 지연 34.6%, 요청당 평균 모의 비용 31.0% 감소를 기록했다. 별도 2×2 실험에서는 각 조건을 30→60 VU로 75초씩 한 번 실행했다. 앱 1대에서 캐시를 켰을 때 평균 지연은 29.6%, 요청당 평균 모의 비용은 29.8% 감소했고 처리량은 11.6% 증가했다. [기준선](../evidence/k6_baseline.json) · [개선안](../evidence/k6_improved.json) · [네 조건의 실험 기록](../evidence/w13_factorial_2x2.log)
 
 ---
 
@@ -59,11 +60,11 @@
 
 - **상태**: Accepted *(인프라 제약 투명 공개)*
 - **맥락**: Solid Cloud 2.0(Apache CloudStack, 실제 계정 한도 `8 vCPU / 16 GiB`) 환경에서 Edge 게이트웨이 2대(`edge-app-1/2`, `Medium 2C/4G × 2`)와 PostgreSQL 16 Primary/Standby(`data-core-1/2`, `Small 1C/2G × 2`) 및 `model-ops-1`(`Medium 2C/4G`) 5-VM 고가용성 토폴로지를 100% Terraform IaC로 구현해야 한다.
-- **결정**: 내부 격리 네트워크(`192.168.10.0/24`)에서 `edge-app-1`(Prio 110)과 `edge-app-2`(Prio 100)가 Keepalived VRRP VIP `192.168.10.100`을 공유하며, `chk_modelport` 스크립트가 **로컬 Nginx(`127.0.0.1/healthz`)와 로컬 FastAPI Gateway(`127.0.0.1:8000/healthz`) 둘 다** 점검해 한쪽이라도 죽으면 VIP를 즉시 넘긴다. Nginx는 양쪽 게이트웨이(`192.168.10.10:8000`, `.11:8000`)로 L7 분산한다.
+- **결정** · 내부 격리망에서 두 Edge가 Keepalived로 가상 IP를 공유한다. 로컬 Nginx와 Gateway를 점검하며 Nginx가 양쪽 게이트웨이로 요청을 분산한다. 실제 VIP 소유 노드와 요청을 처리한 백엔드는 따로 확인한다.
 - **정직한 제약 공개 (Solid Cloud 2.0 North-South 포트포워딩 & Keepalived 선점형 Failback)**:
-  - CloudStack의 기본 Isolated Network Source NAT IP(`10.0.1.105`)는 가상 라우터에서 단일 공인 포트(`443`)를 **단일 사설 IP(`192.168.10.10`)에만 포트포워딩**할 수 있고, 외부에서 직접 VRRP VIP(`.100`)로 매핑하는 클라우드 네이티브 L4 LB 리소스가 학생 쿼터에 제공되지 않는다. 따라서 외부 VPN 경로는 `443 → edge-app-1`, `8443 → edge-app-2`로 분리 포워딩했고, VIP 페일오버는 내부망(`model-ops-1` → `https://192.168.10.100`)에서 계측했다.
-  - 또한 동시 20-VU S1 실측에서 VRRP Failover(`13:22:15Z`)와 선점형 Failback(`13:22:58Z`) 순간 진행 중 HTTP/2 소켓 `24/905 (2.65%)`이 `connection reset by peer`로 절단됨을 직접 포착했다(HTTP `5xx` 0건). 상용 VRRP 운영에서는 `nopreempt` 설정으로 불필요한 Failback 절단을 제거하는 것이 정석이다.
-- **기각한 대안**: 단일 Edge VM 구성(실측 `20s` 전면 `HTTP 000` 중단), 수동 웹 콘솔 LB 설정(IaC 100% 재현성 위반).
+  - 실습 환경에서 외부 443은 Edge 1, 8443은 Edge 2로 각각 고정 포워딩했다. 내부 VIP에서 시험한 자동 전환은 이 외부 443 경로에 적용되지 않는다.
+  - 복합 장애 시 내부 VIP의 상태 확인은 55회 모두 성공했으나, 905건의 채팅에서 연결 초기화 15건과 시간 초과 9건이 발생했다. 선점 복귀를 억제하는 `nopreempt`를 다음 시험에서 검토한다. [S1 원본](../evidence/s1_simultaneous_drill.log)
+- **기각한 대안** · 하나의 고정 진입점만 사용하면 해당 프록시가 중단될 때 우회 경로가 없다. 고정 주소로 수행한 시험에서는 처음 실패한 뒤 20초 만에 성공 응답이 돌아왔다.
 - **되돌림 기준**: AWS/GCP/NCP 등 상용 퍼블릭 클라우드 이전 즉시 Keepalived VRRP를 제거하고 매니지드 **ALB/NLB + Auto Scaling Group(또는 Kubernetes Ingress + HPA)**으로 대체한다.
 - **검증 근거**: `config/keepalived/keepalived.conf.tmpl`, `evidence/s1_before_single_edge.log`(`20s` 중단) vs `evidence/s1_curl_probe.log`(`55/55 HTTP 200`) · `evidence/s1_simultaneous_drill.log`(`881/905 HTTP 200`, `0 5xx`, `396` 폴백).
 
@@ -80,7 +81,7 @@
 - **탐지 범위와 정직한 한계 (Bypass Matrix)**:
   | 공격/입력 유형 | ModelPort Lite 처리 | 비고 |
   |---|---|---|
-  | 구조화 주민번호(하이픈/무하이픈/유니코드 대시)·전화(혼합 구분자/`+82`)·이메일·Luhn 유효 15/16자리 카드·API키 | **검증 코퍼스 기준 100% 차단 (`422`)** | 원문 DB/Redis 0건 저장 (`test_pii.py` + `test_redteam_hardening.py`) |
+  | 주민번호·전화·이메일·카드·API 키 등 구조화 패턴 | 합성 시험의 유효 키 요청에서 `pii_detected` 422 응답 확인 | 감사 테이블에서 해당 유형 78건 확인. Redis 키 10개 표본과 전체 값의 지정 패턴 4개 검사 범위는 [S4 기록](../scenarios/S4_security_postmortem.md) 참조 |
   | 전각 숫자(`０１０`) · 제로폭 문자(`\u200b`) 난독화 | **검증 코퍼스 기준 100% 차단 (`422`)** | NFKC + ZW + 대시 정규화 후 탐지 |
   | 정상 소수점(`0.1234567890123456`) · Luhn 무효 15/16자리 난수 | **오탐 0건 (`200`)** | Luhn + `(?<![\d.])` 검증 |
   | 업스트림 응답 내 PII 에코 | **자동 마스킹 (`[REDACTED]`)** | `X-ModelPort-Output-Redacted: true` |
@@ -97,35 +98,35 @@
 - **맥락**: AI 게이트웨이에 "실제 LLM(OpenAI/Anthropic) 크로스벤더 폴백"과 "W14 AIOps 읽기/승인 분리 진단 에이전트"를 결합하되, 5-VM 경량 환경(Data 2 GiB / Edge 4 GiB) 메모리 제약과 0-키 CI/과제 재현성을 훼손하지 않아야 한다.
 - **결정**:
   1. **에이전트 하네스 — `pydantic-ai-slim[openai,anthropic]==2.79.0` (MIT)**:
-     - 읽기 전용 관측 도구(`inspect_cluster_health`, `inspect_finops_ledger`, `inspect_security_signals`)는 자율 실행(`@agent.tool`), 변경 도구(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)는 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**로 선언해 프롬프트 인젝션으로도 승인 우회가 불가능한 **`DeferredToolRequests` / `DeferredToolResults`** HITL 게이트를 구성했다.
+     - 읽기 전용 관측 도구(`inspect_cluster_health`, `inspect_finops_ledger`, `inspect_security_signals`)는 자율 실행(`@agent.tool`), 변경 도구(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)는 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**로 선언해 사람이 승인한 뒤에만 변경 도구를 실행하는 **`DeferredToolRequests` / `DeferredToolResults`** HITL 게이트를 구성했다.
      - **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`**로 에이전트 무한루프를 하드 제한했다.
      - `AGENT_MODEL=deterministic`(기본값, CI/평가자 0키)에서는 PydanticAI 공식 **`FunctionModel`**이 동일한 `Agent`·도구·승인 게이트를 $0로 실행하며, `AGENT_MODEL=auto` + `.env` 키 주입 시 즉시 실 OpenAI/Anthropic LLM으로 전환된다.
   2. **게이트웨이 핫패스 — LiteLLM/Portkey 패턴 벤치마킹 경량 멀티 프로바이더 어댑터**:
      - `UPSTREAM_MODE=mock`(기본값, k6/S1/CI 재현)과 `UPSTREAM_MODE=live`(OpenAI `frontier` → 장애/80% Soft-Cap 시 Anthropic Claude `sllm` 크로스벤더 자동 폴백)를 `httpx.AsyncClient` 직접 어댑터로 구현해 핫패스 메모리·CPU 오버헤드를 최소화했다.
-     - 실 LLM 모드에서는 `pydantic-ai-slim` 동반 오픈소스 **`genai-prices`**로 모델별 입력/출력 분리 실단가를 정산하고, `GET /v1/usage/me`와 `Authorization: Bearer` 인증으로 공식 OpenAI Python SDK(`base_url` 1줄 교체)의 팀별 셀프 사용량 집계를 지원한다.
-     - **OpenAI SSE 스트리밍(`stream=true`) 보안 우선 설계**: 클라이언트가 `"stream": true`를 요청해도 5단계 가드레일(인증·입력 PII·캐시·예산 예약·**출력 `redact_pii()` 마스킹**)을 모두 완료한 뒤 OpenAI 규격 `chat.completion.chunk` SSE 프레임(`X-Accel-Buffering: no`)과 `[DONE]`을 송출한다. 토큰 분할 전송 중 주민번호·전화번호가 두 청크에 걸쳐 유출되는 Split-Token PII 누출을 원천 차단하면서 공식 OpenAI SDK(`stream=True`) 호환성을 확보했다.
-     - **추론 모델 방어 (`gpt-6.2-sol` & `claude-haiku-5-5`)**: GPT-6 계열에는 `max_completion_tokens >= 1024` + `reasoning_effort="low"`(에이전트 툴콜은 `OpenAIResponsesModel`)를, 저지연 백업 `sLLM`(`claude-haiku-5-5`)에는 `thinking: {"type": "disabled"}`를 적용해 추론 토큰 고갈로 인한 빈 응답(`502`)을 원천 차단하고 백업 응답 지연을 절반 이하로 단축했다.
+     - 실 LLM 모드에서는 `pydantic-ai-slim` 동반 오픈소스 **`genai-prices`**로 모델별 입력/출력 분리 비용을 추정하고, `GET /v1/usage/me`와 `Authorization: Bearer` 인증으로 공식 OpenAI Python SDK(`base_url` 1줄 교체)의 팀별 셀프 사용량 집계를 지원한다.
+     - **OpenAI SSE 스트리밍(`stream=true`) 보안 우선 설계**: 클라이언트가 `"stream": true`를 요청해도 5단계 가드레일(인증·입력 PII·캐시·예산 예약·**출력 `redact_pii()` 마스킹**)을 모두 완료한 뒤 OpenAI 규격 `chat.completion.chunk` SSE 프레임(`X-Accel-Buffering: no`)과 `[DONE]`을 송출한다. 토큰 분할 전송 중 주민번호·전화번호가 두 청크에 걸쳐 유출되는 Split-Token PII 누출을 줄이면서 공식 OpenAI SDK(`stream=True`) 호환성을 확보했다.
+     - **추론 매개변수** · 주 모델에는 응답 길이와 추론 수준을 설정하고, 경량 모델에는 추가 추론을 끄는 옵션을 적용한다. 부하 실험의 속도와 단가는 모의 모델 기준이다.
 - **기각한 대안**:
-  - **풀 `litellm` 프록시 내장**: 200MB+ 메모리 오버헤드로 2 GiB Small VM에 부담을 주고, 직접 설계·검증한 5단계 동시성 예산/PII 파이프라인을 불투명하게 대체함.
-  - **LangGraph / CrewAI**: 30개 이상 무거운 의존성 대비 단일 트리아지·승인 하네스에 과설계(Over-engineering).
+  - **별도 프록시 서비스 추가** · 적은 수의 모델을 다루는 이번 과제에서는 운영할 구성 요소와 의존성을 줄이기 위해 직접 어댑터를 선택했다.
+  - **다중 에이전트 프레임워크** · 이번 과제의 진단과 승인 경로는 단일 에이전트로 구성할 수 있어 복수 에이전트 간 상태 조정은 제외했다.
 - **되돌림 기준**: 100개 이상의 상용/사내 LLM 프로바이더 라우팅과 다중 에이전트 워크플로우가 필요해지는 5만 명 규모 확장 시, LiteLLM Proxy + Temporal/Pydantic-Graph 영속 체크포인트 DB로 분리 확장한다.
-- **검증 근거**: `app/gateway/agent.py`, `app/gateway/upstream.py`, `app/gateway/main.py`, `tests/unit/test_agent_and_usage.py` (8/8 PASS — OpenAI GPT-6 `gpt-6.2-sol` Chat/Responses API + OpenAI SSE `stream=true` 가드레일·캐시 계약 포함), 실 OpenAI `gpt-6.2-sol` ↔ Anthropic `claude-haiku-5-5` 크로스벤더 폴백 및 실 PydanticAI Responses API 툴콜 실증 완료.
+- **검증 범위** · `tests/unit/test_agent_and_usage.py`에서 도구 호출과 승인 흐름·응답 형식·캐시 계약을 점검한다. Solid Cloud의 부하와 장애 시험에는 모의 모델을 사용했다. 실제 모델별 응답 품질과 청구 금액은 이 실험의 측정 대상에 포함되지 않는다.
 
 ---
 
 ## ADR-007: 정량 예측(Custom ML · Read-Only 데이터 뷰) 계층과 생성형 LLM 리포팅(AI Gateway) 계층의 역할 분리
 
-- **상태**: Accepted (엔터프라이즈 데이터·AI 의사결정 레퍼런스 아키텍처 반영)
-- **맥락**: 제조·유통(CPG) 기업의 원자재 시황·구매 의사결정 어시스턴트처럼 시계열 가격 예측치, 누적 오차율(MAPE), 변수 기여도(기상·환율·유가·변동성 가중치)를 구매·생산·영업·마케팅·R&D 등 여러 부서가 자연어로 조회·요약할 때, 생성형 LLM에게 수치 예측이나 쓰기 권한이 열려 있는 DB 쿼리를 직접 맡기면 ① 환각 수치로 인한 구매 의사결정 오류, ② 자동 생성 쿼리의 원장 훼손(`DROP`/`DELETE`), ③ 비공개 계약 단가·담당자 연락처(PII)의 외부 모델 유출, ④ 아침 입찰 시간대 동일 시황 반복 질의로 인한 API 비용 급증이 동시에 발생한다.
+- **상태** · 설계 예시. 시연 화면에서는 합성된 정적 스냅샷을 활용한다. 실제 ERP 연결, 별도 ML 모델 학습·예측 오차 검증, 실시간 분석 DB 접속은 이 프로젝트의 측정 범위 밖이다.
+- **맥락** · 소비재 기업이 원자재 시황을 여러 부서에서 조회한다는 가상 업무를 설정했다. 생성 모델이 금액·예측치를 임의로 계산하거나 원장에 직접 쓰는 위험을 줄이는 것이 목적이다.
 - **결정**:
-  1. **계산·예측과 자연어 해석의 엄격한 2계층 분리**: 시계열 예측값, 오차율(APE/MAPE), 피처 중요도, 예산·통계 집계는 결정론적 ML/통계 파이프라인과 읽기 전용(`SELECT` 전용) 데이터 뷰에서만 산출하고, LLM은 검증된 정량 스냅샷을 입력받아 의사결정 리포트(상승/하락 시나리오 요약)만 작성하도록 제한해 임의 산술 계산으로 인한 수치 환각 위험을 줄인다.
+  1. **예측과 자연어 해석 분리** · 실제 적용 시에는 통계·ML 파이프라인에서 가격 예측값과 오차를 계산하고 읽기 전용 뷰를 통해 제공한다. 현재 시연에서는 예시 숫자가 담긴 스냅샷과 업무 템플릿으로 이 흐름을 설명한다.
   2. **5단계 거버넌스 게이트웨이 강제 경유**: 정량 뷰 요약 요청이라 하더라도 예외 없이 `ModelPort Lite`의 5단계 파이프라인(부서 키 인증 → 캐시 선행 PII 차단 → 부서 격리 Redis 캐시 → `SELECT ... FOR UPDATE` 예산 예약 → 주력 `frontier` 장애 시 경량 `sllm` 1회 폴백)을 통과시킨다.
   3. **3계층 권한 분리 — ① 정량 뷰 읽기 전용 · ② 게이트웨이 원장 최소권한 · ③ 운영 조치 HITL 승인 (W07 · W14)**:
-     - **Tier 1 정량 예측 뷰 조회 권한**: 시계열 예측·MAPE·피처 기여도 뷰에 대해서는 **`SELECT` 전용** 권한만 허용한다(원천 ERP/분석 테이블 `INSERT`/`UPDATE`/`DELETE`/DDL 권한 없음).
+     - **1단계 · 정량 예측 뷰** · 상용 연동 시 별도 읽기 계정에 지정된 뷰의 `SELECT` 권한만 부여한다. 시연에서는 정적 데이터로 대체한다.
      - **Tier 2 게이트웨이 거래 원장 계정 (`modelport_app`)**: 정상 요청 파이프라인의 자동 예산 선점·정산과 승인된 키 교체를 위해 `departments`(`SELECT`/`UPDATE`), `budget_reservations`·`idempotency_records`(`SELECT`/`INSERT`/`UPDATE`/`DELETE`), `api_keys`(`SELECT`/`INSERT`/`UPDATE` — `DELETE` 금지) 권한과 감사 원장 `audit_logs` **append-only(`INSERT`/`SELECT` 전용, `UPDATE`/`DELETE` 금지)** 최소 권한을 갖는다(`app/gateway/sql/02-app-role.sh`).
      - **AIOps 운영 상태 변경 도구**: 고아 예약금 강제 회수·유출 키 즉시 교체·업스트림 장애 복구 등 운영 조치는 `PydanticAI` `@agent.tool(requires_approval=True)` 사람 승인(HITL) 없이는 실행되지 않는다.
 - **기각한 대안**:
-  - **프롬프트만으로 LLM에게 시계열 가격 예측까지 직접 요청**: 수치 일관성과 오차율(MAPE) 검증이 불가능하며 동일 입력에도 예측 숫자가 흔들려 현업 의사결정 근거로 사용할 수 없다.
-  - **부서별 현업 대시보드에서 외부 상용 LLM API 직접 호출**: 협력사 담당자 개인정보 유출 통제, 아침 피크 시간대 부서 내 반복 질의 캐싱(`HIT $0`), 부서별 월 예산 상한 강제가 모두 불가능해진다.
-- **되돌림 기준**: 읽기 전용 정량 조회 대상을 실시간 사내 데이터 웨어하우스(예: Athena / PostgreSQL Read Replica) Text-to-SQL로 확장할 경우, 현재의 정적 Read-Only 스냅샷 뷰를 **SQL AST 파서(`SELECT` 단일 문장·허용 뷰 화이트리스트·`statement_timeout 3s`·최대 반환 행 수 강제) 전용 읽기 계정**으로 승격한다.
-- **검증 근거**: `docs/diagrams/cpg-mlops-llm-governance.svg`, `app/gateway/ops_hub.py` (`CURATED_WORKFLOWS` 읽기 전용 정량 컨텍스트 스냅샷 및 5단계 가드레일 보존 계약), `app/gateway/sql/02-app-role.sh` (`modelport_app` 최소권한 검증), 공개 CPG MLOps–LLM 연동 아키텍처 벤치마킹(`THIRD_PARTY.md` 참조).
+  - **생성 모델에 직접 시계열 예측 요청** · 값의 근거와 산출 절차를 재현하기 어렵고, 오차를 지속적으로 검증할 별도 체계가 필요하다.
+  - **부서별 외부 API 직접 연동** · 개인정보 검사, 부서별 예산과 캐시 정책을 각 앱에 따로 구현하고 검증해야 한다.
+- **확장 조건** · 실시간 조회로 확장할 때는 읽기 계정, 허용된 뷰, 단일 조회문 검사, 실행 시간과 반환 행 수 제한을 함께 적용하고 검증한다.
+- **근거** · [확장 설계도](diagrams/cpg-mlops-llm-governance.svg), `app/gateway/ops_hub.py`의 정적 업무 템플릿, `app/gateway/sql/02-app-role.sh`의 거래 원장 권한. 화면의 예시 수치로 예측 모델 성능을 평가하지 않는다.

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 424" width="1200" height="424" role="img" aria-labelledby="title desc">
+<title id="title">장애와 키 유출에 대응한 과정</title>
+<desc id="desc">S1의 서버와 모델 장애 대응은 채팅 성공률로 확인했다. S4는 예약한 키 교체와 경보 발령 시각을 따로 측정했다.</desc>
+<rect width="1200" height="424" rx="16" fill="#ffffff"/>
+<g font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif">
+<text x="18" y="34" font-size="25" fill="#135fcd" font-weight="700">S1    서버와 주력 모델의 동시 장애</text>
+<rect x="18" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
+<text x="33" y="87" font-size="23" fill="#135fcd" font-weight="700">장애 주입</text>
+<text x="33" y="126" font-size="20" fill="#1a1c20" font-weight="400">서버 1대 중단</text>
+<text x="33" y="156" font-size="19" fill="#1a1c20" font-weight="400">주력 모델은 503 반환</text>
+<path d="M293 118h16m-7 -7 7 7 -7 7" stroke="#135fcd" stroke-width="2.5" fill="none" />
+<rect x="315" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
+<text x="330" y="87" font-size="23" fill="#135fcd" font-weight="700">요청 경로 변경</text>
+<text x="330" y="126" font-size="20" fill="#1a1c20" font-weight="400">내부 가상 IP 전환</text>
+<text x="330" y="156" font-size="19" fill="#1a1c20" font-weight="400">경량 모델 396건 처리</text>
+<path d="M590 118h16m-7 -7 7 7 -7 7" stroke="#135fcd" stroke-width="2.5" fill="none" />
+<rect x="612" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
+<text x="627" y="87" font-size="23" fill="#135fcd" font-weight="700">두 경로 확인</text>
+<text x="627" y="126" font-size="20" fill="#1a1c20" font-weight="400">상태 점검 55/55 성공</text>
+<text x="627" y="156" font-size="19" fill="#1a1c20" font-weight="400">채팅 881/905 성공</text>
+<path d="M887 118h16m-7 -7 7 7 -7 7" stroke="#135fcd" stroke-width="2.5" fill="none" />
+<rect x="909" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
+<text x="924" y="87" font-size="23" fill="#135fcd" font-weight="700">목표 99% 미달</text>
+<text x="924" y="126" font-size="20" fill="#1a1c20" font-weight="400">채팅 성공률 97.35%</text>
+<text x="924" y="156" font-size="19" fill="#1a1c20" font-weight="400">초기화 15건 · 시간 초과 9건</text>
+<text x="18" y="241" font-size="25" fill="#00745f" font-weight="700">S4    마케팅팀 키 유출 모의 시험</text>
+<rect x="18" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
+<text x="33" y="294" font-size="23" fill="#00745f" font-weight="700">유출 상황 재현</text>
+<text x="33" y="333" font-size="20" fill="#1a1c20" font-weight="400">이전 키로 요청 전송</text>
+<text x="33" y="363" font-size="19" fill="#1a1c20" font-weight="400">합성 개인정보로 검사</text>
+<path d="M293 325h16m-7 -7 7 7 -7 7" stroke="#00745f" stroke-width="2.5" fill="none" />
+<rect x="315" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
+<text x="330" y="294" font-size="23" fill="#00745f" font-weight="700">예약한 키 교체</text>
+<text x="330" y="333" font-size="20" fill="#1a1c20" font-weight="400">시험 시작 20초 후 교체</text>
+<text x="330" y="363" font-size="19" fill="#1a1c20" font-weight="400">이후 3초는 집계 제외</text>
+<path d="M590 325h16m-7 -7 7 7 -7 7" stroke="#00745f" stroke-width="2.5" fill="none" />
+<rect x="612" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
+<text x="627" y="294" font-size="23" fill="#00745f" font-weight="700">이전 키로 재시도</text>
+<text x="627" y="333" font-size="20" fill="#1a1c20" font-weight="400">990건 모두 인증 거부</text>
+<text x="627" y="363" font-size="19" fill="#1a1c20" font-weight="400">첫 차단 시각은 미측정</text>
+<path d="M887 325h16m-7 -7 7 7 -7 7" stroke="#00745f" stroke-width="2.5" fill="none" />
+<rect x="909" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
+<text x="924" y="294" font-size="23" fill="#00745f" font-weight="700">경보는 따로 관측</text>
+<text x="924" y="333" font-size="20" fill="#1a1c20" font-weight="400">첫 관측 78초 뒤 발령</text>
+<text x="924" y="363" font-size="19" fill="#1a1c20" font-weight="400">외부 알림 전달은 미측정</text>
+</g></svg>

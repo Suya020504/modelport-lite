@@ -46,7 +46,7 @@ AI 생성 UI 특유의 분포 수렴(크림색 배경 `#f6f6f4`/`#fafaf8`, 반�
 
 ## 2. 부품 (Component & State Completeness)
 모든 상호작용 부품은 아래 상태를 빠짐없이 정의한다.
-- **Segmented Workspace Tabs (`role="tablist"`)**: `[게이트웨이 제어]` · `[운영 인사이트 (브리핑 · 세컨드 브레인 · 표준 템플릿)]` — `aria-selected`, 키보드 좌/우 화살표 전환, 활성 하단 브랜드 인디케이터.
+- **Segmented Workspace Tabs (`role="tablist"`)**: `[AI 요청]` · `[운영 분석]` — `aria-selected`, 키보드 좌/우 화살표 전환, 선택 탭 강조.
 - **Action Button**: `default`, `:hover`, `:active` (`scale(0.98)` 피드백), `:focus-visible` (`2px solid var(--seed-brand-solid)`), `:disabled` / `[data-busy="true"]` (중복 클릭 방지 + 진행 문구).
 - **Form Field (`select`, `input`, `textarea`)**: 라벨 연결, `:focus-visible`, **필드별 인라인 오류 메시지(`role="alert"`, 입력값 유지)**, 보안 X-Ray 실시간 감지 상태.
 - **Async Panel (`Briefing`, `Second Brain`, `Workflow Recommender`, `Feed`)**: `loading` (명시적 로딩 상태), `empty` (`위험 신호 없음` vs `표본 수집 전` vs `검색 결과 없음` 구분), `error` (`조회 실패` 및 재시도 버튼).
@@ -78,3 +78,12 @@ AI 생성 UI 특유의 분포 수렴(크림색 배경 `#f6f6f4`/`#fafaf8`, 반�
 ## 6. 마지막 확인 (SEED Doctor Static Test + Playwright DOM & Screenshot Gate)
 1. **정적 계약 테스트 (`pytest`)**: `:root` 외부 색상 리터럴 `0건`, 비허용 `font-size` `0건`, 비허용 `border-radius` `0건`, 인라인 `style` `0건`, **라이트·다크 양쪽 테마의 6개 전경 토큰×`layer`/`subtle` 표면 조합 및 3개 솔리드 버튼 전경 조합(테마당 15개 사용 색상 쌍) WCAG 2.1 AA(`>= 4.5:1`) 수학적 자동 검증(`test_seed_doctor_static_css_wcag_contrast_and_byte_exact_csp`)**, Strict Hash CSP 일치 자동 검증.
 2. **실브라우저 DOM 계수 & 캡처 육안 검수 (`Playwright`)**: 동일 `1440×960` 뷰포트에서 실제 렌더링된 고유 색상 `<= 12개`, 고유 글자 크기 `<= 7종`, 고유 반경 `<= 4종`, CSP/콘솔 오류 `0건`을 라이트·다크 양쪽 탭에서 측정하고 캡처를 육안 확인한다.
+
+## 대시보드에 적용한 설계 기준
+
+직원은 부서를 고르고 질문을 보냅니다. 요청과 결과를 나란히 두고, 작은 화면에서는 질문 아래로 결과를 이어서 보여 줍니다. 운영자는 부서별 예산과 경보를 먼저 확인하고 필요한 경우에만 상세 기록을 엽니다. 글꼴은 기기에 설치된 Pretendard, Noto Sans KR, 운영체제 한글 글꼴 순으로 사용합니다.
+
+- [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/observability/analytics/)와 [Langfuse](https://langfuse.com/docs/metrics/overview)를 참고해 요청의 비용, 지연과 재사용 여부를 함께 표시했습니다.
+- [Vercel AI Gateway](https://vercel.com/changelog/ai-gateway-logs)의 요청 단위 조회를 참고해 처리 결과를 먼저 보여주고 원본 응답은 접었습니다.
+- [Grafana](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)의 요약에서 상세로 이동하는 구성을 참고했습니다. 실시간 원장과 과거 클라우드 실험은 구획을 나눴습니다.
+- [SEED Design](https://seed-design.io/)의 크기와 상태 표현 원칙을 반영했습니다. 비용 비교 막대는 같은 질문을 연속 실행해 첫 호출과 재사용을 모두 확인한 경우에만 표시합니다.

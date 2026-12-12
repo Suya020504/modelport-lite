@@ -1,6 +1,7 @@
 """Launch ModelPort Lite locally using untracked `.env` (Live OpenAI GPT-6 + Claude + PydanticAI) or Mock fallback.
 
 Usage:
+    python scripts/run_live_local.py --demo  # isolated gateway and two local mock models
     python scripts/run_live_local.py
 Then open:
     http://127.0.0.1:8000/
@@ -8,10 +9,15 @@ Then open:
 
 from __future__ import annotations
 
+import argparse
 import os
+import secrets
+import socket
 import sys
+import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import uvicorn
@@ -70,7 +76,72 @@ def _load_dotenv(path: Path) -> bool:
     return True
 
 
+@contextmanager
+def _demo_model(state, fault_token: str):
+    """Keep the assigned loopback port reserved from bind through shutdown."""
+    from app.mock_llm.main import create_app
+
+    app = create_app(state=state, fault_token=fault_token)
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
+        worker = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+        worker.start()
+        try:
+            deadline = time.monotonic() + 10
+            while not server.started:
+                if not worker.is_alive() or time.monotonic() >= deadline:
+                    raise RuntimeError(f"Could not start {state.model_name}")
+                time.sleep(0.02)
+            yield f"http://127.0.0.1:{listener.getsockname()[1]}"
+        finally:
+            server.should_exit = True
+            worker.join(timeout=5)
+
+
+def _run_demo() -> None:
+    import httpx
+
+    from app.gateway.cache import RedisCache
+    from app.gateway.config import Settings
+    from app.gateway.main import create_app
+    from app.mock_llm.main import MockState
+
+    fault_token = secrets.token_urlsafe(24)
+    small = MockState(model_name="mock-sllm", base_latency_ms=180, unit_price_per_1m=0.40)
+    with (
+        tempfile.TemporaryDirectory(prefix="modelport-demo-") as temp_dir,
+        _demo_model(MockState(), fault_token) as frontier_url,
+        _demo_model(small, fault_token) as sllm_url,
+    ):
+        settings = Settings(
+            node_name="local-demo",
+            store_backend="sqlite",
+            sqlite_path=str(Path(temp_dir) / "demo.sqlite3"),
+            admin_key="modelport-local-demo",  # Synthetic loopback demo only.
+            upstream_mode="mock",
+            agent_model="deterministic",
+            soft_budget_downgrade=True,
+            mock_frontier_url=frontier_url,
+            mock_sllm_url=sllm_url,
+            mock_fault_token=fault_token,
+        )
+        app = create_app(
+            settings=settings,
+            cache=RedisCache(_LocalTTLRedisClient()),
+            upstream_transport=httpx.AsyncHTTPTransport(trust_env=False),
+        )
+        print("ModelPort Lite demo | http://127.0.0.1:8000/ | temporary SQLite + local TTL cache")
+        print(f"Synthetic demo admin key: {settings.admin_key}")
+        uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run the ModelPort Lite console locally.")
+    parser.add_argument("--demo", action="store_true", help="Start an isolated, offline mock demo.")
+    if parser.parse_args().demo:
+        _run_demo()
+        return
+
     loaded = _load_dotenv(REPO_ROOT / ".env")
     os.environ.setdefault("STORE_BACKEND", "sqlite")
     os.environ.setdefault("SQLITE_PATH", str(REPO_ROOT / "modelport-local-live.sqlite3"))

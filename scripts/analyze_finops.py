@@ -5,7 +5,7 @@ ModelPort Lite — FinOps Cost Efficiency & SLO Analysis Script (Math/Econ Data 
 Reads actual k6 JSON summary exports (baseline vs improved) and generates:
 1. Markdown comparison table (RPS, p95 latency, error rate, cache hit rate, mock cost)
 2. Sensitivity analysis table: Cache Hit Rate (0% / 20% / 35% / 50%) x sLLM Offload Rate (0% / 15% / 30%)
-3. Break-even analysis comparing Solid Cloud 4-VM equivalent cloud fixed cost ($128/mo) vs LLM token savings
+3. Break-even analysis comparing Solid Cloud 5-VM equivalent cloud fixed cost ($202/mo) vs LLM token savings
 4. Publication-grade SVG sensitivity chart (docs/diagrams/finops-sensitivity.svg)
 
 All pricing assumptions are explicitly synthetic and declared in PRICING_ASSUMPTIONS.
@@ -164,12 +164,12 @@ def render_finops_svg(
     lines.append(f'  <line x1="{ml}" y1="{by:.1f}" x2="{ml + pw}" y2="{by:.1f}" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="6 4" />')
     lines.append(f'  <text x="{ml + pw - 6}" y="{by - 6:.1f}" text-anchor="end" class="base">기준 API 비용 (캐시·sLLM 미적용): ${baseline_usd:,.0f}/월</text>')
 
-    # Break-even vertical amber line (3.23%)
+    # Break-even vertical amber line (5.10%)
     bx = sx(breakeven_pct)
     lines.append(f'  <line x1="{bx:.1f}" y1="{mt}" x2="{bx:.1f}" y2="{mt + ph}" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />')
     lines.append(f'  <text x="{bx + 6:.1f}" y="{mt + 18}" class="warn">손익분기 {breakeven_pct:.2f}% (sLLM 0%)</text>')
 
-    # Measured k6 hit rate marker (33.67%)
+    # Measured k6 hit rate marker (34.39%)
     mx = sx(measured_hit_pct)
     lines.append(f'  <line x1="{mx:.1f}" y1="{mt}" x2="{mx:.1f}" y2="{mt + ph}" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="4 3" />')
     lines.append(f'  <text x="{mx - 6:.1f}" y="{mt + ph - 10}" text-anchor="end" font-family="Noto Sans KR, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#0F766E">5-VM Solid Cloud k6 실측 HIT {measured_hit_pct:.2f}%</text>')

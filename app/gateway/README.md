@@ -58,16 +58,13 @@ Other knobs: `STORE_BACKEND` (`postgres`|`sqlite`), `PG_HOST/PORT/USER/DB`, `RED
 ## Run
 
 ```bash
-# unit tests (no PostgreSQL / Redis / Docker needed)
-pip install -r tests/requirements.txt
-python -m pytest -v
+# From the repository root or extracted student folder, using Python 3.12 or 3.13
+python -m pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
+python -m pytest -v tests/unit
 
-# local dev without Docker (SQLite store, Redis optional -> BYPASS)
-cd app
-STORE_BACKEND=sqlite ADMIN_KEY=dev-only MOCK_FRONTIER_URL=http://127.0.0.1:8001 MOCK_SLLM_URL=http://127.0.0.1:8002 \
-  uvicorn --factory gateway.main:create_app --port 8000
-MODEL_NAME=mock-frontier uvicorn --factory mock_llm.main:create_app --port 8001
-MODEL_NAME=mock-sllm UNIT_PRICE_PER_1M=0.40 BASE_LATENCY_MS=180 uvicorn --factory mock_llm.main:create_app --port 8002
+# Isolated loopback demo at http://127.0.0.1:8000/ with two mock models,
+# temporary SQLite and a local TTL cache. Ctrl+C ends the demo.
+python scripts/run_live_local.py --demo
 
 # full stack
 cp config/env.example .env && chmod 600 .env   # fill secrets

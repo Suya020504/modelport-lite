@@ -73,8 +73,8 @@
   <text x="640" y="151" class="txt">• 로컬 terraform.tfvars 사용</text>
   <text x="648" y="169" class="mono-warn">(저장소·ZIP 포함 금지)</text>
   <text x="640" y="193" class="txt">• terraform plan 직접 확인</text>
-  <text x="640" y="213" class="txt">• plan -detailed-exitcode = 0</text>
-  <text x="640" y="233" class="txt">• 사람 승인 후 apply 실행</text>
+  <text x="640" y="213" class="txt">• 사람 승인 후 apply 실행</text>
+  <text x="640" y="233" class="txt">• 재계획 검사 exit code 0</text>
   <text x="640" y="294" class="sub">CI 자동 apply 금지 (W08·W14 원칙)</text>
 
   <!-- Arrow 3->4 -->
@@ -90,7 +90,7 @@
   <text x="898" y="169" class="txt">  Keepalived VIP + PG16 Standby</text>
   <text x="898" y="193" class="mono-blue">• 정량 실험 &amp; 자원 반납</text>
   <text x="898" y="213" class="txt">  2x2 통제 · Open · CPU 제한</text>
-  <text x="898" y="231" class="txt">  S1 동시 장애 + PG16 12s 승격</text>
+  <text x="898" y="231" class="txt">  S1 · PG16 첫 쓰기 복구 12초</text>
   <text x="898" y="249" class="txt">  S4 클린 · 백업/복원 해시 검증</text>
-  <text x="898" y="267" class="txt">  destroy 41s (잔여 State 0)</text>
+  <text x="898" y="267" class="txt">  destroy · 자원 11개 삭제</text>
 </svg>

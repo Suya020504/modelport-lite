@@ -1,70 +1,61 @@
-# ModelPort Lite — 기업 AI 예산 효율화(FinOps) · PII 보안 가드레일 · 5-VM 고가용성 AX 운영 플랫폼 최종 보고서
+# ModelPort Lite · 사내 AI 요청의 보안과 비용 관리
 
-> **과목**: 단국대학교 2026학년도 2학기 「인프라 설계 및 구축」 최종 개인 과제  
-> **대상 클라우드**: Solid Cloud 2.0 (Apache CloudStack, Zone `DKU`, 계정 가용 쿼터 `8 vCPU / 16 GiB`)  
-> **최종 제출 구성 (v2)**: **5-VM HA 3계층** (`Medium×3 + Small×2 = 8 vCPU / 16 GiB / 100 GiB`, 격리 사설망 `192.168.10.0/24`, 캠퍼스/VPN 사설 NAT `10.0.1.105`[RFC 1918 비공인 대역], Keepalived VIP `192.168.10.100`, PostgreSQL 16 Primary `.20` → Hot Standby `.21`)  
-> **실측 일시 · 정리 상태**: `2026-12-09 12:03 ~ 13:27 UTC` 실환경 전 항목 측정 완료 → `terraform destroy -auto-approve` (`expunge=true`, `41s`, **11/11 클라우드 리소스 영구 반납 · 잔여 State 0개**)  
-> **직전 기준선 보존 (v1)**: 4-VM v1 실측(`5 vCPU / 10 GiB`, `NAT 10.0.1.95`, `$128/월`, 커밋 `508118d`, `destroy→apply→readyz 506s`) 원본 12종은 `evidence/4vm_baseline_archive/`에 버전 구분 보존  
-> **Public GitHub 저장소**: `https://github.com/Suya020504/modelport-lite`  
-> **데이터·보안 원칙**: 본 보고서와 코드의 모든 부서·API 키·프롬프트·토큰 단가는 **100% 합성/모의 값**이며, 실제 개인정보·유료 LLM 과금·실제 인증키는 코드·문서·Git 이력·제출 ZIP 어디에도 포함하지 않았습니다.
+> **단국대학교 2026학년도 2학기 「인프라 설계 및 구축」** · 기말 개인 과제
+> Solid Cloud 2.0에 가상머신 5대를 배치했다. 주어진 8 vCPU와 메모리 16 GiB 안에서 애플리케이션 서버와 데이터베이스를 이중화했다.
+> **설계 질문** · 같은 질문에 비용을 두 번 내지 않으려면 어떤 조건에서 답변을 재사용할 수 있을까? 서버가 정상으로 보일 때에도 사용자의 요청이 실패할 수 있을까?
+> **실험 일자** · 2026년 12월 9일에 Solid Cloud에서 5대 구성을 시험했다. 종료 로그에서 Terraform 관리 자원 11개 삭제를 확인했다.
+> **비교 자료** · 12월 8일에 측정한 4대 환경의 로그 12개는 `evidence/4vm_baseline_archive/`에 보존했다. 이 환경에서 기존 자원 삭제 완료 시점부터 서비스 준비까지 506초가 걸렸다.
+> [공개 저장소](https://github.com/Suya020504/modelport-lite) · 로컬 시연 영상은 `docs/demo.mp4`에 수록했다.
+> **데이터** · 실험에는 합성 질문과 모의 모델을 썼다. 비용은 프로젝트에서 가정한 단가로 계산했다.
 
 ---
 
-## 요약 및 채점 항목 매핑 (Executive Summary)
+## 한눈에 보는 실험 결과
 
 | 항목 | 내용 |
 |---|---|
-| **프로젝트 한 줄 정의** | 전사 생성형 AI 도입 시 발생하는 **예산 폭주(FinOps)·개인정보(PII) 유출·서버/모델/DB 장애**를 5단계 검문소 AI Gateway(OpenAI SSE · PydanticAI HITL 포함)와 Grafana 5섹션 29지표 패널(총 34블록) AX 운영 포털로 통제하고, **Solid Cloud 5-VM HA(Edge 2대 + PostgreSQL 16 Primary/Standby 2대 + Ops 1대)** IaC 환경에서 정량 실증하는 플랫폼 |
-| **제출 인프라 규모 (v2)** | **5-VM HA** (`edge-app-1/2` `Medium 2C/4G × 2` + `data-core-1/2` `Small 1C/2G × 2` + `model-ops-1` `Medium 2C/4G × 1` = **`8 vCPU / 16 GiB / 100 GiB`**), 격리망 `192.168.10.0/24`, 캠퍼스 NAT `10.0.1.105`, Keepalived VIP `192.168.10.100` |
-| **핵심 우선순위** | **1순위: 보안·규제** (캐시 선행 PII `422` 차단·원문 미저장, 5-VM `ufw` 망분리, OPA/Trivy/Gitleaks) · **2순위: 비용 효율(FinOps)** (동시성 안전 예산 예약, Redis 정확 캐시 `$0`, sLLM 폴백) · **보조: 가용성(30일 SLO 목표 99.5%)** |
-| **FinOps 경제성 (모의)** | 5,000명·월 110만 건·캐시 적중률 35%(실측 `34.39%`)·미스 분모 sLLM 15% 가정 시 기준 월 API 비용 `$3,960.00` → **5-VM HA 인프라 고정비(`$202/월`) 포함 월 `$2,441.38` (월 `$1,518.62` / 38.3% 순절감, 임직원 1인당 월 `$0.488`, 손익분기 `5.10%`)** *(보존된 v1 4-VM `$128/월` 대비 `+$74/월` 투자로 Edge 2C 상향 + PG16 Hot Standby 확보)* |
-| **자동 검증 통과 현황** | GitHub Actions DevSecOps CI **5개 잡 전량 녹색** — **Gitleaks 0 leaks**, **Terraform fmt/validate/tflint v0.54.0/Blocking Trivy Config(`exit-code: 1`) PASS**, **Docker 멀티스테이지 빌드·커밋 SHA 추적·Blocking Trivy Image(`--ignore-unfixed`) PASS**, **OPA 화이트리스트 5-VM 정상 6/6 + 위반 5/5 차단**, **Promtool 21규칙(Fast+Slow Burn) PASS**, **pytest 80/80(콘솔 422 분리·SEED v3 토큰 감사·운영 인사이트 3축·PydanticAI HITL·GPT-6.2-sol·SSE 포함) + 실 PostgreSQL 16(`modelport_app`) CI 2/2 = 총 82건 PASS** |
-| **Solid Cloud 5-VM 실측 요약** | **전 항목 실환경 측정 & `terraform destroy` 정리(`11 destroyed`, 잔여 `0`) 완료**: ① W09 `plan -detailed-exitcode = 0 (No changes.)` & 확장 `2` *(빈 상태 재구축 `506s`는 v1 4-VM 보존 수치)*, ② W10 멀티스테이지 `cold 87s → cached 8s (-90.8%)`, ③ W05 `dev MISS 369.3ms → HIT 26.9ms (13.7×, $0) → fin MISS` 격리, ④ **통제 `2×2` 요인 실험**으로 캐시 단독(`avg -29.6% / 단가 -29.8%`) vs 2앱(`p95 -8~10ms`) 분리 + **Open-Model `dropped=0`** + **cgroup v2 CPU 제한(`0.25→1.00`) `4.83× RPS`**, ⑤ **S1 Before(`20s` `HTTP 000`) → After 동시 2중 장애(`Edge+frontier`)**: 내부 VIP `/healthz 55/55`, 채팅 `881/905 (97.35% · HTTP 5xx 0건 / VRRP TCP 리셋 24건 2.65%)`, `396` 폴백 + 분리 Redis `BYPASS`, ⑥ **S4 클린 재실측**: `1,821/1,821` 체크 `100%`, `s4_pii_blocked 330건`(로테이션 전 Step 2 `422` 78건 + 로테이션 후 Step 1 `401` 252건, 카드 오탐 `0건`), `<1s` `990/990` `401`, **`inactive→pending→firing`** 실측 *(Alertmanager 외부 통지 미배치)*, ⑦ **PG16 비동기(async) Primary 중단→`pg_promote` `4s`→무재기동 양 Edge 자동 쓰기 RTO `12s` (`5/5` 카나리 무손실)** + W14 백업/복원 `31,059`행 `RPO 3s / RTO 2s` · 변조 `exit 2` |
+| **목적** | 여러 부서가 같은 AI 서비스를 이용할 때 질문에 담긴 개인정보를 먼저 검사하고, 반복 호출과 예산 초과를 줄인다. 장애가 나면 대체 모델로 전환하고 실제로 완료된 요청을 센다. |
+| **실습 환경** | 요청을 분산하는 서버 2대, 원장과 복제본을 두는 서버 2대, 모의 모델과 모니터링을 담당하는 서버 1대를 배치했다. |
+| **우선순위** | 질문을 외부에 보내기 전에 개인정보를 차단한다. 남은 예산 안에서만 모델을 호출한다. 한 서버가 멈춰도 다른 서버가 이어받도록 구성했다. |
+| **월 비용 예측** | 직원 5,000명, 월 110만 요청을 가정했다. 캐시 적중률 35%, 남은 토큰의 15%를 경량 모델에 보내는 조건에서 월 총비용은 2,441.38달러다. 월 고정비 202달러를 포함해 기준 비용 대비 38.3% 줄어든다. |
+| **자동 검사** | 검증 기준 커밋 `79dc1aa`에서 GitHub Actions 5개 작업이 통과했다. 단위 시험 80건과 PostgreSQL 16 통합 시험 2건의 범위는 4장에 정리했다. 제출 버전의 추가 검사 결과는 README의 GitHub Actions에서 확인할 수 있다. |
+| **비용과 응답 시간** | 앱 1대에서 캐시를 켰더니 75초 시험의 평균 지연이 409.36ms에서 288.30ms로 줄었다. 같은 부서의 반복 질문은 캐시로 처리했고 다른 부서의 동일 질문은 새로 처리했다. |
+| **장애 대응** | 서버 한 대와 주력 모델에 동시에 장애를 주입했다. 내부 VIP 상태 점검 55회가 모두 성공했지만, 채팅은 905건 중 881건만 성공했다. 연결 초기화 15건과 시간 초과 9건으로 성공률은 97.35%였다. DB 장애 시험에서는 대기 서버를 수동으로 승격했다. 중단부터 첫 쓰기 성공까지 12초가 걸렸다. |
+| **보안** | 합성 개인정보 요청 330건 중 감사 원장에 남은 검출은 78건이다. 나머지 252건은 인증에서 거부된 것으로 추정했다. 예약된 키 교체 시각에서 3초가 지난 뒤 집계한 구 키 요청 990건은 모두 거부됐다. 첫 차단까지의 시간은 미측정이다. |
 
-#### 버전 구분 투명성 요약 (v1 4-VM 보존 기준선 vs v2 5-VM HA 최종 제출 기준)
+#### 두 실험 환경의 차이
 | 구분 | v1 4-VM 아카이브 (`evidence/4vm_baseline_archive/`) | v2 5-VM HA 최종 제출 기준 (`evidence/` 루트) |
 |---|---|---|
-| **실측 일시 · 코드 기준** | `2026-12-08 15:30~15:58 UTC` · 커밋 `508118d` 기준선 | **`2026-12-09 12:03~13:27 UTC` · 5-VM HA + 레드팀/수업 교정 반영본** |
+| **실측 기준** | 2026-12-08 · 4대 환경 | 2026-12-09 · 5대 환경. 당시 이미지의 OCI 라벨은 `508118d`다. 배포 당시 작업 폴더의 미커밋 변경까지 라벨로 식별할 수 없어 제출 소스와의 바이트 일치 여부는 미확인이다. |
 | **VM 구성 · 쿼터 · NAT** | 4대 (`Small×3 + Medium×1 = 5C/10G/80G`) · NAT `10.0.1.95` | **5대 (`Medium×3 + Small×2 = 8C/16G/100G`) · NAT `10.0.1.105`** |
 | **DB 고가용성** | `data-core-1` 단일 PG16 + `pg_dump` 복원 | **`data-core-1` Primary → `data-core-2` 비동기(`async`) Hot Standby WAL 복제 + `pg_promote` 무재기동 `12s` 쓰기 복구** |
 | **월 고정비 (상용 환산)** | `$128 / 월` (손익분기 `3.23%`, 35% HIT 순절감 `40.2%`) | **`$202 / 월` (손익분기 `5.10%`, 35% HIT 순절감 `38.3%`)** |
-| **고유 보존/신규 증빙** | `destroy→apply→/readyz` 전체 Cold Rebuild **`506s`** 원본 보존 | `plan=0` 멱등성 · `2×2` 요인 실험 · Open-Model · CPU 스로틀링 · S1 Before/After 동시 드릴 · S4 클린(카드 오탐 0건 · `pending→firing`) · PG16 `12s` 페일오버 |
+| **고유 보존/신규 증빙** | 삭제 완료 후 생성부터 서비스 준비까지 **`506s`** 원본 보존 | `plan=0` 멱등성 · `2×2` 요인 실험 · Open-Model · CPU 스로틀링 · S1 Before/After 동시 드릴 · S4 클린(시험 중 소수점 오탐 미관찰 · `pending→firing`) · PG16 `12s` 페일오버 |
 
 | 평가 영역 | 배점 | 본 보고서 장 | 핵심 근거 및 증빙 |
 |---|---:|---|---|
-| ① 기획·요구사항 | 8 | 1장 | 규모 가정(5,000명/월 110만 건), 우선순위 1·2위, 5대 트레이드오프, 비범위·잔여 한계 선언, FR-01~08 |
-| ② 인프라 설계 | 20 | 2장 | 5-VM HA 아키텍처 SVG(사용자/관리 경로·W07 경계 분리), W01 지연 분해 CSV, W02 5-VM 자원 실측, W05 캐시 격리, PG16 스트리밍 복제, Grafana 29패널(13/13 타깃), `docs/ADR.md`(`ADR-001~007`) |
-| ③ 구축·재현성 | 12 | 3장 | CloudStack `~> 0.5.0` 5-VM IaC(11/11), 5/5 `00-` SSH + `ufw` 실측, W10 멀티스테이지 `87s→8s`, SEED v3·Lucide 콘솔(`26→12색`)·운영 인사이트 3축·HTTP 422 분리 E2E, `plan=0` 멱등성 + `destroy 41s` + v1 `506s` Cold RTO 보존 |
-| ④ 검증·수치 | 15 | 4장 | `pytest 80 + 실 PG16 CI 2 = 82건 PASS`, **110s 합산 vs `2×2` 통제 요인 실험 vs 30일 SLO 미측정 분리**, Open-Model(`dropped=0`), cgroup v2 CPU 스로틀링(`4.83×`), W14 `RPO 3s/RTO 2s` + **PG16 `12s` 무재기동 페일오버** |
-| ⑤ 보안·DevSecOps | 10 | 5장 | 5계층 심층방어, W07 암호화 경계 고지, Blocking Trivy Config+Image(`--ignore-unfixed` 근거 명시), OPA 화이트리스트 5-VM `R1~R5`, Promtool 21규칙, 5/5 VM `sshd -T`/`ufw` 실측, `THIRD_PARTY.md` |
-| ⑥ AI 활용 | 8 | 6장 | 1파일 1AI 분업, `.claude/settings.json` 개발 통제 + `PydanticAI` 런타임 HITL(세컨드 브레인 연동) 분리, **실제 AI 오류 포착·교정 14건** (`ai-log.md`) |
-| ⑦ 창의·상용화 | 7 | 7장 | 5-VM HA(`$202/월`) FinOps 2차원 민감도 SVG 차트·손익분기(`5.10%`), 5만 명(10배) 상용 확장 로드맵, **CPG 정량 예측(Read-Only 뷰)↔LLM 리포팅 2계층 거버넌스(`ADR-007`)** |
-| ⑧ 시나리오 대응 | 20 | 8장 | 필수 시나리오 2종(**S1 Before `20s` 중단 → After 동시 20-VU `55/55 healthz`·`396` 폴백 + PG16 `12s` 페일오버** + **S4 클린 `1,821/1,821`·카드 오탐 0건·`inactive→pending→firing`**) W14 7섹션·`5 Whys`·`Terraform diff` 포스트모템 |
-| 가산점: GitHub 공개 | +2 | 부록 | Public 저장소(`Suya020504/modelport-lite`), `Gitleaks` 0 leaks, W01~W15 전체 매핑표, 마스킹된 증빙 55종·문서화 |
-
-#### 공식 과제 목표 (①~⑦) 충족 매트릭스
-| 과제 핵심 목표 | 구현 경로 및 핵심 설계 | 검증 근거 | 충족 |
-|---|---|---|---|
-| **목표 1. 문제 정의·요구사항·트레이드오프** | 5,000명 규모 모델링, 보안>FinOps>가용성 우선순위, 5대 트레이드오프, 비범위·잔여 한계 명시 | `REPORT.md` 1장 · `docs/ADR.md` | **충족** |
-| **목표 2. 클라우드 3계층 인프라·고가용성 설계** | Solid Cloud **5-VM HA(`8C/16G`)**, Edge 2대 Keepalived/Nginx + PG16 Primary/Standby WAL 복제, `ufw`+`host`, W07 경계 | `docs/diagrams/architecture-5vm.svg` · `REPORT.md` 2장 | **충족** *(Redis/Ops 단일·비동기 복제 한계 명시)* |
-| **목표 3. 100% IaC(Terraform)·컨테이너 재현성** | CloudStack `~> 0.5.0` 5-VM 모듈, 멀티스테이지(`87s→8s`), `plan -detailed-exitcode 0`, 확장 `2`, `destroy 41s`, v1 `506s` Cold RTO 보존 | `terraform/` · `terraform_plan_nochange.log` · `docker_multistage_metrics.log` | **충족** |
-| **목표 4. 관측성·SLI/SLO·부하·DR 정량 검증** | Prometheus 13타깃·21규칙, Grafana 29패널, **`2×2` 요인 실험 + Open-Model + CPU 스로틀링**, `backup/restore` + PG16 `12s` 페일오버 | `w13_factorial_2x2.log` · `k6_open_model.json` · `w13_cpu_throttling.log` · `pg_replication_failover.log` | **충족** *(30일 SLO 미측정 엄격 분리)* |
-| **목표 5. 보안·DevSecOps 자동화 (Shift Left)** | 5계층 방어, 5/5 VM `00-` SSH + VPN `ufw` 실측, Gitleaks·Blocking Trivy Config+Image·OPA `R1~R5`·Promtool 5잡 CI | `.github/workflows/ci.yml` · `vm_hardening_ufw_sshd.log` | **충족** |
-| **목표 6. AI 활용 통제 및 검증·교정 역량** | 1파일 1AI 분업, `.claude/settings.json` 3단 하네스 + `PydanticAI` HITL 승인(세컨드 브레인 연동), AI 오류 교정 **14건** | `ai-log.md` · `app/gateway/agent.py` · `REPORT.md` 6장 | **충족** |
-| **목표 7. 시나리오(S1·S4) 포스트모템 & 상용화** | S1 Before/After 동시 복합 장애 + PG16 페일오버, S4 클린(`0` 오탐·`pending→firing`), 5-VM `$202/월` FinOps 차트, 5만 명 로드맵 | `scenarios/S1·S4` · `diagrams/finops-sensitivity.svg` | **충족** *(Alertmanager 외부 통지·선점 Failback 한계 명시)* |
+| ① 기획·요구사항 | 8 | 1장 | 직원과 운영팀의 요구, 월 110만 건의 산출 근거와 기능별 목표 |
+| ② 인프라 설계 | 20 | 2장 | 사용자와 관리자의 접속 경로, 부서별 캐시 격리, 서버별 자원 사용률, 구성 대안 |
+| ③ 구축·재현성 | 12 | 3장 | Terraform과 Docker 구성, 서비스 기동 확인, 5대 환경의 변경 내역과 4대 환경의 재구축 시간 |
+| ④ 검증·수치 | 15 | 4장 | 부하·병목·장애 시험, 백업 복원과 쓰기 복구 시간, 단기 오류율과 30일 가용성 목표 |
+| ⑤ 보안·DevSecOps | 10 | 5장 | 접근 권한과 네트워크 통제, 정적 분석 지적과 조치, 정책 검사, 자동 빌드 |
+| ⑥ AI 활용 | 8 | 6장 | 사전 설계와 역할 분담, 제안 오류를 확인하고 고친 15개 사례 |
+| ⑦ 창의·상용화 | 7 | 7장 | 월 총비용과 직원별 비용, 규모가 10배로 커질 때의 대안과 식품 구매 업무 적용 예시 |
+| ⑧ 시나리오 대응 | 20 | 8장 | S1 서버·모델 장애와 DB 승격, S4 키 유출 대응. 목표와 결과, 장애 원인, 개선 전후 비교는 `scenarios/`의 두 기록에 정리했다. |
+| 공개 저장소 가산점 | +2 | 부록 | `Suya020504/modelport-lite`의 소스, 자동 검사 기록과 재현 절차 |
 
 ---
 
 ## 1. 기획 · 요구사항 (배점 8점)
 
 ### 1.1 문제 정의와 프로젝트 목표
-기업이 전사에 생성형 AI(상용 대형 LLM 및 사내 경량 sLLM)를 도입할 때, 부서별로 외부 API 키를 개별 발급해 사용하면 세 가지 구조적 운영 문제가 즉시 발생한다.
+부서별로 AI를 도입한 회사에서 직원이 고객 상담 내용을 요약하려는 상황을 가정했다. 직원은 필요한 답변을 받아야 하고, 운영팀은 다음 세 가지 질문에 답할 수 있어야 한다.
 
-1. **예산 폭주(FinOps 부재)**: 반복 질의(사내 규정·보고서 템플릿 등)가 매번 고단가 상용 모델로 전송되고, 동시 요청 폭주 시 부서별 월 예산 한도를 초과 결제하는 사고가 발생한다.
-2. **개인정보·기밀(PII) 외부 유출**: 임직원이 주민등록번호·전화번호·이메일·카드번호·사내 API 키가 포함된 문서를 프롬프트에 그대로 붙여 넣어 외부 모델이나 사내 캐시·로그에 잔존시키는 규제 위반이 발생한다.
-3. **가용성 붕괴와 관측 사각지대**: 단일 게이트웨이 서버·단일 DB·상용 AI 업스트림의 장애가 곧바로 전사 업무 중단으로 이어지며, 사고 발생 시 부서별 사용량·차단 이력을 추적할 감사 원장이 부재하다.
+1. **보안** · 직원이 상담 기록에 포함된 연락처를 지우지 않고 보냈을 때 외부 모델로 전달되기 전에 막을 수 있는가?
+2. **비용** · 한 부서가 같은 양식을 반복해서 요청하면 응답을 재사용할 수 있는가? 여러 요청이 동시에 들어올 때도 월 한도가 지켜지는가?
+3. **가용성** · 주력 모델이나 서버에 장애가 생겼을 때 실제로 몇 건의 요청이 처리됐으며, 영향을 받은 구간을 추적할 수 있는가?
 
-**ModelPort Lite**는 이 세 가지 문제를 해결하기 위해 모든 AI 트래픽을 단일 중앙 검문소(AI Gateway)로 경유시키고, Solid Cloud **5-VM HA 3계층 IaC 인프라** 위에서 **보안 차단 → 부서 격리 정확 캐시 → 동시성 안전 예산 선점 → 자동 폴백 → append-only 감사·관제 → PostgreSQL 16 스트리밍 복제 복구** 전 과정을 정량 수치로 실증하는 AX 운영 플랫폼이다.
+ModelPort Lite는 부서 키를 확인하고 민감정보를 검사한 뒤 캐시를 조회한다. 새로 처리할 요청은 부서 예산을 먼저 확보하고 모델에 보낸다. 주력 모델에 장애가 생기면 경량 모델로 한 번 더 시도한다. 운영자는 한 요청이 어디에서 끝났는지, 비용이 얼마나 발생했는지를 같은 화면에서 확인한다.
 
 ### 1.2 타깃 고객과 페르소나
 | 페르소나 | 소속/역할 | 핵심 고민 (Pain Point) | ModelPort Lite 제공 가치 |
@@ -78,7 +69,7 @@
 |---|---:|---|
 | 전사 임직원 / 일 활성 사용자(DAU) | **5,000명 / 2,500명 (50%)** | 전사 AX 확산 단계 중견·대기업 기준 |
 | 1인당 일 평균 AI 질의 수 | **20회 / 일** | 일 **50,000건**, 월(22영업일) **1,100,000건** |
-| 평균 처리량 / 피크 집중(10~15배) | 평시 `1.74~10 RPS` / **상용 목표 피크 `50~150 RPS`** | 출근(09~10시)·보고 마감 집중 모델링 *(5-VM 실습 실측: 110s Closed `32.03 RPS`, Open-Model 피크 **`55 req/s` `0 dropped`**, 캐시 CPU-bound 단일 게이트웨이 `221.69 RPS`)* |
+| 업무 시간 평균과 피크 | 하루 50,000건 ÷ 28,800초 = 약 1.74 RPS | 8시간 근무를 가정했다. 50~150 RPS는 출근·마감·배치 요청을 고려한 스트레스 시험 목표다. 도착률 시험에서 설정한 최고 부하는 55건/초다. |
 | 부서 모델링 / 실습 시드 | 사업모델 10개 부서 / **실습 시드 4개 부서**(`mkt/dev/fin/hr`) | 핵심 시나리오(정상·반복·예산폭주·키유출) 재현을 위해 4개 대표 부서로 시드 구성 |
 | 부서 내 반복 질의 비율 | **35% (사업 모델)** / **`34.39%` (5-VM 실측)** | 사내 규정·공통 보고서 양식·FAQ 반복 질의 가정 (`0% / 20% / 35% / 50%` 민감도 분석 병행) |
 | 모의 토큰 단가 *(합성 단가표)* | Frontier **`$3.00 / 1M`**, sLLM **`$0.40 / 1M`** | 상용 대형 모델 대비 사내 경량 모델 7.5배 단가 격차 모델링 (평균 `1,200 tokens/req`) |
@@ -95,10 +86,10 @@
 | **오케스트레이션 vs 재현성** | **Terraform(CloudStack) + Docker Compose(`network_mode: host`)** | Kubernetes 오토스케일링(HPA) 제외 | Solid Cloud `securitygroupsenabled=false` 환경에서 `ufw` 망분리 보존 및 IaC 재현성 극대화 |
 | **다중 서버 분할 vs 운영 복잡도 (W01)** | **5-VM 역할 분리(Edge×2 · Data Primary/Standby×2 · Ops×1)** | VM 간 동-서 `ufw`·WAL 복제·로그 분산 등 운영 복잡도 증가 | 장애 영향 반경(Blast Radius) 축소 — Edge 중단·PG Primary 중단 시에도 잔여 노드 및 `model-ops-1` 관측 계층 유지 |
 
-### 1.5 검증 범위와 정직한 한계 선언 (Non-Goals & Residual Limits)
+### 1.5 검증 범위와 남은 한계
 - **입증하는 범위**: 합성 트래픽·모의 업스트림(`mock-frontier`, `mock-sllm`)·합성 단가표 환경에서의 PII 7종 패턴 차단율(소수점 오탐 0건), 20스레드 동시성 예산 불변식(`spent + reserved <= monthly_budget_usd`), Redis 캐시 vs 앱 수평 확장(`2×2` 통제 실험) 개별 기여도, Open-Model(`dropped=0`) 및 cgroup v2 CPU 스로틀링, Edge/Upstream/Redis/PG16 Primary 4계층 장애 복구, `pg_dump` 백업·복원 RPO/RTO, Terraform IaC 멱등성·재현성 및 DevSecOps 5잡 자동 게이트.
-- **정직하게 공개하는 잔여 한계 (과장 금지 — "Zero-SPOF" 표기 배제)**:
-  1. **Redis 7 단일 노드(`data-core-1`)**: 8 vCPU 쿼터 한도 내 단일 배치이며, 장애 시 5초 서킷브레이커로 `Cache: BYPASS`(`HTTP 200`, 로컬 `<= 0.25s`) 무중단 우회한다.
+- **운영 시 남는 위험**:
+  1. **Redis 7 단일 노드(`data-core-1`)**: 8 vCPU 쿼터 한도 내 단일 배치이며, 장애 시 5초 서킷브레이커로 `Cache: BYPASS`(`HTTP 200`) 무중단 우회한다.
   2. **`model-ops-1` 단일 관측·모의 호스트**: 실험용 Mock LLM·Prometheus·Grafana 호스트로 단일 운영된다.
   3. **PostgreSQL 비동기 복제(`async`) + 수동 `pg_promote()`**: 본 실측에서는 `replay_lag_bytes=0` 상태에서 `5/5` 사전 카나리 무손실(`acknowledged_writes_lost_in_trial = 0`)을 확인했으나, 네트워크 단절·디스크 급사 시 미전송 WAL 손실 가능성을 완전히 배제할 수 없다.
   4. **30일 가용성 SLO 미측정 & Alertmanager 미배치**: 단기 부하 시험(`110s` `0/3,556`건)과 30일 누적 SLO `99.5%`(미측정)는 엄격히 분리하며, 경보 검증 범위는 Prometheus `PENDING→FIRING` 및 Grafana 시각화까지이다.
@@ -109,11 +100,11 @@
 |---|---|---|---|
 | **FR-01** | 부서 API 키 인증 | `X-API-Key` / `Authorization: Bearer` SHA-256 해시 대조(평문 키 DB 미저장), 본문 파싱 전 무효/폐기 키 `401` 반환 | `app/gateway/main.py`, `test_auth_runs_before_body_validation` |
 | **FR-02** | 선행·양방향 PII 가드레일 | 길이 상한 선검사(ReDoS 방지) 후 캐시 조회보다 먼저 실행. NFKC/Zero-width/유니코드 하이픈 정규화 + 주민번호·전화(`+82` 포함)·이메일·**Luhn 15/16자리 카드(소수점 배제)**·더미키 `422` 차단(원문 저장 0건) + 업스트림 응답 `redact_pii()` 출력 마스킹 | `app/gateway/pii.py`, `test_pii.py`, `test_redteam_hardening.py` |
-| **FR-03** | 부서 격리 Redis 캐시 | `mp:v1:{dept}:{model}:{policy_ver}:{sha256}` TTL 600s(`maxmemory 256mb`), 적중 시 `$0`·`X-ModelPort-Cache: HIT`, 타 부서 `MISS` 격리, 장애 시 5초 서킷브레이커 `BYPASS`(`<= 0.25s`) | `app/gateway/cache.py`, `test_cache.py`, `w05_cache_miss_vs_hit.log` |
+| **FR-03** | 부서 격리 Redis 캐시 | `mp:v1:{dept}:{model}:{policy_ver}:{sha256}` TTL 600s(`maxmemory 256mb`), 적중 시 `$0`·`X-ModelPort-Cache: HIT`, 타 부서 `MISS` 격리, 장애 시 5초 서킷브레이커 `BYPASS`(로컬 시험은 4.1절 참조) | `app/gateway/cache.py`, `test_cache.py`, `w05_cache_miss_vs_hit.log` |
 | **FR-04** | 동시성 안전 예산 제어 | `SELECT ... FOR UPDATE` + DB `CHECK(spent + reserved <= monthly_budget_usd)` + UTC 월 롤오버 + `budget_reservations` TTL 회수 + 원자적 `Idempotency-Key` (`409`/`422`) + 80% Soft-Cap `sllm` 다운그레이드 + **`psycopg 3` `target_session_attrs=read-write` 다중 호스트 Primary 자동 탐색**, DB 장애 시 Fail-Closed(`503`) | `app/gateway/store.py`, `sql/init.sql`, `tests/integration/test_postgres_concurrency.py`, `pg_replication_failover.log` |
 | **FR-05** | 모의·실 AI 호출·SSE·자동 폴백 | OpenAI `messages[]`/`prompt` + 보안 우선 SSE 스트리밍(`stream=true`) 지원, `frontier` 장애 시 `sllm` 1회 자동 폴백(`fallback=true`, 캐시 미저장), 양쪽 실패 시 예약금 해제 후 `502` | `app/gateway/upstream.py`, `app/gateway/main.py`, `test_agent_and_usage.py` |
 | **FR-06** | 관리자 운영·키 교체·HITL | `X-Admin-Key` 보호: `/admin/summary`, `/admin/keys/{dept}/rotate`(즉시 폐기 + 선택적 `grace_seconds`), `/admin/reap-reservations`, `/admin/upstream-fault`, `/admin/agent/diagnose`·`/decide` (`PydanticAI` HITL) | `app/gateway/main.py`, `app/gateway/agent.py`, `test_agent_and_usage.py` |
-| **FR-07** | 운영 콘솔 & AX 포털 | 해시 기반 엄격 CSP 단일 HTML v6 콘솔(`GET /`): **`/readyz` 실제 `backends` 배지 자동 표기**, **HTTP 422 `error.type`별 분리**(`pii_detected` vs `idempotency_payload_mismatch` vs unknown), `s4_db_zero_raw_prompt.log` 감사 근거 연결 + Grafana 5섹션 29패널 AX 포털 | `console.html`, `modelport-ax-portal.json`, `test_redteam_hardening.py` |
+| **FR-07** | 운영 콘솔 & AX 포털 | 해시 기반 CSP 단일 HTML 콘솔(`GET /`): **`/readyz` 실제 `backends` 배지 자동 표기**, **HTTP 422 `error.type`별 분리**(`pii_detected` vs `idempotency_payload_mismatch` vs unknown), `s4_db_zero_raw_prompt.log` 감사 근거 연결 + Grafana 5섹션 29패널 AX 포털 | `console.html`, `modelport-ax-portal.json`, `test_redteam_hardening.py` |
 | **FR-08** | W14 백업·복원 및 비동기 스트리밍 복제 | `backup.sh`/`restore.sh`(체크섬 선검증·변조 `exit 2`·5테이블 SHA-256 해시·15분 크론) + `data-core-2` PG16 비동기(`async`) Hot Standby(`pg_basebackup -Fp -Xs -R`) 및 수동 `pg_promote()` 복구 | `scripts/backup.sh`·`restore.sh`, `docker-compose.data-standby.yml`, `pg_replication_failover.log` |
 
 ---
@@ -134,7 +125,7 @@ Solid Cloud 2.0(Apache CloudStack, Zone `DKU`, 계정 가용 한도 `8 vCPU / 16
 | **Model + Ops** | `model-ops-1` | `Medium` (`2C / 4 GiB / 20G`) | `192.168.10.30` | `2204→22`, `3000→3000` | `mock-frontier`(:8001) + `mock-sllm`(:8002) + Prometheus(:9090, 13타깃) + Grafana AX 포털(:3000, 29패널) + `k6` + `node_exporter`(:9100) |
 
 - **W01 요청 경로 및 `curl -w` 구간별 지연 분해 실측 (`evidence/request_timing.csv`, `2026-12-09 13:07Z`)**:
-  사용자 요청 경로(`HTTPS :443` → Nginx TLS 종료 → FastAPI 5단계 검문소 → Redis/PG16/Upstream)와 관리자 VPN 경로(`SSH :2201~2205`, `Grafana :3000`)를 아키텍처 도식과 방화벽 양쪽에서 분리했다. `model-ops-1`에서 내부 VIP(`https://192.168.10.100`)로 `curl -w` 5회 반복 실측한 결과, TCP/TLS 핸드셰이크(`~8~9.5ms`)와 업스트림 추론 대기(`TTFB 381~469ms`)가 명확히 분해되었다.
+  사용자 요청 경로(`HTTPS :443` → Nginx TLS 종료 → FastAPI 5단계 처리 과정 → Redis/PG16/Upstream)와 관리자 VPN 경로(`SSH :2201~2205`, `Grafana :3000`)를 아키텍처 도식과 방화벽 양쪽에서 분리했다. `model-ops-1`에서 내부 VIP(`https://192.168.10.100`)로 `curl -w` 5회 반복 실측한 결과, TCP/TLS 핸드셰이크(`~8~9.5ms`)와 업스트림 추론 대기(`TTFB 381~469ms`)가 명확히 분해되었다.
 
 | 엔드포인트 (`5회 실측`) | `namelookup` | `TCP connect` | `TLS appconnect` | `TTFB (starttransfer)` | `total` | 지연 병목 해석 (W01) |
 |---|---:|---:|---:|---:|---:|---|
@@ -149,10 +140,10 @@ Solid Cloud 2.0(Apache CloudStack, Zone `DKU`, 계정 가용 한도 `8 vCPU / 16
 | `edge-app-1` | `2C / 4G` | **`30.58%`** | `17.45%` | `0.68%` | `19.71%` | `gateway 85.6MiB / 1GiB` · `nginx 4.0MiB / 128MiB` |
 | `edge-app-2` | `2C / 4G` | **`20.10%`** | `21.37%` | `0.94%` | `17.41%` | `gateway 85.9MiB / 1GiB` · `nginx 3.7MiB / 128MiB` |
 | `data-core-1` *(Primary)* | `1C / 2G` | **`29.36%`** | `24.17%` | **`14.82%`** | `15.85%` | `postgres 63.6MiB / 768MiB` · `redis 6.0MiB / 320MiB` |
-| `data-core-2` *(Standby)* | `1C / 2G` | **`19.80%`** | `21.19%` | **`14.76%`** | `15.40%` | `postgres-standby 23.9MiB / 768MiB` *(WAL 재생 동조)* |
+| `data-core-2` *(Standby)* | `1C / 2G` | **`19.80%`** | `21.19%` | **`14.76%`** | `15.40%` | `postgres-standby 23.9MiB / 768MiB`  |
 | `model-ops-1` | `2C / 4G` | **`12.92%`** | `20.50%` | `0.64%` | `22.17%` | `mock-frontier 48.5MiB` · `grafana 46.3MiB` · `prom 42.6MiB` |
 
-> **W02·W04 실측 해석**: ① `data-core-1`(14.82%)과 `data-core-2`(14.76%)의 Disk I/O가 거의 동일하게 움직인 것은 PostgreSQL 16 WAL 스트리밍 복제가 실시간 디스크 재생(replay) 중임을 물리 지표로 증명한다. ② 동일 3분 창(`13:08:38Z~13:11:38Z`)의 Edge별 요청 수 합계는 `edge-app-1: 4,087.5 reqs` · `edge-app-2: 1,847.5 reqs`로 집계되었다 — 이는 3분 창이 **Baseline 후반부(`edge-app-1` 단독 ~2,240건)**와 **Improved(`edge-app-1`/`edge-app-2` 각 ~1,847건 50:50 Active-Active L7 분산)**를 함께 포함했기 때문이며, 두 Edge 모두 정상적으로 트래픽을 분산 처리함을 실증했다.
+> 주 DB와 대기 DB의 3분간 디스크 사용률 최댓값은 각각 14.82%, 14.76%였다. 복제는 별도 DB 로그에서 `streaming`과 측정 시점의 `replay_lag_bytes=0`으로 확인했다. 같은 3분 동안 Edge별 요청 추정치는 4,087.5건과 1,847.5건이었다. 이 구간은 단일 앱 시험과 두 앱 시험이 섞여 있어 전체 합계로 분산 비율을 판정하기 어렵다.
 
 ### 2.2 네트워크 격리, 5-VM `ufw` 동-서 방화벽, `network_mode: host` 및 W07 암호화 경계
 Solid Cloud 2.0은 **`securitygroupsenabled = false`** 환경이므로 격리 네트워크(`192.168.10.0/24`) 내부 VM 간 동-서(East-West) 통제를 각 VM의 호스트 **`ufw`**와 **`network_mode: host`**(Docker의 `iptables` `ufw` 우회 원천 차단)로 강제한다.
@@ -176,8 +167,8 @@ Solid Cloud 2.0은 **`securitygroupsenabled = false`** 환경이므로 격리 �
 | **Gateway → Mock LLM / Prometheus** | HTTP (`:8001/:8002`, `:9090`) | **🔓 내부 평문** | 격리망 + `ufw` + `/metrics` Nginx `404` 차단 *(상용: 실 외부 LLM HTTPS + mTLS)* |
 | **관리자 VPN PC → Grafana** | HTTP (`:3000`) | **🔓 평문(VPN 터널 내)** | OpenVPN 터널·VR Ingress·`ufw` 제한 + 로그인 필수 *(상용: Nginx `:443` TLS 리버스 프록시 뒤 배치)* |
 
-### 2.3 고정 5단계 검문소 요청 파이프라인 및 W05 캐시 격리 실증
-![ModelPort Lite 5단계 검문소 파이프라인](diagrams/pipeline-5step.svg)
+### 2.3 요청을 처리하는 5단계와 부서별 캐시 검증
+![ModelPort Lite 5단계 처리 과정 파이프라인](diagrams/pipeline-5step.svg)
 
 1. **1단계 — 부서 API 키 인증 (`401`)**: `X-API-Key`/`Bearer`의 SHA-256 해시를 본문 JSON 검증보다 먼저 대조.
 2. **2단계 — 선행 PII 가드레일 (`422`, 캐시 선행)**: 길이 상한 선검사 후 NFKC/Zero-width/유니코드 하이픈 정규화 및 5군(주민번호·Luhn 15/16자리 카드·전화·이메일·API키) 탐지. 적발 시 원문 미저장(`audit_logs` 원문 컬럼 부재) + `422`(`error.type=pii_detected`) 반환.
@@ -227,8 +218,8 @@ Solid Cloud 2.0은 **`securitygroupsenabled = false`** 환경이므로 격리 �
 
 ## 3. 구축 · 재현성 (배점 12점)
 
-### 3.1 100% Terraform CloudStack 5-VM IaC 및 W10 멀티스테이지 Docker 실측
-과제 채점 기준(콘솔 수동 생성 불인정)을 100% 준수해 5-VM·네트워크·방화벽·포트포워딩·Egress·`cloud-init` 전체를 Terraform 코드로 선언했다.
+### 3.1 Terraform으로 구축한 가상머신 5대와 Docker 빌드 시간
+가상머신, 네트워크, 방화벽, 포트 포워딩, 송신 정책과 초기화 절차를 Terraform 코드로 관리했다.
 
 ```text
 terraform/
@@ -244,7 +235,7 @@ terraform/
 └─ templates/cloud-init.tftpl # Docker 설치, Keepalived(edge), keepalived_script, 00-modelport-hardening.conf sshd, 5-VM ufw
 ```
 
-- **W08/W09/W10 표준 준수 및 W10 멀티스테이지 Docker 실측 (`evidence/docker_multistage_metrics.log`, `2026-12-09 13:03:19Z`)**:
+- **W09·W10 배포 및 멀티스테이지 Docker 실측 (`evidence/docker_multistage_metrics.log`, `2026-12-09 13:03:19Z`)**:
   - **OpenSSH First-Match-Wins (`00-modelport-hardening.conf`)**: 사전순 최우선 파일로 `50-cloud-init.conf`보다 먼저 매칭되며, 이번 5-VM 실배포 **5/5 VM 전원**에서 `sshd -T` 실측 완료(`evidence/vm_hardening_ufw_sshd.log`).
   - **Terraform State 잠금 트레이드오프 (W09)**: 1인 개인 과제이므로 로컬 State(`terraform.tfstate`)를 `.gitignore`/`.claude/settings.json`/`package_submission.ps1`으로 보호하고, 팀/상용 환경에서는 동시 `apply` 충돌 방지를 위해 원격 백엔드(S3+Lockfile/DynamoDB 또는 `pg`) 전환이 필수임을 명시한다.
   - **W10 멀티스테이지 레이어 캐시 & 비루트 공급망 실측 (`edge-app-1` & `model-ops-1` 직접 계측)**:
@@ -256,8 +247,8 @@ terraform/
 
 > *(※ `evidence/docker_multistage_metrics.log`의 `oci_revision=508118d`는 5-VM 실환경 빌드 시점의 Git `HEAD`이며, 최종 제출 커밋의 `org.opencontainers.image.revision=${{ github.sha }}` 일치 여부는 GitHub Actions CI 3번째 잡에서 매 푸시마다 자동 검증된다.)*
 
-### 3.2 Solid Cloud 5-VM HA 실배포 현황 (`terraform apply` 11/11 성공, `NAT 10.0.1.105`)
-실제 배포 시 먼저 `-var="data_offering=medium"`(`10 vCPU / 20 GiB`)으로 쿼터 증설 적용 여부를 점검했고, Solid Cloud 계정 한도(`Account Resource Limit = 8 vCPU / 16 GiB`)가 확인되자 즉시 기본 5-VM HA 프로파일(`Medium×3 + Small×2 = 8 vCPU / 16 GiB`)로 수렴 실행(`evidence/terraform_apply.log`)해 **11개 CloudStack 리소스 전량 생성 및 5/5 VM `cloud-init: done`**을 확보했다.
+### 3.2 Solid Cloud의 5대 구성과 배포 기록
+학생 계정 한도인 8 vCPU와 16 GiB 안에서 Medium 3대와 Small 2대를 사용했다. 마지막 적용 로그에는 기존 네트워크와 VM 4대를 확인하고 VM 1대와 네트워크 관련 자원 5개를 추가한 기록이 있다. 총 11개 자원을 관리했고, 5대의 초기화와 방화벽은 별도 로그에서 확인했다. 근거는 `evidence/terraform_apply.log`와 `evidence/vm_hardening_ufw_sshd.log`다.
 
 | 구분 | Terraform 리소스 주소 | 실생성 결과 (Solid Cloud Zone `DKU`) | 실측 하드웨어 · 초기화 (`vm_hardening_ufw_sshd.log`) |
 |---|---|---|---|
@@ -276,39 +267,39 @@ terraform/
   3. **3단계 (VM 로컬 응답)**: `curl -skI https://127.0.0.1/healthz` → `HTTP/2 200` (`x-modelport-node: edge-app-2`, `X-Frame-Options: DENY`).
   4. **4단계 (VPN 원격 응답)**: `curl -skI https://10.0.1.105/healthz` → `HTTP/1.1 200 OK` (`x-modelport-node: edge-app-1`).
 
-- **AX 데이터 분석 대시보드 콘솔(v8 · 당근 SEED v3 시맨틱 토큰 · Lucide 아이콘 · 7종 인라인 SVG 시각화) 및 Chrome Playwright 정량 검증**:
-  - **당근 SEED Design System v3 정적 토큰(`Apache-2.0`) · Lucide 아이콘(`ISC`) · 다중 데이터 시각화 (`DESIGN.md`, `docs/DESIGN_SYSTEM.md`)**: 외부 CDN·차트 라이브러리·인라인 `style` 없이 Strict Hash CSP(`default-src 'none'`)를 100% 보존하면서, 정형화된 카드 나열 대신 비대칭 12컬럼(`8:4`, `5:7`, `5:4:3`) 관측 대시보드로 설계했다. ① **실시간 요청 지연 시계열(결과별 임펄스 막대 + 이동평균 추세선 + `500ms` SLO 임계선)**, ② **5단계 파이프라인 처리량 퍼널**, ③ **`270°` 방사형 손익분기(`5.10%`) 게이지**, ④ **비용 귀속 워터폴(`기준 원가 → -절감 차감 → =확정 지출`)**, ⑤ **컬럼 정렬(`aria-sort`) 부서 원장 테이블 + `80%` Soft-Cap 불릿 게이지 & 30셀 행 잠금 히트맵**, ⑥ **CPG `SELECT` 전용 정량 예측 팬 차트·SHAP 피처 기여도 바(`ADR-007`)**, ⑦ **`2×2` 통제 요인 실험 비교 막대 및 S4 PII 파레토 차트**를 순수 인라인 SVG로 구현했다. 실브라우저 DOM 계산 스타일 감사(`scripts/audit_seed_design.py` → `evidence/seed_design_dom_audit.json`, `1440×960`) 결과 고유 색상을 **`26/27색` → `12색`**, 글자 크기를 **`12종` → `7종`**, 모서리 반경을 **`6종 → 3~4종`**으로 유지했다.
-  - **운영 인사이트 3축 단일 거버넌스 루프 (`app/gateway/ops_hub.py`, `[운영 인사이트]` 탭)**: ① **결정론적 운영 브리핑(`GET /v1/ops/briefing`)**이 공유 원장 기준 `spent_usd`와 `reserved_usd`, 만료 고아 예약금과 활성 예약, 업스트림 503 장애 플래그, PII 차단 비율(관측 분모 명시)을 분리 진단하고, ② **근거 인용형 엔지니어링 세컨드 브레인(`GET /v1/brain/entries`, `POST /admin/brain/notes`)**이 저장소 문서(`ADR-001~007` 등 11건 `public`)와 노드 로컬 메모리 뷰(`node_local_in_memory`, `admin_only`/부서별 스코프 격리·사전 PII 차단)를 분리 색인하며, ③ **실측 기반 표준 워크플로우 추천기(`GET /v1/recommendations/workflows` + 화이트리스트 `X-Workflow-ID` 9종, 합성 `SELECT` 전용 CPG 정량 뷰 스냅샷 템플릿 2종 포함)**가 `ID 태그 요청 수집 전`과 `ID 태그 요청 N건`(노드 로컬 집계)을 정직하게 구분해 5단계 가드레일을 우회하지 않고 입력창에만 안전 적용한다.
-  - **HTTP 422 · 401 오류 유형 엄격 분리 및 W02 실제 백엔드 배지**: `pii_detected`에서만 Stage 2 `"422 개인정보 차단"` 및 PII 카운터 증가와 `evidence/s4_db_zero_raw_prompt.log` 합성 감사 근거를 연결하고, `idempotency_payload_mismatch`는 Stage 3 `"422 요청 키 충돌"`로 분리하며, 일반 `401`(`인증 거부 (401)`)과 로테이션 직후 구 키 `401`(`폐기 키 즉시 차단`)도 구분한다. `/readyz` `backends` 필드를 통해 클라우드(`PG 정상 · Redis 정상`)와 로컬(`SQLite 정상 · 로컬캐시 정상`)을 정확히 표기한다.
-  - **Chrome Playwright 실브라우저 E2E 검증 결과**: `INLINE_STYLE_ATTRS: 0`, `CSP_ERRORS: 0`, `PAGE_ERRORS: 0`, `EXTERNAL_REQS: 0`, 라이트·다크 양쪽 탭 고유 색상 `<= 12`·글자 크기 `<= 7`·반경 `<= 4`, 필드 인라인 검증(`#prompt-error`), 워크플로우 템플릿 적용 후 `ID 태그 요청 1건` 전이 및 `pii_seq=[1건, 1건, 1건]` 전 항목 통과. *(※ Solid Cloud 5-VM은 실측 종료 후 `terraform destroy` 완료되었으므로 아래 v8 대시보드 캡처는 로컬 구동의 UI·시각화·거버넌스 검증 증빙임을 명시한다.)*
+- **대시보드 구성과 검증** · 동일한 질문을 보냈을 때 응답이 바뀌는 이유를 바로 확인하도록, 일상적인 요청과 관리자 분석을 두 화면으로 나눴다.
+  - **AI 요청**에서 부서와 모델을 선택하고 질문을 보낸다. 결과 카드에서 응답, 개인정보 차단 여부와 모의 비용을 확인한다. 같은 질문을 두 번 보내면 첫 요청과 재사용한 응답을 비교할 수 있다. 예산 시험은 동시 요청 30건을 성공, 예산 초과, 기타 오류로 나누어 표시한다.
+  - **운영 분석**은 부서별 사용량과 위험 신호의 근거를 제시한다. 운영 브리핑은 확정 지출과 미정산 예약을 구분한다. 문서 검색과 표준 질문 양식은 수업에서 다룬 운영 기록을 실제 요청에 연결한다. 원자재 가격 예시는 합성 자료다. 5대 환경의 부하 실험과 로컬 시연의 요청 이력은 따로 읽는다.
+  - **오류 판정** · 422 응답은 서버의 오류 유형에 따라 개인정보 검출, 요청 식별자 충돌, 기타 검증 오류로 나눈다. 개인정보 검출 건수에는 첫 번째 유형만 더한다. 일반 인증 실패와 키 교체 후의 재검증도 구분한다. 실제 저장소와 캐시 종류는 `/readyz` 응답에 따라 표시한다.
+  - 로컬 브라우저에서 양쪽 탭의 라이트·다크 테마를 검사했다. 브라우저 오류, CSP 위반, 외부 리소스 요청, 인라인 스타일 속성이 모두 0건이었다. 아래 캡처는 로컬 모의 모델과 임시 SQLite로 실행한 화면이다. 실습 환경에서 수집한 수치는 4장과 8장에 제시했다.
 
-![ModelPort Lite v8 Analytics Observatory — SEED Cool Light (실시간 지연 시계열 · 270도 손익분기 게이지 · 비용 워터폴 · 부서 불릿 테이블)](../evidence/console_paper_report.png)
+![로컬 시연 · 같은 질문을 두 번 보내 첫 요청과 재사용의 처리 시간과 모의 비용을 비교한 화면](../evidence/console_paper_report.png)
 
-![ModelPort Lite v8 Analytics Observatory — SEED Dark (동일 실시간 검증 세션)](../evidence/console_graphite_live.png)
+![로컬 시연 · 개인정보를 포함한 요청을 차단하고 동시 요청 30건의 예산 판정을 표시한 화면](../evidence/console_graphite_live.png)
 
-![ModelPort Lite v8 정량 예측 · 운영 인사이트 탭 (CPG 시계열 팬 차트 · 2x2 통제 실험 막대 · PII 파레토 · 운영 브리핑 · 세컨드 브레인 · 표준 템플릿)](../evidence/console_ops_insights.png)
+![운영 분석 화면 · 위험 알림과 근거 문서, 부서별 권장 질문 양식](../evidence/console_ops_insights.png)
 
-### 3.4 W09 선언적 멱등성(`plan=0`) · 수평 확장(`2`) · 완전 재현성(`506s` 보존) 및 정리(`41s`)
-W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확장 사전 계획(`count` 2→3)**, **전체 재구축 Cold RTO(`destroy→apply→/readyz`)**, **최종 자원 정리(`expunge=true`)**를 각각 별도 원시 로그로 입증했다.
+### 3.4 W09 선언적 멱등성(`plan=0`) · 수평 확장(`2`) · 4대 재구축 시간 및 5대 정리 결과
+W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확장 사전 계획(`count` 2→3)**, **전체 재구축 Cold RTO(삭제 완료 후 생성부터 서비스 준비까지)**, **최종 자원 정리(`expunge=true`)**를 버전별 로그로 구분했다.
 
 | 버전 · 항목 | 실행 명령 | 실측 결과 | 원본 증빙 로그 |
 |---|---|---|---|
 | **v2 5-VM 선언적 멱등성** | `terraform plan -detailed-exitcode` | **`detailed_exitcode=0` (`No changes. Your infrastructure matches the configuration.`)** | `evidence/terraform_plan_nochange.log` |
-| **v2 5-VM 수평 확장 프리뷰** | `terraform plan -detailed-exitcode` (`edge_app` 2→3, 미적용) | **`detailed_exitcode=2`** (`module.edge_app.cloudstack_instance.this[2] will be created`) | `evidence/terraform_scale_preview.log` |
-| **v2 5-VM 최종 자원 정리** | `terraform destroy -auto-approve` (`expunge=true`) | **`41s` · `11 destroyed` · `REMAINING_STATE=0`** (쿼터 `0 vCPU / 0 GiB` 즉시 회수) | `evidence/terraform_destroy_5vm.log` |
-| **v1 4-VM 전체 재구축 Cold RTO *(보존)*** | `destroy(38s)` → `apply(85s)` → `cloud-init(262s)` → `deploy→/readyz(159s)` | **인프라 Cold RTO `506s` (8분 26초)** *(※ v2 5-VM은 `apply`·`plan=0`·`destroy 41s`를 실측했고, 빈 상태에서의 단일 연속 Cold Rebuild 타이머는 v1 4-VM 원본을 보존함)* | `evidence/4vm_baseline_archive/terraform_repro_rto.log` |
+| **v2 5-VM 수평 확장 프리뷰** | `terraform plan -detailed-exitcode` (`edge_app` 2→3, 미적용) | **`exit 2`** · 추가 5, 변경 0, 삭제 4 예정. 신규 Edge를 포함해 교체 대상 검토가 필요해 적용하지 않았다. | `evidence/terraform_scale_preview.log` |
+| **v2 5대 자원 정리** | `terraform destroy` | 최종 로그에서 관리 자원 11개 삭제를 확인했다. | `evidence/terraform_destroy_5vm.log` |
+| **v1 4대 재구축 기록** | 기존 자원 삭제 38초, 이후 생성 85초 + 초기화 대기 262초 + 배포 및 준비 확인 159초 | 삭제 완료부터 서비스 준비까지 **506초**. 삭제 38초를 합치면 **544초**다. 5대 전체를 같은 방법으로 잰 시간은 없다. | `evidence/4vm_baseline_archive/terraform_repro_rto.log` |
 
 ---
 
 ## 4. 검증 · 수치 (배점 15점)
 
-### 4.1 단위 · 동시성 · 보안 · 콘솔 422 · SEED v3 · 운영 인사이트 자동 테스트 (`pytest 80 + 실 PG16 CI 2 = 82건 PASS`)
+### 4.1 게이트웨이 단위 테스트와 데이터베이스 동시성 검사
 | 테스트 스위트 | 건수 | 핵심 검증 내용 | 실행 결과 |
 |---|---:|---|---|
 | `tests/unit/test_pii.py` | 18 | 합성 주민번호·전화·이메일·카드·`sk-`/`AKIA`/`mp_` 키 + 전각·Zero-width 우회 12종 `422` 및 정상 6종 오탐 0건 | **18 / 18 PASS** |
 | `tests/unit/test_pipeline.py` | 24 | 정상 `200`, 캐시 `HIT $0`, 타 부서 `MISS` 격리, PII 원문 미저장, 20스레드 Barrier 예산 불변식, `frontier 503` 폴백, 양쪽 장애 `502` 해제, Redis `BYPASS`, 키 교체 `401→200`, DB Fail-Closed `503`, 엄격 CSP | **24 / 24 PASS** |
 | `tests/unit/test_redteam_hardening.py` | 15 | Luhn(15/16자리)+소수점 배제, 혼합구분자·유니코드 하이픈·`+82`, 출력 PII 마스킹, 원자적 `Idempotency-Key`(`409`/`422`), 월 롤오버, TTL 회수 후 지연 정산, 80% Soft-Cap, `grace_seconds`, ReDoS, `/readyz` `backends`, `console.html` HTTP 422·401 분기 회귀 검증 | **15 / 15 PASS** |
-| `tests/unit/test_mock_llm.py` / `test_cache.py` / `test_store.py` | 10 | 결정적 응답·`force_503` 토글(4), 부서 키 격리·닫힌 포트 Redis Fail-Fast `<=0.25s`(3), PG Fail-Closed·원문 컬럼 부재(3) | **10 / 10 PASS** |
+| `tests/unit/test_mock_llm.py` / `test_cache.py` / `test_store.py` | 10 | 결정적 응답·`force_503` 토글(4), 부서 키 격리·닫힌 포트 Redis Fail-Fast 첫 실패 2초·재시도 50ms 미만(3), PG Fail-Closed·원문 컬럼 부재(3) | **10 / 10 PASS** |
 | `tests/unit/test_agent_and_usage.py` | 8 | `PydanticAI` HITL 읽기·`requires_approval=True` 승인/거부·`UsageLimits`, `/v1/usage/me`, OpenAI→Claude 크로스벤더 폴백, GPT-6.2-sol `OpenAIResponsesModel`, OpenAI SSE `stream=true` | **8 / 8 PASS** |
 | `tests/unit/test_seed_design_and_ops_hub.py` | **5** | **SEED Doctor 정적 CSS 토큰 감사(12색·7타이포·4반경·크림색 0건·인라인 `style` 0건)**, **운영 브리핑(`spent` vs `reserved`·고아 예약·부서 격리)**, **세컨드 브레인(출처 인용·PII `422` 차단)**, **통합 HITL 회수 거버넌스 루프**, **표준 워크플로우 추천(`403` 격리·핫패스 장애 격리)** | **5 / 5 PASS** |
 | `tests/integration/test_postgres_concurrency.py` | 2 | **GitHub Actions 실 `postgres:16-alpine` + `modelport_app` 최소권한**: 20스레드 `FOR UPDATE` + `DELETE audit_logs` 거부 + 월 롤오버 + TTL 지연 정산 + 원자적 멱등성 + 유예 키 교체 | **2 / 2 PASS (CI PG16)** |
@@ -318,7 +309,7 @@ W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확
 - **SLI · SLO · SLA 및 단기 부하 시험 판정의 엄격한 분리 (W13)**:
   1. **k6 부하 시험 HTTP 실패 기준 (`http_req_failed`)**: 관측 위치 `model-ops-1 → https://192.168.10.100/v1/chat/completions`, 분모 = 해당 시험 시간창의 총 요청 수(110s 기준 `3,107` / `3,556`건), 분자 = 비-200 HTTP 응답 또는 TCP 연결 실패.
   2. **서비스 가용성 SLI (`config/prometheus/alerts.yml`)**: 관측 위치 = Prometheus `http_requests_total{path=~"/v1/.*"}`, 분모 = `/v1/*` 전체 요청, 분자 = **`5xx`(`502`/`503`)만 오류 산정**(`422` PII 차단과 `429` 예산 차단은 정상 정책 집행이므로 오류에서 제외).
-  3. **30일 가용성 SLO 목표 `99.5%` (에러버짓 `0.5%` = 월 216분) 판정**: **달성 여부 미측정 (30일 누적 운영 데이터 미확보)**. 110초 부하 시험의 `0/3,556`건 무오류로 30일 SLO 달성을 단정하지 않으며, 단기 시험 구간 오류율(`0/3,556`)과 장기 SLO 목표(`99.5%`, 미측정)를 모든 표에서 별도 표기한다.
+  3. **30일 목표**는 요청 중 99.5% 이상이 5xx 없이 처리되는 것이다. 30일 누적 결과는 미측정이다. 허용 오류 비율은 요청의 0.5%이며, 이를 시간으로 환산한 216분은 트래픽이 균일하다고 가정한 참고치다.
   4. **SLA**: 외부 상용 계약 약속(본 실습 비범위; 사내 전환 시 SLO보다 완화된 `99.0%` 예시 적용).
 - **W06 Prometheus Pull · `PENDING` → `FIRING` · Alertmanager 미배치 고지**:
   - `up{job="node"} == 1`(호스트 생존)과 `up{job="modelport-gateway"} == 0`(앱 장애)을 분리하고, 모든 경보는 `for:` 지속시간 동안 `PENDING`을 거쳐 `FIRING`으로 전이된다(S4 실측 `evidence/s4_alert_transitions.log` 및 CI `promtool` 단위 테스트 검증). **Alertmanager는 미배치 상태**이므로 검증 범위는 Prometheus `/alerts` `FIRING` 및 Grafana 시각화까지이며, 외부 통지(Slack/PagerDuty) 성공을 주장하지 않는다.
@@ -328,7 +319,7 @@ W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확
 | **가용성 Fast Burn** | 30일 **99.5%** *(미측정)* | `modelport:sli_error_ratio:rate15m > (14.4 * 0.005)` AND `rate5m > 0.072` | **`page` (14.4×)**: `error > 7.2%`, `for: 1m` (`ModelPortAvailabilityBurnRateHigh`) |
 | **가용성 Slow Burn** | 30일 **99.5%** *(미측정)* | `modelport:sli_error_ratio:rate6h > (6 * 0.005)` AND `rate30m > 0.030` | **`ticket` (6×)**: `error > 3.0%`, `for: 15m` (`ModelPortAvailabilityBurnRateSlow`) |
 | **응답 지연 SLO** | **p95 <= 500ms** *(캐시 <= 100ms)* | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{path="/v1/chat/completions"}[5m])))` | `ticket`: `p95 > 0.5s`, `for: 3m` |
-| **예산·가용성 보호** | 미청구 호출 0건, 노드 다운 감지 | `up{job="modelport-gateway"} == 0` / `increase(modelport_db_errors_total{stage=~"auth\|reserve"}[5m]) > 0` | `page`: `for: 1m` (`ModelPortGatewayDown`, `ModelPortDBFailClosed`) |
+| **예산·가용성 보호** | DB 오류와 노드 중단 감지 | `up{job="modelport-gateway"} == 0` / `increase(modelport_db_errors_total{stage=~"auth\|reserve"}[5m]) > 0` | `page`: `for: 1m` (`ModelPortGatewayDown`, `ModelPortDBFailClosed`) |
 | **보안(S4) 경보** | PII 유출 0건, 유출 키 탐지 | `sum by (dept) (increase(modelport_pii_blocked_total[5m])) > 10` / `increase(modelport_auth_failures_total[5m]) > 20` | `page`(`ModelPortPIIBlockSpike`) / `ticket`(`ModelPortAuthFailureSpike`), `for: 1m` |
 
 ### 4.3 부하 실험 — ① 110s 합산 비교 · ② 통제 `2×2` 요인 실험 · ③ Open-Model · ④ cgroup v2 CPU 스로틀링
@@ -344,23 +335,23 @@ W09 수업 기준에 따라 **선언적 멱등성(`No changes.`)**, **수평 확
 | 응답 지연 `p50 / p95 / p99` | `413.48 / 469.63 / 508.75 ms` | **`372.28 / 450.03 / 488.24 ms`** | `p95 -4.2%` (`< 500ms`) | *`354.2 / 423.7 / 433.2 ms`* |
 | **시험 구간 HTTP 비-200 오류** *(k6)* | `0.00%` (`0 / 3,107`) | **`0.00%` (`0 / 3,556`)** | 110s 시험 오류 0건 | *`0 / 3,594`* |
 | **30일 가용성 SLO 목표 `99.5%`** | **미측정** *(장기 누적 미확보)* | **미측정** *(장기 누적 미확보)* | 단기 시험과 엄격 분리 | *미측정* |
-| 실제 캐시 적중률 (`Cache: HIT`) | `0.00%` (`OFF`) | **`34.39%`** | 목표 반복률 `35%` 부합 | *`33.67%`* |
-| 요청당 평균 모의 비용 (`USD/req`) | `$0.000243` | **`$0.000167`** | **`-31.3%`** 즉시 절감 | *`$0.000170`* |
+| 실제 캐시 적중률 (`Cache: HIT`) | `0.00%` (`OFF`) | **`34.39%`** | 설정한 반복 비율 35% | *`33.67%`* |
+| 요청당 평균 모의 비용 (`USD/req`) | `$0.000242739` | **`$0.000167498`** | **`-31.0%`** | *`$0.000170`* |
 
 #### (B) W13 통제 `2×2` 요인 실험 — 앱 수평 확장(1→2대) vs Redis 캐시(OFF→ON) 기여도 분리
-동일 입력·동일 `REPEAT_RATIO=0.35`·동일 `model=frontier`·동일 시간(`MODE=short 75s`, `10→30→60 VU`)·**매 실험 직전 `Redis FLUSHDB` 초기화** 조건에서 4개 조합을 전수 실측했다(`evidence/w13_factorial_2x2.log`, `evidence/k6_fac_*.json`, `2026-12-09 13:12~13:18Z`).
+앱 수와 캐시 사용 여부를 조합해 네 조건을 한 번씩 측정했다. 모델은 frontier, 반복 질문 설정은 35%, 가상 사용자는 30명에서 60명으로 늘렸고 조건별로 75초씩 실행했다. 각 실행 전에 Redis를 초기화했다. 실험 로그에는 마케팅·개발·재무팀, 현재 재실행 스크립트에는 개발·재무팀이 적혀 있다. 당시 요청별 부서 구성과 순서는 확인할 수 없어 완전히 같은 부하에서의 인과효과로 단정하기 어렵다. 아래 표는 `evidence/w13_factorial_2x2.log`와 `evidence/k6_fac_*.json`을 바탕으로 반올림 전 수치로 계산했다.
 
 | 실험 조건 (`75s`, 매 실행 전 `FLUSHDB`) | 총 요청 | `RPS` | `avg (ms)` | `p95 (ms)` | `p99 (ms)` | 시험 오류 | 캐시 적중 | 모의 단가 (`USD/req`) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **① `1app_off`** (`1 App · 캐시 OFF`) | `2,615` | `34.40` | `409.36` | `467.10` | `512.93` | `0/2,615` | `0.00%` | `$0.000242` |
 | **② `1app_on`** (`1 App · 캐시 ON` — **캐시 단독**) | **`2,911`** | **`38.39 (+11.6%)`** | **`288.30 (-29.6%)`** | `461.99 (-5.1ms)` | `511.57` | `0/2,911` | **`32.26%`** | **`$0.000170 (-29.8%)`** |
-| **③ `2app_off`** (`2 Apps · 캐시 OFF` — **서버 증설 단독**) | `2,639` | `34.96 (+1.6%)` | `401.54 (-1.9%)` | **`459.07 (-8.0ms)`** | **`501.15 (-11.8ms)`** | `0/2,639` | `0.00%` | `$0.000242 (0.0%)` |
+| **③ `2app_off`** (`2 Apps · 캐시 OFF` — **서버 증설 단독**) | `2,639` | `34.96 (+1.6%)` | `401.54 (-1.9%)` | **`459.07 (-8.0ms)`** | **`501.15 (-11.8ms)`** | `0/2,639` | `0.00%` | `$0.000242 (-0.2%)` |
 | **④ `2app_on`** (`2 Apps · 캐시 ON` — **결합**) | **`2,926`** | **`38.70 (+12.5%)`** | **`282.84 (-30.9%)`** | **`451.94 (-15.2ms)`** | **`490.18 (-22.8ms)`** | `0/2,926` | **`31.61%`** | **`$0.000175 (-27.7%)`** |
 
-> **인과관계 분리 결론 (W13 통제 요인 분석)**: ① **Redis 캐시**가 평균 지연 감소(`-29.6%`)와 Closed-Model 처리량 상승(`+11.6%`)의 **약 90%**, 그리고 요청당 모의 단가 절감(`-29.8%`)의 **100%**를 주도한다. ② **앱 2대 수평 확장**은 현재 60 VU 구간(Edge CPU 피크 `<= 31%`, 업스트림 I/O 대기 지배)에서 평균 지연 기여는 작지만(`-1.9%`), **꼬리 지연(`p95 -8.0~10.1ms`, `p99 -11.8~21.4ms)` 완화**와 **N+1 무중단 가용성(S1)**을 담당함을 수치로 분리 입증했다.
+> **무엇이 빨라졌나** · 앱이 한 대일 때 캐시를 켜면 평균 지연이 29.6%, 요청당 모의 비용이 29.8% 줄고 처리량이 11.6% 늘었다. 캐시 설정을 고정하고 앱을 두 대로 늘리면 p95는 캐시를 끈 경우 8.03ms, 켠 경우 10.05ms 줄었다. 각 조건을 한 번씩 측정했으므로 반복 시행에서 같은 차이가 날지는 확인이 필요하다.
 
 #### (C) W13 Open-Model 도착률 시험 (`MODE=open`, `ramping-arrival-rate 15 → 35 → 55 req/s`)
-Closed-Model(`ramping-vus`)의 응답시간-처리량 결합 한계를 보완하기 위해 고정 도착률 Open-Model 시험을 수행했다(`evidence/k6_open_model.json`, `95s`). 총 **`2,812`건** 처리(`평균 29.65 req/s`, **피크 `55 req/s`**), **`dropped_iterations = 0`**, 시험 오류 **`0.00% (0/2,812)`**, `avg 278.20ms`, **`p95 453.42ms` (`< 500ms` 통과)**, `p99 475.59ms`, 캐시 적중 `33.11%`로 55 RPS 피크에서도 요청 유실 없이 안정 처리함을 실증했다.
+Closed-Model(`ramping-vus`)의 응답시간-처리량 결합 한계를 보완하기 위해 단계별 도착률을 지정한 Open-Model 시험을 수행했다(`evidence/k6_open_model.json`, `95s`). 총 **`2,812`건** 처리(`평균 29.65 req/s`, **피크 `55 req/s`**), **`dropped_iterations = 0`**, 시험 오류 **`0.00% (0/2,812)`**, `avg 278.20ms`, **`p95 453.42ms` (`< 500ms` 통과)**, `p99 475.59ms`, 캐시 적중 `33.11%`로 55 RPS 피크에서도 요청 유실 없이 안정 처리함을 실증했다.
 
 #### (D) W12 · W13 컨테이너 CPU Limit 스로틀링 통제 실험 (`evidence/w13_cpu_throttling.log`)
 W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 환경에 직접 재현했다. 단일 `edge-app-1:8000` 게이트웨이에 **100% 캐시 적중(`REPEAT_RATIO=1.0`) CPU 바운드 부하(`60 VU`, `35s`)**를 가하며 `GATEWAY_CPU_LIMIT`만 `0.25` vs `1.00`으로 변경하고 커널 `cpu.stat`를 직접 계측했다.
@@ -387,9 +378,9 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 | 단계 (검증 범위 엄격 분리) | 실행 및 관측 내용 | 실측 수치 / 시각 (`UTC`) |
 |---|---|---|
 | **① 존재·복제 확인** | `data-core-1` 카나리 5행(`pg-failover-canary-1..5`) 커밋 → `pg_stat_replication` 조회 | `192.168.10.21 \| streaming \| async \| sent=flush=replay=0/5964678 \| replay_lag_bytes=0`, Standby `t\|5` |
-| **② Primary 단독 중단** | `data-core-1` `postgres` 컨테이너만 중단 (Redis 생존 분리 드릴) | `T0 = 13:26:34Z` → VIP 채팅 호출 **Fail-Closed `HTTP 503`** (미청구 호출 `0건`) |
+| **② 주 데이터베이스 중단** | Redis는 유지하고 `data-core-1`의 PostgreSQL만 중단 | 13:26:34 UTC에 중단하고 내부 VIP에서 HTTP 503 응답을 확인했다. |
 | **③ Standby 승격** | `data-core-2`에서 `SELECT pg_promote(true, 60)` 실행 | `T1 = 13:26:38Z`, `pg_is_in_recovery=f`, **DB 승격 소요 `4초`** |
-| **④ 무재기동 자동 쓰기 복귀** | **게이트웨이 재기동·`.env` 수정 0회** — `psycopg 3` (`PG_HOST=.20,.21`, `target_session_attrs=read-write`) 자동 Primary 발견 | `T2 = 13:26:46Z` 첫 `HTTP 200` (**종단 간 쓰기 RTO `12초`**) → **`edge-app-1(:443)` & `edge-app-2(:8443)` 모두 `data-core-2`에 신규 감사 행(`id=31093, 31094, 31095`) 기록** |
+| **④ 쓰기 재개** | 게이트웨이를 재시작하지 않고 두 주소에서 쓰기 가능한 DB를 탐색 | 13:26:46 UTC에 내부 VIP에서 첫 쓰기 성공(12초). 이후 두 외부 경로도 각각 성공했다. 새 주 서버의 감사 행은 31093~31095다. |
 | **⑤ 데이터 무결성 & 한계** | 승격 후 `data-core-2` 카나리 조회 | **`5/5` 사전 카나리 무손실 (`acknowledged_writes_lost_in_trial = 0`)** *(※ 비동기 복제 특성상 네트워크 단절·디스크 급사 시 절대 RPO=0 보장은 아님)* |
 
 ---
@@ -442,14 +433,14 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 1. **개발 시점 CLI 하네스 (`.claude/settings.json`)**: `deny`로 `terraform.tfvars`, `tf.plan`, `tfplan.json`, `**/*.tfstate*`, `.env`, `*.pem`, `*.key` 읽기 및 `terraform destroy`/`rm -rf`를 원천 차단하고, `ask`로 `terraform apply`/`git push`를 사람 승인에 묶으며, `allow`로 `fmt/validate/plan/pytest/trivy/conftest/gitleaks` 읽기 검증만 자동 허용한다.
 2. **런타임 AIOps SRE 에이전트 (`app/gateway/agent.py`, `pydantic-ai-slim==2.79.0`)**: 읽기 전용 4종(`inspect_cluster_health`·`inspect_finops_ledger`·`inspect_security_signals`·`search_ops_second_brain`, 실제 `backends` 및 ADR/포스트모템 근거 반영)은 자율 실행하되, 상태 변경 3종(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)은 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**(`DeferredToolRequests`/`DeferredToolResults`)와 **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`**로 묶어 운영자 승인 없이는 단 한 건의 변경도 실행되지 않게 강제하며, 승인/반려 결과는 비식별 요약 레코드(`HITL-*`)로 세컨드 브레인에 자동 기록된다.
 
-### 6.2 AI 결과물 검증 절차 및 실제 AI 오류 포착·교정 사례 (총 14건)
-모든 AI 산출물은 ① 과제 안내서·W01~W14 교안 원문 대조 → ② 자동 게이트(`pytest`, Blocking `trivy`, `gitleaks`, `promtool`, `conftest`) → ③ Solid Cloud 실환경 실측 및 **독립 AI 레드팀 심사 + 실브라우저 DOM 감사**로 검증했으며, 실제로 AI가 틀렸거나 누락했던 **14건**을 포착·교정했다(`ai-log.md` 전문 수록).
+### 6.2 AI 결과물 검증 절차 및 실제 AI 오류 포착·교정 사례 (총 15건)
+AI가 제안한 구성은 과제 안내서와 수업 자료에 대조했다. 코드는 단위 시험과 CI로 검사하고, 가상머신 구성과 장애 결과는 12월 9일 시험 로그로 확인했다. 이후 수정한 콘솔은 로컬 브라우저에서 검증했다. 다음 표에는 문제를 발견한 근거와 수정 과정을 정리했다.
 
 | # | 단계 | AI의 잘못된 제안/코드 | 포착 방법 | 교정 조치 및 검증 |
 |---|---|---|---|---|
 | **1** | 기획 심사 | D-7 지연 시 *"웹 콘솔로 VM 만들고 실패 원인만 적으라"* 제안 | 안내서 PDF 3·7쪽 원문 대조 | 즉시 폐기 → W09 공식 `cloudstack ~> 0.5.0` 100% IaC 고정 |
 | **2** | 교차 리뷰 | `cloud-init.tftpl` `ufw port 80/tcp` 오문법 & `keepalived_script` 누락 | `keepalived.conf.tmpl` 대조 | `port 80 proto tcp` 교정 + 시스템 계정 생성 |
-| **3** | 단위 테스트 | `redis-py 8.x` 기본 재시도로 Redis 다운 시 **7.6초 지연** | 닫힌 포트 실측 테스트 | `Retry(NoBackoff(), 0)` + 5s 서킷브레이커 → **`<= 0.25s`** |
+| **3** | 단위 테스트 | `redis-py 8.x` 기본 재시도로 Redis 다운 시 **7.6초 지연** | 닫힌 포트 실측 테스트 | `Retry(NoBackoff(), 0)` + 5s 서킷브레이커로 재시도 대기 제한 |
 | **4** | 보안·테스트 | SQLite 동시성 플래키 단정 & 메트릭 help `gitleaks` 오탐 | 반복 `pytest` + `gitleaks` | 20스레드 Barrier 불변식 검증 + 더미 키 런타임 조립 (`0 leaks`) |
 | **5** | GitHub CI | 삭제된 구버전 `trivy-action@0.28.0` 핀 지정 | `gh run watch` 실패 로그 | 공식 현행 태그 `v0.35.0` 교체 후 CI GREEN |
 | **6** | 실배포 | `cloudstack_egress_firewall` `0.0.0.0/0` & VR 생성 경합(`API 530`) | Solid Cloud `apply` 실오류 | 출발지 `192.168.10.0/24` + `depends_on` 추가 |
@@ -461,6 +452,7 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 | **12** | **5-VM 확장 & Codex 4건 교정** | ① `console.html` HTTP 422 `idempotency_payload_mismatch`를 PII 차단으로 오집계 & 로컬 백엔드 고정 표기, ② 110s 무오류를 30일 SLO PASS로 혼동·2요인 동시 변경, ③ `pg_stat_wal_receiver.received_lsn` PG16 미존재 컬럼 SQL 오류, ④ `package_submission.ps1` `data-standby.yml` 누락 | 동료 Codex 실브라우저 재현 + Claude/GPT-6 리뷰 + 5-VM 실배포 로그 | ① `console.html`/`main.py`/`agent.py` 교정 + Playwright E2E PASS, ② `2×2` 통제 실험 & 30일 SLO 미측정 분리, ③ `flushed_lsn` 교정 후 5-VM 전 항목 완주, ④ 패키저 보강 |
 | **13** | **SEED v3 토큰화 & 운영 3축 GPT-6 심사** | ① v6 콘솔 `26/27색`(크림색 배경)·`12종` 반픽셀 타이포 및 라이트 경고색 `#9b7821` AA 대비(`3.9:1`) 미달, ② `search_brain` 기본 스코프·HITL `admin_only` 미분리·임의 `X-Workflow-ID` 메모리 증가 위험, ③ `mock` 모드 `fault_status()` 미갱신 및 마크다운 밑줄 삭제 | Playwright DOM 감사 + `gpt-6.2-sol` 사전/사후 심사 + `pytest`/캡처 검수 | ① SEED v3 12색(`#785806` `6.2:1` AA 전량 통과)·7타이포·4반경·바이트 해시 CSP 검증, ② `allowed_scope` 필수·`admin_only` 격리·화이트리스트 상한·`node_local_in_memory` 명시(`80/80 PASS`), ③ `fault_status()`·정규식·레이아웃 교정 |
 | **14** | **수치·UI 전수 감사 & `ADR-007` 확장** | ① SVG 구 수치(`12타깃/75건/4게이트`)·미사용 `prototypes/`(`$128`) 잔존, ② `console.html` 백틱 노출 6곳 & `ops_hub.py` 불릿 파서 중복 접두사, ③ Grafana `429 No data` 정상 동작과 `0 No data` 문구 불일치 | 정적 감사 스크립트 + Chrome 시각 검수 + `pytest` | ① 전 SVG·문서 수치 통일 및 화이트 캔버스 재설계, ② `<code class="code-chip">`·Lucide 아이콘·불릿 파서 교정, ③ W06·W13 카운터 설명 정정 및 `ADR-007` 2계층 거버넌스 추가 |
+| **15** | 최종 검수 | 예산 시험에서 인증·통신 오류도 한도 초과로 집계. 3초를 제외한 키 시험을 1초 이내 차단으로 해석 | 오류별 화면과 k6 스크립트 대조 | 응답 원인별 집계, 최초 차단 시간 미측정 표시, 반올림 전 비용 재계산 |
 
 ---
 
@@ -481,71 +473,77 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 | **35% (목표)** | **`$3,960.00`** | **`$2,239.38`** | **`$202.00`** | **`$2,441.38`** | **`$1,518.62`** | **`38.3%`** | **`$0.488`** |
 | **50%** | `$3,960.00` | `$1,722.60` | `$202.00` | `$1,924.60` | `$2,035.40` | `51.4%` | `$0.385` |
 
-- **손익분기 해석**: sLLM 오프로딩이 전혀 없는(0%) 보수적 조건에서도 캐시 적중률이 **`5.10%`(= `$202 / $3,960`)만 넘으면** 5-VM HA 인프라 고정비를 완전히 회수한다. 목표 반복률 35%(실측 `34.39%`) 달성 시 연간 **`$18,223`** 규모의 순절감과 동시에 PII 0건 유출·예산 초과 0건·Edge/DB HA 거버넌스를 함께 확보한다.
+- 월 고정비 202달러를 캐시만으로 회수하려면 기준 비용 3,960달러의 약 5.10%를 절감해야 한다. 사용자가 5,000명이고 캐시 적중률이 35%, 남은 토큰 중 경량 모델 전환 비율이 15%라면 월 1,518.62달러, 연간 약 18,223달러를 절감할 것으로 추정한다.
 
 ### 7.2 10배 상용 확장 로드맵 (5,000명 → 50,000명 · 월 1,100만 건) 및 잔여 한계 해소
 | 예상 병목 / 잔여 한계 | 현재 5-VM HA 구조의 한계 | 10배 확장(5만 명) 상용 해법 | 기대 효과 |
 |---|---|---|---|
 | **1. PG16 비동기 복제·수동 승격 & 행 잠금** | `async` WAL 복제 + 수동 `pg_promote()` + 부서 행 `FOR UPDATE` 직렬화 | **Patroni + etcd 자동 승격 HA** + **하이브리드 원장(Redis Cluster 버킷 + PG 배치 정산)** | 무인 DB 페일오버 `RTO <= 30s`, 쓰기 10배 확장 |
 | **2. Redis 7 단일 노드 포화** | `data-core-1` 단일 인스턴스(`256MB`, 장애 시 `BYPASS`) | **Redis Sentinel / Cluster (3샤드)** + 부서별 LRU 쿼터 분리 | 캐시 가용성 99.95%, 대용량 워킹셋 유지 |
-| **3. Keepalived 선점형 VRRP & 정적 2 Edge** | L3 VIP 전환 시 in-flight TCP reset(`2.65%`) · 외부 `443` 단일 PF | 단기: Keepalived **`nopreempt`** / 상용: **매니지드 ALB/NLB + K8s HPA** | 무중단 롤링 배포, 피크 자동 탄력 확장 |
+| **3. Keepalived 선점형 VRRP & 정적 2 Edge** | 동시 장애 중 연결 초기화 15건과 시간 초과 9건 · 외부 `443` 단일 PF | 단기: Keepalived **`nopreempt`** / 상용: **매니지드 ALB/NLB + K8s HPA** | 전환 시 연결 실패 감소 기대 |
 | **4. 정규식 PII 경계 & `model-ops-1` 단일** | 구조화 PII 중심 · Alertmanager 미배치 · 단일 Ops 호스트 | **Stage 2.5 한국어 NER/DLP(Presidio/KoNER)** + **Alertmanager(Slack/PagerDuty) + 관측 이중화** | 문맥 기밀 커버리지 확대 + E2E 알림 자동화 |
-| **5. 자체서명 TLS & 내부 평문 구간** | 내부 `:8000/:5432/:6379` 비TLS · 정적 `.env` | **사내 CA/ACME + HSTS**, **PG `sslmode=verify-full` + mTLS**, **Vault/KMS 동적 시크릿** | ISMS-P / ISO 27001 감사 요건 충족 |
+| **5. 자체서명 TLS & 내부 평문 구간** | 내부 `:8000/:5432/:6379` 비TLS · 정적 `.env` | **사내 CA/ACME + HSTS**, **PG `sslmode=verify-full` + mTLS**, **Vault/KMS 동적 시크릿** | 내부 구간 암호화와 접근 이력 관리 강화 |
 
-### 7.3 산업 도메인 확장 레퍼런스 — 정량 예측(Custom ML · Read-Only 뷰)과 생성형 LLM 리포팅(AI Gateway) 2계층 거버넌스 (`ADR-007`)
-제조·식품·유통(CPG) 기업의 원자재 시황 예측·구매 의사결정이나 재무 손익 분석처럼 **수치 정확도가 생명인 업무**를 단일 프롬프트 LLM 호출로 처리하면 환각(Hallucination) 수치 생성과 ERP 원천 단가·거래처 기밀 유출이 동시에 발생한다. 이를 방지하기 위해 AWS AI x Industry Week 2025 공개 CPG MLOps–LLM 아키텍처 패턴을 W01~W14 수업 원리로 재해석해 **결정론적 정량 예측 계층(Tier 1)**과 **통제형 LLM 의사결정 리포팅 계층(Tier 2, `ModelPort Lite`)**을 엄격히 분리했다(`docs/ADR.md` `ADR-007`, `app/gateway/ops_hub.py` 합성 CPG 표준 템플릿 2종).
+### 7.3 식품 구매팀이 원재료 시황을 요약한다면
+구매팀이 매일 아침 코코아와 원유 가격 변동을 요약하는 상황을 가정했다. 같은 시황 보고서를 여러 사람이 요청하면 추론 비용이 반복해서 발생한다. 이때 거래처별 계약 단가가 질문에 섞이면 외부 전송 위험도 생긴다. 그래서 예측값을 계산하는 일과 설명을 작성하는 일을 분리하고, 게이트웨이는 질문의 전달 범위와 비용을 관리하도록 설계했다.
 
 ![정량 예측(Custom ML) 읽기 전용 뷰와 전사 AI 어시스턴트 거버넌스 2계층 레퍼런스 구조도](diagrams/cpg-mlops-llm-governance.svg)
 
-| 수업 원리 | Tier 1: 정량 예측 · 데이터 계층 *(레퍼런스 / `SELECT` 전용 뷰)* | Tier 2: 생성형 LLM 리포팅 거버넌스 *(5-VM 실측 `ModelPort Lite`)* | 분리 설계 효과 |
+| 수업 원리 | 구매 업무에 적용할 설계 | 게이트웨이에서 구현한 기능 | 검증 범위 |
 |---|---|---|---|
-| **W01 · W07 망분리 & 최소권한** | 사내 VPN·단일 엔드포인트 뒤에서 ERP·기상·환율 정제 후 예측값·오차율(`MAPE`)·피처 기여도만 **`SELECT` 전용 뷰**로 노출 (원천 DB 쓰기·DDL 권한 0) | 외부 LLM으로 나가기 전 **Step 1 인증 → Step 2 PII·기밀 정규식 `422` 차단(원문 미저장)** 강제 | LLM 프롬프트 주입이나 오작동이 사내 기간계 원천 DB로 전이되는 경로를 물리·권한 양면에서 차단 |
-| **W05 · W13 정량 지표 고정 & 부서 캐시** | 최근월물·원월물 예측치와 3개월 누적 `MAPE`, 피처 가중치 변동을 결정론적 배치 파이프라인이 산출 | 아침 시황·판촉 회의 전 동일 정량 스냅샷 요약 질의를 `mp:v1:{dept}:{model}:{ver}:{sha256}`(TTL 600s)로 캐싱 (`HIT $0`, `26.9ms`) | LLM의 임의 산술 계산(환각)을 금지하고 부서 내 반복 브리핑 비용·지연을 동시 절감 |
-| **W04 · W14 복합 장애 내성 & HITL** | 정량 배치 지연·결측 시 이전 검증 스냅샷 유지 | 주력 `frontier` 장애 시 경량 `sllm` 1회 자동 폴백, 예산 폭주 시 `FOR UPDATE` `429` 방어, 운영 변경은 `PydanticAI` `requires_approval=True` 승인 후 실행 | 외부 LLM 장애나 부서 예산 소진이 정량 데이터 파이프라인이나 타 부서 업무로 번지지 않음 |
+| W01·W07 망 분리와 최소 권한 | 거래처별 원가는 사내에 두고 요약한 값만 읽도록 권한을 제한한다. | 부서 인증 후 개인정보 패턴을 검사한다. | 정규식으로 계약 단가 같은 업무 기밀을 모두 식별할 수는 없다. |
+| W05·W13 캐시와 지표 | 기준일과 자료 버전을 질문에 넣어 새로운 시황과 이전 시황을 구분한다. | 부서와 모델별로 같은 질문의 답변을 재사용한다. | 개발팀에서 두 번째 요청은 26.88ms였다. 재무팀은 같은 문장으로 새 답변을 받았다. |
+| W04·W14 장애 대응 | 시황 갱신이 늦어지면 이전 기준일을 표시하고 담당자가 게시를 결정한다. | 주력 모델 장애 때 경량 모델로 전환한다. 운영 도구의 변경 작업에는 승인 절차가 있다. | 모델 장애 시 대체 응답을 시험했다. 구매 결정이나 ERP 갱신은 시험하지 않았다. |
 
-> *(※ 범위 구분 고지: 본 과제에서 Solid Cloud 5-VM 실측으로 구축·검증한 범위는 우측 Tier 2 **`ModelPort Lite` AI 게이트웨이 및 공유 원장 인프라**이며, 좌측 Tier 1 시계열 ML 학습 파이프라인은 외부 상용 데이터 라이선스·상표 비사용 원칙[과제 안내서 6쪽]에 따라 100% 합성 `SELECT` 전용 정량 스냅샷 템플릿[`mkt-cpg-cost-margin-brief-v1`, `fin-cpg-commodity-hedge-v1`]과 레퍼런스 아키텍처로 연결했다.)*
+원자재 차트의 가격과 예측 오차는 합성 예시다. Solid Cloud에서 측정한 범위는 오른쪽의 게이트웨이와 공유 원장이다. 왼쪽의 ERP 연동, 예측 모델 학습과 읽기 전용 데이터 뷰는 확장 설계다. `docs/ADR.md`의 ADR-007에 설계 근거를 기록했다.
 
 ---
 
-## 8. 시나리오 대응 — S1(동시 복합 장애 + PG16 페일오버) + S4(클린 보안 사고) (배점 20점)
+## 8. 시나리오 대응 · 서비스 장애와 키 유출 (배점 20점)
 
-필수 요건(S1 또는 S4 포함 2개 이상)을 상회해 **S1(Before 단일 Edge 중단 vs After 동시 20-VU 복합 장애 + Redis BYPASS + PG16 Primary→Standby 무재기동 페일오버)**과 **S4(5-VM 클린 보안 재실측 + `inactive→pending→firing` 전이 + Egress 차단)** 두 시나리오를 모두 W14 표준 **7섹션 + `5 Whys` 근본 원인 분석 + 원인 3분류 + `Terraform HCL diff` 재발 방지 코드** 규격으로 실측·작성했다(`scenarios/S1_failover_postmortem.md`, `scenarios/S4_security_postmortem.md`).
+두 상황에서 판단 기준을 다르게 잡았다. S1에서는 사용자가 끝까지 답변을 받았는지 확인했다. S4에서는 유출된 키가 더 이상 통하지 않는지, 경보가 언제 울렸는지 각각 확인했다. 시간대별 기록과 후속 조치는 `scenarios/S1_failover_postmortem.md`와 `scenarios/S4_security_postmortem.md`에 담았다.
 
-### 8.1 시나리오 S1 — Before(`20s` 전면 중단) vs After 동시 2중 장애(Edge+업스트림) + 분리 드릴(Redis · PG16 페일오버)
+![S1의 장애 대응과 S4의 키 교체 절차 · 경보 발령과 예약 교체는 별도 측정](diagrams/scenario-response.svg)
+
+### 8.1 S1 · 서버와 모델이 함께 멈췄을 때
 - **실측 개요 (`2026-12-09 13:21:14 ~ 13:26:48 UTC`, ※ 외부 NAT `:443/:8443`은 정적 포워딩 제약이 있어 VIP 전환은 내부망 `192.168.10.100` 기준 실측, 동시 장애는 Edge+업스트림 2종이며 Redis·PG16은 독립 분리 드릴)**:
   1. **S1a 개선 전 대조군 (`evidence/s1_before_single_edge.log`)**: 단일 Edge 직접 경로(`https://192.168.10.10/healthz`)에서 `edge-app-1` 전체 중단 → `13:21:20Z~39Z` **19/28회 연속 `HTTP 000` (`20초` 전면 중단)**.
   2. **S1b 개선 후 동시 2중 장애 (`evidence/s1_curl_probe.log`, `s1_simultaneous_drill.log`, `s1_simultaneous_k6.json`)**: `20 VU` 실시간 채팅 부하(`905`건)가 흐르는 **동시에** `edge-app-1` 전체 스택 중단 + `mock-frontier force_503=true` 주입.
      - 내부 VIP `/healthz` 1초 프로브: **`55/55 HTTP 200` (실패 0건)**, `ip -4 addr` VIP 소유권 `edge-app-1 → edge-app-2 → edge-app-1` 전환 확인.
-     - 동시 20-VU 실시간 채팅: **`881/905 (97.35%) HTTP 200`**, **HTTP `5xx` 0건 · HTTP `429` 0건** *(전체 비-200 실패율 `2.65%` = `24`건은 `13:22:15Z` VRRP 전환 및 `13:22:58~59Z` 선점형 Failback 순간의 진행 중 HTTP/2 TCP 소켓 reset/timeout — 이로 인해 k6 `http_req_failed`/`checks` 임계값은 **`FAIL`** 판정되었으며 Keepalived `nopreempt` 튜닝 교훈을 도출)*, **`396`건 `frontier→sllm` 자동 폴백**, **성공 응답(`expected_response:true`) `p95 = 434.03ms` (`PASS` < 500ms)** / 전체 요청(TCP reset 포함) `p95 = 438.55ms`.
-  3. **S1c Redis 분리 드릴 & S1d PG16 비동기 Primary→Standby 분리 드릴**: Redis 중단 시 **`HTTP/2 200` (`Cache: BYPASS`)**; PG16 Primary 단독 중단 시 **Fail-Closed `HTTP 503`** → `data-core-2` `pg_promote(true, 60)` **`4초`** → **게이트웨이 무재기동·`.env` 무수정 자동 쓰기 복구 `12초`**(`edge-app-1`/`edge-app-2` 모두 `id=31093~31095` 기록, **`5/5` 사전 카나리 무손실**).
+     - 20명이 동시에 이용하는 조건에서 채팅 905건 중 881건이 성공했다. **성공률 97.35%로 사전 목표 99%에 미달**했다. 연결 초기화 15건과 시간 초과 9건은 앱의 HTTP 5xx 집계에 나타나지 않는다. k6의 오류율과 요청 검사 기준은 실패했다. 대체 모델은 396건을 처리했다. 성공 응답의 p95는 434.03ms로 500ms 기준을 충족했고, 전체 요청의 p95는 438.55ms였다. 상태 확인 요청은 실패가 없어 정확한 VIP 전환 소요 시간을 계산할 수 없었다.
+  3. **캐시와 DB를 각각 중단한 시험** · Redis가 멈췄을 때 캐시를 우회해 HTTP 200을 반환했다. 주 DB 중단 때는 HTTP 503을 관측했다. 대기 서버를 수동으로 승격하는 데 4초, 내부 VIP에서 쓰기가 처음 성공하기까지 총 12초가 걸렸다.
 
 | S1 개선 전후 비교 | 개선 전 (단일 Edge · 단일 DB · 폴백 없음) | 개선 후 (5-VM HA 실측) | 검증 근거 |
 |---|---:|---:|---|
 | Edge 중단 시 `/healthz` 가용성 | **`19/28 HTTP 000` (`20초` 전면 중단)** | **`55/55 HTTP 200` (실패 0건)** | `s1_before_single_edge.log` vs `s1_curl_probe.log` |
 | 동시 20-VU 채팅 + Edge 중단 + `frontier 503` | *미실측 (단일 Edge `/healthz` 20s 전면 `HTTP 000` 실측 기반 설계 대조; 폴백 미구현 시 `502`)* | **`881/905 (97.35%) HTTP 200`**, **`0 5xx`**, **`396`건 `sllm` 폴백**, 성공 `p95 434.03ms` (전체 `438.55ms`, k6 `failed/checks FAIL`) | `s1_simultaneous_drill.log` · `s1_simultaneous_k6.json` |
-| Redis 중단 시 응답 · 지연 | 로컬 기본 재시도 **`~7.6s`** | **`HTTP/2 200` (`Cache: BYPASS`)**, 로컬 Fail-Fast `<= 0.25s` | `s1_simultaneous_drill.log` · `test_cache.py` |
-| PG16 Primary 중단 시 보호 & 복구 | `pg_dump` 복원까지 쓰기 중단 | **Fail-Closed `503` (미청구 0건)** → `pg_promote` **`4s`** → **무재기동 쓰기 RTO `12s`** (`5/5` 카나리) | `evidence/pg_replication_failover.log` |
+| Redis 중단 시 응답 · 지연 | 로컬 기본 재시도 **`~7.6s`** | **`HTTP/2 200` (`Cache: BYPASS`)**, 로컬 단위 시험에서 최초 연결 실패 2초 미만, 차단기 작동 중 50ms 미만 | `s1_simultaneous_drill.log` · `test_cache.py` |
+| PG16 주 서버 장애 | 백업 복원에 의존 | HTTP 503 확인 후 수동 승격 완료까지 4초, 첫 VIP 쓰기 성공까지 12초. 사전 확인용 데이터 5건을 모두 조회했다. | `evidence/pg_replication_failover.log` |
 | W14 백업·복원 무결성 | 수동 복원 | `31,059`행 **`RPO 3s / RTO 2s`** · 5/5 테이블 SHA-256 `OK` · 변조 **`exit 2`** | `evidence/s1_backup_restore.log` |
 
 ![5-VM HA Grafana AX 포털 — S1 장애 내성(frontier 503 폴백 · Redis BYPASS · 5-VM CPU/RAM/Disk I/O 실시간 관측)](../evidence/grafana_ax_portal_infra.png)
 
-### 8.2 시나리오 S4 — 5-VM 클린 보안 재실측 (`1,821/1,821` 체크 100% · 카드 오탐 0건 · `pending → firing` 실측)
+### 8.2 S4 · 키 유출 대응과 개인정보 차단
 - **실측 개요 (`2026-12-09 13:23:35 ~ 13:25:52 UTC`)**: Luhn + `(?<![\d.])` 소수점 배제 및 영숫자 페이로드 교정을 완료한 `s4_attack.js` (`DURATION=85s`, `ROTATE_AT=20s`, 총 `1,677` 요청)를 5-VM 실환경에서 재실행하고 Prometheus `/api/v1/alerts`를 3초 주기로 폴링했다.
   - **k6 전 항목 100.00% 통과**: **`1,821 / 1,821` checks PASS (`0 failed`)** — `s4_pii_blocked=330`, `s4_pii_not_blocked=0`, `s4_leaked_key_ok_before_rotation=145`, **`s4_revoked_key_rejected=990`**, **`s4_revoked_key_accepted=0`**, `s4_guess_accepted=0`.
-  - **1차 4-VM 카드 오탐(`140건`) 완전 제거 & `330` vs DB `78` 집계 대조**: `s4_pii_blocked=330`은 로테이션 전(`[0s,20s]`) Step 2 PII **`HTTP 422` 차단 `78건`**(`audit_logs` 분포: **`api_key 24 · rrn 14 · phone 14 · email 14 · card 12`** — 소수점 오탐 **0건**)과, 로테이션 직후(`[20s,85s]`) Step 1 폐기 키 **`HTTP 401` 선차단 `252건`**의 합계이다(`78 + 252 = 330`). 원문 미저장은 `audit_logs` 원문 컬럼 부재 + `log_statement=none` + Redis 전체 키 및 **전체 값(`xargs -n1 redis-cli GET | grep -cE`) 전수 스캔 결과 `0건`**으로 입증했다(`evidence/s4_db_zero_raw_prompt.log`).
-  - **W06 경보 상태 전이 실측 (`evidence/s4_alert_transitions.log`)**: `13:23:35Z inactive` → `13:23:53Z pending (activeAt=13:23:51.588Z)` → `13:24:53Z firing`으로 `ModelPortPIIBlockSpike (page, mkt)`와 `ModelPortAuthFailureSpike (ticket)` 양쪽 모두 `for: 1m` 전이를 정확히 실증했다. *(※ 예약 로테이션 실행이며 Alertmanager 외부 통지는 미배치 범위 명시.)*
+  - **차단 근거** · 감사 테이블에는 API 키 24건, 주민번호·전화·이메일 각 14건, 카드 12건이 기록됐다. 합계 78건을 전체 330건에서 뺀 252건은 스크립트의 허용 조건을 바탕으로 인증 거부로 추정했다. 감사 테이블에는 원문 열이 없다. Redis에서는 키 10개를 표본으로 확인하고 저장된 값에서 합성 패턴 4개를 검색했다. 일치는 0건이었다. 교체 예정 시각 후 3초는 구 키 거부율 집계에서 제외했다.
+  - **경보와 조치 시점** · 13:23:35 UTC 첫 관측에서 18초 뒤 두 경보가 대기 상태가 됐고, 78초 뒤 발령됐다. 탐지 목표 3분 이내에 들었다. 키 교체는 미리 예약한 작업으로 시험 20초에 실행됐다. 경보를 보고 사람이 조치할 때 걸리는 시간과 외부 알림 전달은 미측정이다.
 
 | S4 보안 통제 항목 | 개선 전 (기본 / v1 1차 오탐) | 개선 후 (5-VM 클린 실측 + CI 5잡) | 검증 근거 |
 |---|---|---|---|
-| 합성 PII 차단 & 오탐 제거 | 기본 `0%` / v1 `card 140건` 오탐 | **`s4_pii_blocked=330`, `200` 통과 `0건`, 카드 오탐 `0건`(`card 12건`), DB/Redis 원문 `0건`** | `s4_attack_output.log` · `s4_db_zero_raw_prompt.log` |
-| 예약 로테이션 후 유출 키 차단 | 수동 교체·재기동 | **`/rotate` `< 1초` 내 구 키 `990/990` 전량 `401` (`s4_revoked_key_accepted=0`)** | `evidence/s4_attack_output.log` |
+| 합성 개인정보 요청 | 4대 시험에서 카드로 분류한 140건에 오탐 포함 | 330건 중 내용 검사에서 78건 차단, 인증 거부 252건 추정. Redis 값에서 지정한 4개 패턴 일치 0건 | `s4_attack_output.log` · `s4_db_zero_raw_prompt.log` |
+| 예약 로테이션 후 유출 키 차단 | 수동 교체·재기동 | **교체 예정 시각 3초 후부터 구 키 990건 모두 401. 최초 차단 지연 미측정** | `evidence/s4_attack_output.log` |
 | W06 경보 `PENDING → FIRING` | 탐지 불가 | **`13:23:35Z inactive → 13:23:53Z pending → 13:24:53Z firing`** 실측 | `evidence/s4_alert_transitions.log` |
 | 5/5 VM SSH/UFW · Egress · OPA | `99-` SSH · `protocol=all` | **5/5 VM `00-` SSH + VPN `ufw` 실측**, **TCP 25 `BLOCKED_OK`**, **OPA `R1~R5` 5/5 차단** | `vm_hardening_ufw_sshd.log` · `s4_db_zero_raw_prompt.log` |
 | 감사 원장 위변조 방지 | 일반 계정(`DELETE` 가능) | **`modelport_app` append-only (`INSERT/SELECT` 전용 — 실 PG16 CI `DELETE` 거부 실증)** | `sql/02-app-role.sh` · PG16 CI |
 
 ![5-VM HA Grafana AX 포털 — FinOps 부서별 예산·캐시 적중 및 S4 보안 가드레일(PII 5종 차단 · 401 급증) 실측 캡처](../evidence/grafana_ax_portal_security.png)
 
-> *(※ W06·W13 메트릭 해석: 위 화면의 `예산 차단 429 (부서별)` 패널에 표시된 `No data`는 스크랩 오류가 아니라, 해당 관측 시간창에서 예산 한도 초과(`HTTP 429`)가 `0건`이어서 부서 라벨이 붙은 Prometheus 카운터 시계열이 아직 초기화·방출되지 않은 정상 동작이다.)*
+> **관측 해석** · Grafana의 429 패널은 해당 구간에 시계열이 없어 `No data`로 표시됐다. 이 화면만으로 발생 건수를 알 수 없어 시험별 429 건수는 k6 로그와 함께 확인했다.
+
+### 8.3 회고
+
+처음에는 서버 상태 점검만으로 장애 대응을 설명하기 쉬웠다. 그러나 점검 요청 55회가 성공한 동안 채팅 24건이 실패했다. 다음 시험에서는 전환 전후의 요청을 같은 식별자로 추적하고, 재시도한 요청이 두 번 청구되지 않는지도 함께 확인해야 한다. 키 교체 시험에서도 예약한 조치와 경보 발령 사이의 시간을 분리해 기록해야 운영자가 대응한 시간을 제대로 평가할 수 있다.
 
 ---
 
@@ -560,9 +558,9 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 | **W04** | Nginx L7 리버스 프록시, 요청 분배, Stateless 앱 vs 공유 Data HA | L7 경로 분기표(`/metrics 404`, `/admin/ 5r/s`), Edge Active-Active 분산 집계, PG16 Standby 이중화 | `config/nginx/nginx.conf`, `w02_vm_resource_peaks.log` |
 | **W05** | 웹 캐시 vs 데이터 캐시, MISS→HIT 짝 비교, 멀티테넌트 격리 | Nginx 웹캐시 의도적 배제, `dev MISS 369ms → HIT 26.9ms($0) → fin MISS` + `2×2` 캐시 단독 분리 | `evidence/w05_cache_miss_vs_hit.log`, `w13_factorial_2x2.log` |
 | **W06** | Prometheus Pull·`up`, `PENDING→FIRING`, Alertmanager 분리 고지 | 13/13 타깃 `up`, `inactive→pending→firing` 실측 타임스탬프, Grafana 29패널(0건 구간 `429` 라벨 미방출 원리 확인), Alertmanager 미배치 고지 | `live_smoke_check.log`, `s4_alert_transitions.log`, `grafana_*.png` |
-| **W07** | 접근 경계·최소 권한, TLS 종료 전후 암호화 범위, 원문 미저장 증빙 | 5/5 VM `ufw` + `00-` SSH, TLS vs 내부 평문 표, `modelport_app`/`monitor`/`repl`, HTTP 422 분리 + `s4_db_zero_raw_prompt.log` | `vm_hardening_ufw_sshd.log`, `sql/02-app-role.sh`, `s4_db_zero_raw_prompt.log` |
-| **W08** | IaaS 책임 공유, Shift Left, OpenSSH first-match-wins, 포트폴리오 구조 | `00-modelport-hardening.conf`, 5잡 Shift-Left CI, `README` 구성도→ADR→실측 연결, 5-VM `$202/월` FinOps 차트 | `cloud-init.tftpl`, `README.md`, `diagrams/finops-sensitivity.svg` |
-| **W09** | Terraform 선언적 IaC, `count` 확장, `plan=0` 멱등성, `expunge=true`, State | 11/11 실생성, `plan -detailed-exitcode 0`, `edge_app 2→3` `exit 2`, `destroy 41s (0 state)`, v1 `506s` Cold RTO 보존 | `terraform_plan_nochange.log`, `terraform_scale_preview.log`, `terraform_destroy_5vm.log` |
+| **W07** | 최소 권한, 전송 암호화, 비밀정보 관리 | 관리자·부서 권한과 방화벽 규칙 분리, TLS 종료 구간 명시 | `vm_hardening_ufw_sshd.log`, `02-app-role.sh` |
+| **W08** | 진로 특강 · 포트폴리오 구성 | README에 구성도, 선택 이유, 장애 수정 내역, 로컬 재현 절차를 연결했다. | `README.md`, `docs/ADR.md` |
+| **W09** | Terraform 선언적 IaC, `count` 확장, `plan=0` 멱등성, `expunge=true`, State | 기존 자원 5개 확인·6개 추가, `plan -detailed-exitcode 0`, `edge_app 2→3` `exit 2`, `destroy` 11개 삭제, v1 `506s` Cold RTO 보존 | `terraform_plan_nochange.log`, `terraform_scale_preview.log`, `terraform_destroy_5vm.log` |
 | **W10** | 멀티스테이지 빌드, 레이어 캐시, 비루트 UID, 불변 커밋 태그, 볼륨 보존 | `cold 87s → cached 8s (-90.8%)`, `413MB`, `uid=10001`, `oci_revision=508118d`, `pip/setuptools=0`, Blocking `trivy image` | `evidence/docker_multistage_metrics.log`, `.github/workflows/ci.yml` |
 | **W11·W12** | 프로브 구분, `ConfigMap`/`Secret`(base64≠암호화), 자원 상한·CPU 스로틀링, K8s 비교 | `/healthz` vs `/readyz`, 5 Compose 자원 상한, **cgroup v2 `0.25 vs 1.00 CPU` `4.83× RPS` 실측**, K8s 미배포 개념 대응표 | `evidence/w13_cpu_throttling.log`, `docker-compose*.yml`, `REPORT.md` §2.4 |
 | **W13** | SLI/SLO/SLA, 30일 SLO 분리, Fast+Slow Burn, 통제 부하 실험(Closed/Open) | 110s `0/3,556` vs 30일 `99.5%` 미측정 분리, **`2×2` 통제 실험**, **Open-Model `dropped=0`**, Fast `14.4×`/Slow `6×` | `w13_factorial_2x2.log`, `k6_open_model.json`, `config/prometheus/alerts.yml` |
@@ -571,15 +569,17 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 
 ### A.1 Public GitHub 저장소 및 제출물 구조
 - **Public GitHub URL**: `https://github.com/Suya020504/modelport-lite` (`main` 브랜치, Gitleaks 0 leaks, CI 5/5 GREEN)
-- **제출 아카이브 구조** (`scripts/package_submission.ps1`로 금지 파일·시크릿 정규식 0건 자동 감사 후 패키징):
-  - `REPORT.md`, `REPORT.pdf` (1:1 동일 내용), `README.md`, `DESIGN.md`, `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `ai-log.md`, `THIRD_PARTY.md`, `docs/ADR.md`, `docs/INTERVIEW_FAQ.md`
+- **제출 파일** · 학번 폴더에 소스, 보고서, 시연 영상과 증빙을 넣었다. 패키징 시 금지 파일명과 텍스트 내 비밀정보 패턴을 검사한다.
+  - `docs/REPORT.md`, `docs/REPORT.pdf` (같은 원고에서 생성), `docs/demo.mp4`, `README.md`, `DESIGN.md`, `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `ai-log.md`, `THIRD_PARTY.md`, `docs/ADR.md`, `docs/INTERVIEW_FAQ.md`
   - `.claude/settings.json`, `.github/workflows/ci.yml`, `terraform/` (`tfvars`/`tfstate` 제외), `policy/`, `app/`, `config/`, `docker-compose*.yml` (`data-standby.yml` 포함), `scripts/`, `tests/`, `docs/`, `scenarios/`, `evidence/` (5-VM·SEED 감사 실측 43종 + `4vm_baseline_archive/` 12종)
 
 ### A.2 제3자(조교/평가자) 재현 실행 순서
 ```bash
-# 1. 로컬 단위·동시성·보안·SEED Doctor·운영 인사이트 3축·PydanticAI HITL 테스트 (80 passed; CI 실 PG16 2 passed = 82건)
-pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
+# 1. 저장소 루트 또는 압축을 푼 학번 폴더에서 실행한다. Python 3.12~3.13 기준. 종료할 때 Ctrl+C를 누른다.
+python -m pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -v
+python scripts/run_live_local.py --demo
+# 선택 검사. Python Playwright와 Chrome이 설치된 환경에서 실행한다.
 python scripts/audit_seed_design.py
 
 # 2. FinOps 5-VM HA($202/월) 민감도 분석 및 SVG 차트 재실행
@@ -592,16 +592,21 @@ terraform fmt -check -recursive && terraform validate
 terraform plan -out=tf.plan
 terraform show -json tf.plan > tfplan.json
 conftest test tfplan.json -p ../policy/
+# 생성·변경·삭제 목록과 사용 한도를 직접 검토한 뒤에만 적용한다.
 terraform apply tf.plan
 
-# 4. 5-VM 배포 · PG16 스트리밍 복제 · k6(합산/Open/CPU/2x2) · S1(Before/After 동시) · S4(클린) · 백업/복원 · PG16 페일오버 실측
+# 4. 전용 실습 환경에서만 실행한다. 전체 실험은 장애 주입과 DB 승격을 포함한다.
+# 두 번째 실험은 Redis 데이터를 초기화한다. 사전에 시험 환경과 데이터 범위를 확인한다.
 cd ..
 ./scripts/run_solidcloud_all.sh ~/.ssh/modelport_ed25519
 ./scripts/run_solidcloud_factorial.sh ~/.ssh/modelport_ed25519
 
-# 5. 보고서 PDF 재생성 및 제출 ZIP 패키징 (보안 감사 자동 실행)
+# 5. PDF 생성. ZIP 재생성은 Git으로 복제한 저장소에서만 실행한다.
 python scripts/build_report_pdf.py
-powershell -ExecutionPolicy Bypass -File scripts/package_submission.ps1
+# Windows PowerShell에서 본인의 학번과 이름을 입력하고 새 출력 폴더를 지정한다.
+$studentId = Read-Host "학번"
+$studentName = Read-Host "이름"
+powershell -ExecutionPolicy Bypass -File scripts/package_submission.ps1 -StudentId $studentId -StudentName $studentName -FolderMode student_name -OutputDirectory ./dist/final
 ```
 
 ### A.3 참고 자료 및 오픈소스 출처

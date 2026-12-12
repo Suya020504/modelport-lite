@@ -164,7 +164,7 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
         if hm:
             close_lists()
             lvl = len(hm.group(1))
-            cls = ' class="chapter-break"' if (lvl == 2 and re.match(r"^[0-9]+\.|^부록", hm.group(2))) else ""
+            cls = ' class="chapter-break"' if (lvl == 2 and re.match(r"^[1257]\.|^부록", hm.group(2))) else ""
             out.append(f"<h{lvl}{cls}>{_inline_md(hm.group(2), base_dir)}</h{lvl}>")
             i += 1
             continue
@@ -270,10 +270,10 @@ HTML_TEMPLATE = """<!doctype html>
 <style>
   @page {
     size: A4 portrait;
-    margin: 18mm 16mm 18mm 16mm;
+    margin: 15mm 15mm 17mm 15mm;
     @bottom-center {
       content: "ModelPort Lite · 단국대학교 인프라 설계 및 구축 최종 보고서 · " counter(page) " / " counter(pages);
-      font-family: "Pretendard", "Malgun Gothic", sans-serif;
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
       font-size: 8.5pt;
       color: #64748b;
     }
@@ -283,9 +283,9 @@ HTML_TEMPLATE = """<!doctype html>
   }
   * { box-sizing: border-box; }
   body {
-    font-family: "Pretendard Variable", "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    font-size: 9.8pt;
-    line-height: 1.6;
+    font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 9.6pt;
+    line-height: 1.52;
     color: #0f172a;
     margin: 0;
     padding: 0;
@@ -360,7 +360,7 @@ HTML_TEMPLATE = """<!doctype html>
     white-space: pre-wrap;
     word-break: break-word;
     font-size: 8pt;
-    line-height: 1.45;
+    line-height: 1.42;
     margin: 8px 0 12px 0;
     break-inside: avoid;
   }
@@ -372,24 +372,25 @@ HTML_TEMPLATE = """<!doctype html>
   }
   .tbl-wrap {
     margin: 8px 0 12px 0;
-    break-inside: avoid;
   }
   table {
     width: 100%;
     border-collapse: collapse;
     font-size: 8.6pt;
-    line-height: 1.45;
+    line-height: 1.42;
   }
+  tr { break-inside: avoid; }
+  th, td { overflow-wrap: anywhere; }
   th {
     background: #f1f5f9;
     color: #0f172a;
     font-weight: 700;
     border: 1px solid #cbd5e1;
-    padding: 5.5px 7px;
+    padding: 5px 6px;
   }
   td {
     border: 1px solid #cbd5e1;
-    padding: 5px 7px;
+    padding: 4px 6px;
     vertical-align: top;
   }
   tbody tr:nth-child(even) { background: #fafafa; }
@@ -409,6 +410,9 @@ HTML_TEMPLATE = """<!doctype html>
     display: block;
     margin: 0 auto;
   }
+  figure.fig img[src*="console_paper"], figure.fig img[src*="console_graphite"] { max-height: 99mm; }
+  h4 { break-after: avoid; }
+  p, li { orphans: 2; widows: 2; }
   figure.fig figcaption {
     margin-top: 6px;
     font-size: 8.4pt;
@@ -440,13 +444,13 @@ def build_pdf(md_path: Path, pdf_path: Path) -> None:
             browser,
             "--headless=new",
             "--disable-gpu",
-            "--no-sandbox",
+            f"--user-data-dir={tmp}/browser",
             "--allow-file-access-from-files",
             "--no-pdf-header-footer",
             f"--print-to-pdf={pdf_path.resolve()}",
             html_file.resolve().as_uri(),
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        res = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", check=False)
         if res.returncode != 0 or not pdf_path.exists():
             raise RuntimeError(f"Headless PDF generation failed (rc={res.returncode}): {res.stderr}")
 

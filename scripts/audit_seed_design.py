@@ -208,28 +208,41 @@ def main() -> None:
                 assert page.get_attribute("#prompt", "aria-invalid") == "true"
 
                 # 2. Run real scenarios on Tab 1 and explicitly assert on every scenario's rendered proof!
-                page.click('[data-s="cache"]')
-                page.wait_for_timeout(550)
+                # Inspecting a stage must never dispatch a demo or change the ledger.
+                page.fill("#prompt", "우리 팀의 AI 활용 교육 계획을 다섯 줄로 정리해 줘.")
+                for step in page.locator(".step-btn").all():
+                    step.click()
+                    assert page.is_visible("#stage-spec")
+                    step.click()
+                assert not page.locator("#log .feed-card").count()
+                page.click("#empty-tour-btn")
+                page.wait_for_selector("#log .compare-time")
                 feed_after_cache = page.locator("#log").inner_text()
-                assert "캐시 적재" in feed_after_cache and "$0 캐시 HIT" in feed_after_cache
+                assert "첫 번째 질문" in feed_after_cache and "$0 캐시 HIT" in feed_after_cache
+                assert page.locator("#log .compare-time svg").count() == 2
+                assert "synthetic answer" not in feed_after_cache
+                page.wait_for_timeout(350)
+                evidence_dir = REPO_ROOT / "evidence"
+                page.evaluate("window.scrollTo(0, 0)")
+                page.screenshot(path=str(evidence_dir / "console_paper_report.png"), full_page=False)
 
                 page.click('[data-s="budget"]')
-                page.wait_for_timeout(950)
+                page.wait_for_selector("#send:enabled")
                 ok_cells = page.locator('#log .race-cell[data-st="ok"]').count()
                 blk_cells = page.locator('#log .race-cell[data-st="blk"]').count()
                 assert ok_cells + blk_cells == 30 and ok_cells >= 1 and blk_cells >= 1
 
                 page.click('[data-s="pii"]')
-                page.wait_for_timeout(450)
+                page.wait_for_selector("#log .feed-card:first-child .pill:text('pii_detected')")
+                page.wait_for_timeout(350)
                 feed_after_pii = page.locator("#log").inner_text()
                 assert "pii_detected" in feed_after_pii and "HTTP 422" in feed_after_pii
 
-                # Capture Light Mode Tab 1 audit & screenshot (scroll to top so Band 1 & Band 2 charts are framed)
+                assert "900101" not in feed_after_pii and "900101" not in page.input_value("#prompt")
+                # Audit both themes after the three functional checks.
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(100)
                 tab1_light = page.evaluate(AUDIT_JS)
-                evidence_dir = REPO_ROOT / "evidence"
-                page.screenshot(path=str(evidence_dir / "console_paper_report.png"), full_page=False)
 
                 # Switch to Dark Mode on Tab 1 -> audit & screenshot
                 page.click("#theme-dark")
@@ -253,7 +266,7 @@ def main() -> None:
                 page.wait_for_timeout(200)
                 assert page.is_visible("#wf-active-bar")
                 page.click("#send")
-                page.wait_for_timeout(450)
+                page.wait_for_selector("#send:enabled")
                 page.click("#tab-ops")
                 page.wait_for_timeout(500)
                 wf_text = page.locator("#wf-list").inner_text()

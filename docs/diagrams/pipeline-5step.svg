@@ -48,7 +48,7 @@
   <rect x="28" y="242" width="186" height="64" class="fail"/>
   <text x="42" y="263" class="mono-bad">무효 / 폐기 키 → 401</text>
   <text x="42" y="281" class="txt">DB 장애 시 Fail-Closed 503</text>
-  <text x="42" y="297" class="txt">로테이션 &lt; 1초 즉시 차단</text>
+  <text x="42" y="297" class="txt">유예 후 구 키 990건 거부</text>
   <line x1="121" y1="206" x2="121" y2="240" class="arr-bad"/>
 
   <!-- Step 2 -->
@@ -57,7 +57,7 @@
   <text x="232" y="131" text-anchor="middle" class="pill-txt">인증</text>
 
   <rect x="252" y="84" width="186" height="122" class="card"/>
-  <text x="266" y="106" class="mono">STEP 02 (캐시 선행)</text>
+  <text x="266" y="106" class="mono">STEP 02 (캐시 조회 전)</text>
   <text x="266" y="126" class="step">PII 정규식·Luhn 차단</text>
   <text x="266" y="147" class="txt">주민번호·전화·이메일·카드</text>
   <text x="266" y="164" class="txt">API키 · 소수점 오탐 배제</text>
@@ -65,8 +65,8 @@
 
   <rect x="252" y="242" width="186" height="64" class="fail"/>
   <text x="266" y="263" class="mono-bad">PII 감지 → 422 차단</text>
-  <text x="266" y="281" class="txt">DB·Redis·로그 원문 0건</text>
-  <text x="266" y="297" class="txt">{dept, pii_type, ts}만 기록</text>
+  <text x="266" y="281" class="txt">원문 없이 차단 유형 기록</text>
+  <text x="266" y="297" class="txt">감사 로그에 부서·시각 포함</text>
   <line x1="345" y1="206" x2="345" y2="240" class="arr-bad"/>
 
   <!-- Step 3 -->
@@ -115,7 +115,7 @@
   <text x="938" y="126" class="step">모델 호출 · 폴백 · 정산</text>
   <text x="938" y="147" class="txt">1차: frontier 호출</text>
   <text x="938" y="164" class="txt">503/지연 → sllm 1회 폴백</text>
-  <text x="938" y="182" class="txt">출력 PII 마스킹 · 실비 정산</text>
+  <text x="938" y="182" class="txt">출력 PII 마스킹 · 비용 정산</text>
 
   <rect x="924" y="242" width="168" height="64" class="ok"/>
   <text x="938" y="263" class="mono-ok">성공 → 200 정산 완료</text>
