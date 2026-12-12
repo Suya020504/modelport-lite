@@ -51,6 +51,16 @@ All third-party open-source packages, container images, Terraform providers, and
 | Karrot SEED Design System (`@seed-design/css` token subset) | `v3` (token subset adapted) | Apache-2.0 | https://github.com/daangn/seed-design | Semantic color, 7-step static typography (`t1..t9`), and 4-step radius token architecture adapted into local zero-CDN CSS in `app/gateway/static/console.html` (**Modified**: brand primary tokens overridden from Karrot Orange to ModelPort Cobalt `#135fcd`/`#41a2f9` and palette constrained to 12 semantic tokens per theme for Strict Hash CSP `default-src 'none'`; Copyright Daangn Inc.) |
 | Lucide Icons (inline SVG subset) | `v0.469.0` | ISC | https://github.com/lucide-icons/lucide | Uniform `24×24` stroke-based inline SVG icons embedded statically in `app/gateway/static/console.html` and architecture diagrams (`docs/diagrams/*.svg`) with zero external CDN requests (Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022) |
 
+### Local tools and type used for the demo (2026-12-13)
+
+| Resource | Local version | License | Use |
+|---|---|---|---|
+| [Playwright for Python](https://github.com/microsoft/playwright-python) | 1.65.2 | Apache-2.0 | Operated the local Chrome demo and verified both themes. |
+| [Noto Sans KR](https://github.com/notofonts/noto-cjk) | 2.04 | SIL Open Font License 1.1 | Locally installed Korean type used in the recording, graphics and report. |
+| [FFmpeg](https://ffmpeg.org/) | 8.1.1 essentials | GPL-3.0-or-later for this local build | Encoded the 1080p H.264 video and verified the output. |
+
+The video uses a local mock session and graphics drawn for this project. Its two final comparisons use the Solid Cloud measurements in `evidence/`. The archive contains the rendered video. It does not bundle these tools or a standalone font file.
+
 > **Reference & Architecture Benchmarking Notice**:
 > 1. Solid Cloud CloudStack provider compatibility patterns (`cloudstack/cloudstack ~> 0.5.0`, `is_source_nat` data source workaround) and W14 postmortem structure were verified against the Dankook University course reference repository (`https://github.com/dku-infra-course/lab1`).
 > 2. The two-tier separation between deterministic quantitative ML forecasting (`SELECT`-only forecast/MAPE/feature-attribution views) and governed natural-language LLM analyst reporting (`ADR-007`, `docs/diagrams/cpg-mlops-llm-governance.svg`) benchmarks the public enterprise architecture presented at **AWS AI x Industry Week 2025** (*"AI로 읽는 미래: 원자재 가격 예측과 데이터 기반 구매 혁신의 시작"*, AWS Korea public session & slide deck). No third-party trademarks, proprietary datasets, or company logos are used in the ModelPort Lite service name, UI, or synthetic test fixtures.

@@ -444,6 +444,15 @@ main.workspace {
 .step-meter-svg { width: 100%; height: 3px; border-radius: var(--seed-radius-full); overflow: hidden; }
 .step-meter-bg { fill: var(--seed-stroke-neutral); }
 .step-meter-fill { fill: var(--seed-brand-solid); }
+.step-btn[data-s="idle"] .step-meter-fill { visibility: hidden; }
+.step-meter-fill, .compare-time rect:not(.track) {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.pipe-tools { display: flex; flex-wrap: wrap; gap: var(--seed-space-3); align-items: center; }
+#replay-route { display: inline-flex; align-items: center; gap: 6px; color: var(--seed-brand-solid); }
+#replay-route:hover:not(:disabled) { background: var(--seed-brand-weak); }
+#verdict-text { overflow-wrap: anywhere; word-break: keep-all; }
 
 .step-btn[data-s="pass"] { border-color: var(--seed-positive); background: var(--seed-bg-layer); }
 .step-btn[data-s="pass"] .step-pill { border-color: var(--seed-positive); color: var(--seed-positive); }
@@ -1392,14 +1401,12 @@ table.data-table {
 }
 @media (max-width: 760px) {
   .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .flow-track { display: flex; overflow-x: auto; gap: 6px; }
-  .step-btn { min-width: 150px; flex: 1 0 150px; }
   .sgrid, .row2, .compare-lens, .gauge-row { grid-template-columns: 1fr; }
   /* Drop derived bullet spark-bar column on narrow phone screens per dashboard responsive contract */
   .col-hide-sm { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
 /* Daily request workspace and operator detail layout */
@@ -1488,6 +1495,22 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 #view-ops .health-strip { flex-wrap: wrap; }
 @media (max-width: 980px) {
  .request-grid { grid-template-columns: 1fr; }
+ .flow-track { grid-template-columns: 1fr; gap: 6px; }
+ .flow-arrow { display: none; }
+ .step-btn {
+   display: grid; align-items: center; gap: 7px;
+   grid-template-columns: auto minmax(0, 1fr) auto;
+   padding: 10px 12px 7px;
+ }
+ .step-top { display: contents; }
+ .step-pill { grid-area: 1 / 3; justify-self: end; }
+ .step-mid { grid-area: 1 / 2; align-items: center; flex-wrap: wrap; }
+ .step-meter-svg { grid-column: 1 / -1; }
+ .step-name { white-space: normal; word-break: keep-all; }
+ .step-cnt { white-space: nowrap; }
+ .pipe-tools { width: 100%; justify-content: space-between; }
+ #replay-route { min-height: 36px; }
+ .stage-spec { flex-wrap: wrap; overflow-wrap: anywhere; }
  .account-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
  .account-cell { padding: 14px; }
  .account-cell:nth-child(3) { border-left: 0; }
@@ -1777,19 +1800,26 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           </section>
       </div>
 
-    <!-- 2. Compact 5-Stage Guardrail Funnel Strip -->
+    <!-- Last response path; numeric labels are aggregate counts. -->
     <section class="panel panel-tight" aria-labelledby="hero-heading">
       <div class="pipe-bar">
-        <h2 id="hero-heading" class="pipe-title">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-          <span>요청 처리 과정</span>
-        </h2>
+        <div class="pipe-tools">
+          <h2 id="hero-heading" class="pipe-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span>요청 처리 과정</span>
+          </h2>
+          <button id="replay-route" type="button" class="btn-xs" hidden aria-controls="request-route"
+                  title="추가 요청 없이 최근 처리 경로만 다시 강조합니다.">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
+            경로 다시 보기
+          </button>
+        </div>
         <div class="verdict-pill" id="verdict-banner" data-tone="brand" role="status" aria-live="polite">
           <span id="verdict-text">각 단계를 누르면 처리 기준을 볼 수 있습니다.</span>
         </div>
       </div>
 
-      <div class="flow-track" aria-label="5단계 파이프라인 퍼널">
+      <div class="flow-track" id="request-route" role="group" aria-label="최근 응답의 처리 경로와 단계별 누적 건수">
         <button type="button" class="step-btn" data-st="1" data-s="idle" aria-expanded="false">
           <div class="step-top">
             <span class="step-id mono">
@@ -1798,7 +1828,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="1">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">부서 확인</span><span class="step-cnt mono" id="st-cnt-1">통과 0</span></div>
+          <div class="step-mid"><span class="step-name">부서 확인</span><span class="step-cnt mono" id="st-cnt-1">누적 0</span></div>
           <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-1" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="1" data-c="idle" aria-hidden="true">
@@ -1828,8 +1858,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="3">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">같은 질문 찾기</span><span class="step-cnt mono" id="st-cnt-3">HIT 0</span></div>
-          <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-3" width="35" height="3"/></svg>
+          <div class="step-mid"><span class="step-name">같은 질문 찾기</span><span class="step-cnt mono" id="st-cnt-3">재사용 0</span></div>
+          <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-3" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="3" data-c="idle" aria-hidden="true">
           <svg width="14" height="10" viewBox="0 0 18 12" fill="none"><path d="M1 6H15M16 6L12.5 2.5M16 6L12.5 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1843,8 +1873,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="4">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">예산 확인</span><span class="step-cnt mono" id="st-cnt-4">429 0</span></div>
-          <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-4" width="65" height="3"/></svg>
+          <div class="step-mid"><span class="step-name">예산 확인</span><span class="step-cnt mono" id="st-cnt-4">차단 0</span></div>
+          <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-4" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="4" data-c="idle" aria-hidden="true">
           <svg width="14" height="10" viewBox="0 0 18 12" fill="none"><path d="M1 6H15M16 6L12.5 2.5M16 6L12.5 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1858,8 +1888,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="5">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">AI 답변</span><span class="step-cnt mono" id="st-cnt-5">폴백 0</span></div>
-          <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-5" width="65" height="3"/></svg>
+          <div class="step-mid"><span class="step-name">AI 답변</span><span class="step-cnt mono" id="st-cnt-5">전환 0</span></div>
+          <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-5" width="100" height="3"/></svg>
         </button>
       </div>
 
@@ -2498,11 +2528,11 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   };
   var PII_KO = { rrn: "주민등록번호", card: "카드번호(Luhn)", phone: "휴대폰 번호", email: "이메일", api_key: "비밀 API 키" };
   var STAGE_SPECS = {
-    "1": { title: "01 SHA-256 키 인증", desc: "평문 미저장 SHA-256 해시 대조 + 선택적 무중단 교체 유예(grace_seconds) 검증.", code: "X-API-Key -> SHA-256 -> api_keys(expires_at)" },
-    "2": { title: "02 PII · 비밀키 차단", desc: "NFKC 전각 정규화·제로폭 제거 + Luhn 카드·주민번호·전화·이메일·API키 5종 스캔(입력 차단 + 출력 마스킹).", code: "pii.py (Before Cache · 0 Raw Stored)" },
-    "3": { title: "03 부서 격리 캐시", desc: "SHA-256(부서+모델+정책버전+프롬프트) 부서 격리 캐시. 캐시 장애 시 서킷브레이커 BYPASS.", code: "Redis TTL 600s · Cache HIT = $0" },
-    "4": { title: "04 행 잠금 예산 예약", desc: "PostgreSQL SELECT ... FOR UPDATE 행 잠금 + 월 자동 리셋 + 만료 예약금 TTL 회수(Fail-Closed 503).", code: "spent + reserved <= monthly_budget_usd" },
-    "5": { title: "05 업스트림 · 폴백", desc: "Idempotency-Key 중복결제 차단, 80% Soft-Cap 경량 모델 라우팅, 503 장애 시 sLLM 1회 폴백.", code: "Idempotency + Fallback + Output PII Scan" }
+    "1": { title: "01 부서 확인", desc: "키로 소속 부서를 확인합니다. 유효하지 않은 키로 보낸 질문은 내용을 읽기 전에 거절합니다.", code: "X-API-Key · SHA-256" },
+    "2": { title: "02 개인정보 검사", desc: "주민등록번호, 전화번호, 이메일, 카드번호와 비밀키 패턴을 찾습니다. 감지하면 저장된 답변을 찾기 전에 멈춥니다.", code: "HTTP 422 · pii_detected" },
+    "3": { title: "03 같은 질문 찾기", desc: "같은 부서와 모델에서 조건이 일치하면 저장한 답변을 사용합니다. 이때 추가 비용은 없습니다.", code: "Cache HIT · $0" },
+    "4": { title: "04 예산 확인", desc: "부서의 지출과 정산 대기 금액에 이번 요청의 예상 상한을 더합니다. 월 한도를 넘으면 AI를 호출하지 않습니다.", code: "HTTP 429 · budget_exceeded" },
+    "5": { title: "05 AI 답변", desc: "답변이 오면 실제 사용량으로 비용을 정산합니다. 주력 모델에 장애가 생기면 경량 모델로 한 번 더 시도합니다.", code: "X-ModelPort-Fallback" }
   };
   var SAMPLES = {
     edu: "우리 팀의 AI 활용 교육 계획을 다섯 줄로 정리해 줘.",
@@ -2593,7 +2623,11 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   var lastIdemPrompt = "";
   var activeStoreLabel = "PostgreSQL";
   var activeCacheLabel = "Redis";
-  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reducedMotion = motionQuery.matches;
+  var route = $("request-route");
+  var replayRoute = $("replay-route");
+  var canAnimate = typeof route.animate === "function" && typeof route.getAnimations === "function";
 
   var localStats = {
     requests: 0, hits: 0, pii: 0, budgetBlocked: 0, fallbacks: 0, authBlocked: 0, cost: 0, saved: 0,
@@ -3055,47 +3089,76 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     var cn = document.querySelector('[data-cn="' + idx + '"]');
     if (cn) cn.setAttribute("data-c", state);
   }
-  function resetStages() {
-    for (var i = 1; i <= 5; i++) setStage(i, "idle", "대기 중");
-    for (var j = 1; j <= 4; j++) setConn(j, "idle");
-  }
-  function applyStageSequence(steps) {
-    resetStages();
-    if (reducedMotion) {
-      steps.forEach(function (s) {
-        if (s.st) setStage(s.st, s.s, s.label);
-        if (s.cn) setConn(s.cn, s.c);
-      });
-      return;
-    }
-    steps.forEach(function (s, idx) {
-      setTimeout(function () {
-        if (s.st) setStage(s.st, s.s, s.label);
-        if (s.cn) setConn(s.cn, s.c);
-      }, idx * 55);
+  // The server returns a final result, not per-stage timings. Never delay its state.
+  // Only presentation is replayed. No prompts, keys or requests are retained here.
+  function stopHighlights(root) {
+    if (!canAnimate) return;
+    root.getAnimations({ subtree: true }).forEach(function (a) {
+      if (a.id === "request-highlight") a.cancel();
     });
   }
-
-  function updateFunnelCounters(totals) {
+  function highlight(node, frames, duration, delay) {
+    if (!canAnimate || reducedMotion || document.hidden) return;
+    node.animate(frames, {
+      id: "request-highlight", duration: duration, delay: delay || 0,
+      easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "backwards"
+    });
+  }
+  function showReplayButton() {
+    replayRoute.hidden = !canAnimate || reducedMotion || !route.querySelector('.step-btn:not([data-s="idle"])');
+  }
+  function traceRoute() {
+    if (reducedMotion || !canAnimate) return;
+    stopHighlights(route);
+    var reached = route.querySelectorAll('.step-btn:not([data-s="idle"])');
+    reached.forEach(function (step, i) {
+      var delay = i * 106;
+      highlight(step.querySelector(".step-meter-fill"), [
+        { transform: "scaleX(0)" }, { transform: "scaleX(1)" }
+      ], 190, delay);
+      if (i === reached.length - 1) {
+        highlight(step.querySelector(".step-pill"), [
+          { transform: "translateY(3px)", opacity: 0.72 },
+          { transform: "translateY(0)", opacity: 1 }
+        ], 220, delay + 50);
+      }
+    });
+  }
+  replayRoute.addEventListener("click", traceRoute);
+  motionQuery.addEventListener("change", function (event) {
+    reducedMotion = event.matches;
+    if (reducedMotion) {
+      stopHighlights(route);
+      stopHighlights($("log"));
+    }
+    showReplayButton();
+  });
+  function resetStages(skippedLabel) {
+    stopHighlights(route);
+    for (var i = 1; i <= 5; i++) setStage(i, "idle", skippedLabel || "대기 중");
+    for (var j = 1; j <= 4; j++) setConn(j, "idle");
+    replayRoute.hidden = true;
+  }
+  function applyStageSequence(steps) {
+    resetStages("생략");
+    steps.forEach(function (step) {
+      if (step.st) setStage(step.st, step.s, step.label);
+      if (step.cn) setConn(step.cn, step.c);
+    });
+    showReplayButton();
+    traceRoute();
+  }
+  function updateStageCounts(totals) {
     var reqs = Number(totals.requests_served || 0);
     var hits = Number(totals.cache_hits || 0);
     var pii = Number(totals.pii_blocked || 0);
     var blk = Number(totals.budget_blocked || 0);
     var fb = Number(totals.fallbacks || 0);
-    var totalIn = reqs + pii + blk;
-    var afterPii = Math.max(0, totalIn - pii);
-    var afterCache = Math.max(0, reqs - hits + blk);
-    var afterBudget = Math.max(0, reqs - hits);
-
-    $("st-cnt-1").textContent = "통과 " + (reqs + pii + blk);
+    $("st-cnt-1").textContent = "누적 " + (reqs + pii + blk);
     $("st-cnt-2").textContent = "차단 " + pii;
-    $("st-cnt-3").textContent = "HIT " + hits;
-    $("st-cnt-4").textContent = "429 " + blk;
-    $("st-cnt-5").textContent = "폴백 " + fb;
-
-    [totalIn, afterPii, hits, afterCache, afterBudget].forEach(function (count, idx) {
-      $("st-bar-" + (idx + 1)).setAttribute("width", totalIn ? (count / totalIn * 100).toFixed(1) : "0");
-    });
+    $("st-cnt-3").textContent = "재사용 " + hits;
+    $("st-cnt-4").textContent = "차단 " + blk;
+    $("st-cnt-5").textContent = "전환 " + fb;
   }
 
   function trackNodeHit(node) {
@@ -3136,7 +3199,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var koT = rawT.map(function (t) { return PII_KO[t] || t; }).join(", ");
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "block", label: "422 개인정보 차단" }
+        { st: 2, s: "block", label: "개인정보 차단" }
       ]);
       setVerdict("bad", "개인정보를 발견해 AI에 전달하지 않았습니다. 감지 항목 · " + koT);
       return;
@@ -3214,13 +3277,13 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "pass" },
         { st: 3, s: cache === "BYPASS" ? "warn" : "pass", label: cacheLabel, cn: 3, c: "pass" },
         { st: 4, s: "pass", label: "예산 예약", cn: 4, c: "warn" },
-        { st: 5, s: "warn", label: "sLLM 자동 폴백" }
+        { st: 5, s: "warn", label: "경량 모델 전환" }
       ]);
       setVerdict("warn", "주력 모델 요청 실패 후 경량 모델(sLLM)로 1회 전환해 응답했습니다.");
       return;
     }
     if (r.status === 200) {
-      var st5Label = policyRoute ? "Soft-Cap sLLM 전환" : "응답 · 정산 완료";
+      var st5Label = policyRoute ? "경량 모델 전환" : "응답 · 정산 완료";
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
         { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "pass" },
@@ -3228,8 +3291,11 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         { st: 4, s: "pass", label: "예산 정산", cn: 4, c: "pass" },
         { st: 5, s: policyRoute ? "warn" : "pass", label: st5Label }
       ]);
-      setVerdict("ok", "처리 완료 · " + elapsedMs + "ms 응답 및 $" + fmtUsd(cost) + " 정산을 완료했습니다.");
+      setVerdict("ok", "처리 완료 · 응답 시간 " + elapsedMs + "ms · 비용 $" + fmtUsd(cost));
+      return;
     }
+    resetStages();
+    setVerdict("warn", "HTTP " + r.status + " 응답으로 처리 경로를 확인할 수 없습니다.");
   }
 
   function fmtUsd(v) {
@@ -3464,7 +3530,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       ? ("전사 실시간 원장 (" + activeStoreLabel + " + " + activeCacheLabel + " · 고정비 차감 전)")
       : (liveTelemetry.length > 0 ? "현재 세션 집계 · 모의 단가" : "세션 표본 수집 전 · 시계열은 표시 예시");
 
-    updateFunnelCounters(totals);
+    updateStageCounts(totals);
     renderFinOpsBars(totals);
     renderTelemetryChart();
 
@@ -3576,6 +3642,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   }
   $("log-clear").addEventListener("click", function () {
     $("log").replaceChildren(emptyLog);
+    resetStages();
+    setVerdict("brand", "각 단계를 누르면 처리 기준을 볼 수 있습니다.");
     showAllResults();
     applyLogFilter();
   });
@@ -3727,6 +3795,22 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     };
   }
 
+  function presentResult(card) {
+    var log = $("log");
+    stopHighlights(log);
+    log.prepend(card);
+    log.scrollTop = 0;
+    applyLogFilter();
+    highlight(card, [
+      { opacity: 0.74, transform: "translateY(5px)" },
+      { opacity: 1, transform: "translateY(0)" }
+    ], 210);
+    // Reveal paired bars together, keeping the measured ratio throughout.
+    card.querySelectorAll(".compare-time rect:not(.track)").forEach(function (bar) {
+      highlight(bar, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 360, 75);
+    });
+  }
+
   function addFeedCard(title, status, headers, body, dept, elapsedMs, promptUsed, isDryRun, wfUsed, pairedMiss) {
     var empty = $("log-empty");
     if (empty) empty.remove();
@@ -3866,9 +3950,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     foot.appendChild(acts);
     card.appendChild(foot);
 
-    $("log").prepend(card);
-    $("log").scrollTop = 0;
-    applyLogFilter();
+    presentResult(card);
   }
 
   // ---- 30-Cell Live Race-Condition Heatmap ----
@@ -3911,9 +3993,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     lens.appendChild(lb); lens.appendChild(la);
     card.appendChild(lens);
 
-    $("log").prepend(card);
-    $("log").scrollTop = 0;
-    applyLogFilter();
+    presentResult(card);
 
     var hrKey = ensureDeptKey("hr");
     var okCnt = 0, blkCnt = 0, errCnt = 0, sampleBlocked = null, sampleError = null, sampleAny = null;
@@ -3957,6 +4037,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
     var sample = sampleError || sampleBlocked || sampleAny;
     if (sample) updatePipelineFromResponse(sample, sample.elapsedMs);
+    else resetStages();
+    if (blkCnt && !errCnt) setVerdict("bad", "인사팀 30건 중 " + blkCnt + "건이 예산 한도에서 멈췄습니다. 차단된 요청의 경로입니다.");
     if (errCnt) setVerdict("warn", "예산 시험 중 기타 오류 또는 중지 " + errCnt + "건 · 각 셀의 응답 상태를 확인하세요.");
     laVal.textContent = "정상 " + okCnt + "건 · 예산 차단 " + blkCnt + "건 · 기타 오류 또는 중지 " + errCnt + "건";
     card.setAttribute("data-tone", errCnt ? "warn" : (blkCnt ? "bad" : "ok"));
@@ -4036,6 +4118,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
   function setGlobalBusy(busy) {
     isRunning = busy;
+    replayRoute.disabled = busy;
+    $("log-clear").disabled = busy;
     deptSel.disabled = busy;
     $("model").disabled = busy;
     $("tour-btn").disabled = busy && !tourAbort;
@@ -4071,6 +4155,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       updatePipelineFromResponse(r, r.elapsedMs);
       if (window.matchMedia("(max-width: 980px)").matches) document.querySelector(".response-pane").scrollIntoView();
     } catch (error) {
+      resetStages();
+      setVerdict("warn", "응답을 받지 못해 처리 경로를 확인할 수 없습니다.");
       setPromptFieldError("결과를 받지 못했습니다. 연결 상태와 직전 요청의 비용을 확인하세요.");
     } finally {
       setGlobalBusy(false);
@@ -4101,11 +4187,13 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var fake = { status: 200, headers: hdr, body: { id: "chatcmpl-dryrunfb", usage: { total_tokens: 53 }, modelport: { fallback: true, fallback_reason: "http_503", model_used: "sllm", mock_cost_usd: 0.0000212 } } };
       addFeedCard("05. 업스트림 503 자동 전환 (sLLM 폴백)", 200, hdr, fake.body, deptSel.value, 31, "주력 모델 503 장애 발생 시 자동 폴백 시뮬레이션", true);
       updatePipelineFromResponse(fake, 31);
+      setVerdict("warn", "미리보기 · 주력 모델이 중단되면 경량 모델로 전환합니다.");
     } else if (kind === "rotate") {
       var hdr2 = new Headers({ "X-ModelPort-Node": "dry-run" });
       var fake2 = { status: 401, headers: hdr2, body: { error: { type: "unauthorized", message: "Revoked key rejected across all gateway nodes." } } };
       addFeedCard("06. 유출 키 교체 직후 구 키 차단", 401, hdr2, fake2.body, deptSel.value, 5, "폐기된 구 키 재전송 시뮬레이션", true);
       updatePipelineFromResponse(fake2, 5);
+      setVerdict("warn", "미리보기 · 교체 전 키를 사용하면 부서 확인 단계에서 거절됩니다.");
     }
   });
 
@@ -4187,7 +4275,11 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       $("dryrun-bar").hidden = true;
       setGlobalBusy(true);
       try { await scenarios[b.getAttribute("data-s")](); }
-      catch (e) { addFeedCard("실행 오류", "ERR", null, String(e), deptSel.value, 0, "", false); }
+      catch (e) {
+        resetStages();
+        setVerdict("warn", "응답을 받지 못해 처리 경로를 확인할 수 없습니다.");
+        addFeedCard("실행 오류", "ERR", null, String(e), deptSel.value, 0, "", false);
+      }
       finally {
         setGlobalBusy(false); fetchMyUsage(); refreshSummary(); refreshBriefing();
         if ($("dryrun-bar").hidden && activeTab === "control") document.querySelector(".response-pane").scrollIntoView({block:"nearest"});

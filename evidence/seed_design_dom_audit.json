@@ -2,6 +2,28 @@
   "design_system": "Karrot SEED Design System v3 (@seed-design/css static semantic subset, Apache-2.0)",
   "viewport": "1440x960 @ 2x DPR",
   "csp_header_verified": "default-src 'none' (SHA-256 hash CSP, 0 unsafe-inline, 0 external requests)",
+  "motion_checks": {
+    "rapid_pii_followup": [
+      "pass",
+      "block",
+      "idle",
+      "idle",
+      "idle"
+    ],
+    "replayed_segments": [
+      "st-bar-1",
+      "st-bar-2"
+    ],
+    "new_posts_on_replay": 0,
+    "reduced_motion": "no running or new request highlights",
+    "route_fits_width_px": [
+      320,
+      390,
+      768,
+      1024,
+      1440
+    ]
+  },
   "console_errors": 0,
   "page_errors": 0,
   "external_requests": 0,

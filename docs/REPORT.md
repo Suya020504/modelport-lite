@@ -5,7 +5,7 @@
 > **설계 질문** · 같은 질문에 비용을 두 번 내지 않으려면 어떤 조건에서 답변을 재사용할 수 있을까? 서버가 정상으로 보일 때에도 사용자의 요청이 실패할 수 있을까?
 > **실험 일자** · 2026년 12월 9일에 Solid Cloud에서 5대 구성을 시험했다. 종료 로그에서 Terraform 관리 자원 11개 삭제를 확인했다.
 > **비교 자료** · 12월 8일에 측정한 4대 환경의 로그 12개는 `evidence/4vm_baseline_archive/`에 보존했다. 이 환경에서 기존 자원 삭제 완료 시점부터 서비스 준비까지 506초가 걸렸다.
-> [공개 저장소](https://github.com/Suya020504/modelport-lite) · 로컬 시연 영상은 `docs/demo.mp4`에 수록했다.
+> [공개 저장소](https://github.com/Suya020504/modelport-lite) · `docs/demo.mp4`의 앞부분은 로컬 시연이며, 43초부터 5대 환경의 실측 결과를 보여 준다.
 > **데이터** · 실험에는 합성 질문과 모의 모델을 썼다. 비용은 프로젝트에서 가정한 단가로 계산했다.
 
 ---
@@ -87,7 +87,7 @@ ModelPort Lite는 부서 키를 확인하고 민감정보를 검사한 뒤 캐�
 | **다중 서버 분할 vs 운영 복잡도 (W01)** | **5-VM 역할 분리(Edge×2 · Data Primary/Standby×2 · Ops×1)** | VM 간 동-서 `ufw`·WAL 복제·로그 분산 등 운영 복잡도 증가 | 장애 영향 반경(Blast Radius) 축소 — Edge 중단·PG Primary 중단 시에도 잔여 노드 및 `model-ops-1` 관측 계층 유지 |
 
 ### 1.5 검증 범위와 남은 한계
-- **입증하는 범위**: 합성 트래픽·모의 업스트림(`mock-frontier`, `mock-sllm`)·합성 단가표 환경에서의 PII 7종 패턴 차단율(소수점 오탐 0건), 20스레드 동시성 예산 불변식(`spent + reserved <= monthly_budget_usd`), Redis 캐시 vs 앱 수평 확장(`2×2` 통제 실험) 개별 기여도, Open-Model(`dropped=0`) 및 cgroup v2 CPU 스로틀링, Edge/Upstream/Redis/PG16 Primary 4계층 장애 복구, `pg_dump` 백업·복원 RPO/RTO, Terraform IaC 멱등성·재현성 및 DevSecOps 5잡 자동 게이트.
+- **검증한 범위** · 주민등록번호·전화번호·이메일·카드번호·API 키의 5개 유형을 합성 입력으로 시험했다. 동시 요청 때 지출과 예약의 합이 예산을 넘지 않는지 확인했다. 캐시와 앱 수를 달리한 부하 시험, CPU 제한, 서버·모델·캐시·DB 장애, 백업 복원, Terraform 변경 계획과 자동 검사 결과는 3~5장에 제시했다.
 - **운영 시 남는 위험**:
   1. **Redis 7 단일 노드(`data-core-1`)**: 8 vCPU 쿼터 한도 내 단일 배치이며, 장애 시 5초 서킷브레이커로 `Cache: BYPASS`(`HTTP 200`) 무중단 우회한다.
   2. **`model-ops-1` 단일 관측·모의 호스트**: 실험용 Mock LLM·Prometheus·Grafana 호스트로 단일 운영된다.
@@ -269,9 +269,10 @@ terraform/
 
 - **대시보드 구성과 검증** · 동일한 질문을 보냈을 때 응답이 바뀌는 이유를 바로 확인하도록, 일상적인 요청과 관리자 분석을 두 화면으로 나눴다.
   - **AI 요청**에서 부서와 모델을 선택하고 질문을 보낸다. 결과 카드에서 응답, 개인정보 차단 여부와 모의 비용을 확인한다. 같은 질문을 두 번 보내면 첫 요청과 재사용한 응답을 비교할 수 있다. 예산 시험은 동시 요청 30건을 성공, 예산 초과, 기타 오류로 나누어 표시한다.
+  - **경로 다시 보기**는 최근 요청이 거친 단계만 강조한다. 개인정보가 포함된 질문은 두 번째 단계에서 멈추고, 캐시에서 답변을 찾으면 세 번째 단계에서 끝난다. 다시 보기로 요청이 추가되지 않는지, 동작 줄이기를 켜면 강조가 멈추는지 확인했다.
   - **운영 분석**은 부서별 사용량과 위험 신호의 근거를 제시한다. 운영 브리핑은 확정 지출과 미정산 예약을 구분한다. 문서 검색과 표준 질문 양식은 수업에서 다룬 운영 기록을 실제 요청에 연결한다. 원자재 가격 예시는 합성 자료다. 5대 환경의 부하 실험과 로컬 시연의 요청 이력은 따로 읽는다.
   - **오류 판정** · 422 응답은 서버의 오류 유형에 따라 개인정보 검출, 요청 식별자 충돌, 기타 검증 오류로 나눈다. 개인정보 검출 건수에는 첫 번째 유형만 더한다. 일반 인증 실패와 키 교체 후의 재검증도 구분한다. 실제 저장소와 캐시 종류는 `/readyz` 응답에 따라 표시한다.
-  - 로컬 브라우저에서 양쪽 탭의 라이트·다크 테마를 검사했다. 브라우저 오류, CSP 위반, 외부 리소스 요청, 인라인 스타일 속성이 모두 0건이었다. 아래 캡처는 로컬 모의 모델과 임시 SQLite로 실행한 화면이다. 실습 환경에서 수집한 수치는 4장과 8장에 제시했다.
+  - 로컬 브라우저에서 양쪽 탭의 라이트·다크 테마를 검사했다. 브라우저 오류, CSP 위반, 외부 리소스 요청, 인라인 스타일 속성이 모두 0건이었다. 아래 캡처와 영상은 임시 SQLite와 모의 모델로 각각 실행했다. 응답 길이와 처리 순서에 따라 지연 시간과 예산 승인 건수는 달라진다.
 
 ![로컬 시연 · 같은 질문을 두 번 보내 첫 요청과 재사용의 처리 시간과 모의 비용을 비교한 화면](../evidence/console_paper_report.png)
 
@@ -421,7 +422,7 @@ W13 교안의 CPU `30m → 200m` 스로틀링 비교 원리를 Docker cgroup v2 
 
 ### 5.3 시크릿 격리 및 오픈소스 라이선스 관리
 - **4중 시크릿 차단**: ① `.gitignore`, ② `.claude/settings.json` `deny` 규칙, ③ GitHub Actions `Gitleaks`(`0 leaks`), ④ `scripts/package_submission.ps1`의 ZIP 압축 직전 금지 파일·시크릿 정규식 자동 감사.
-- **라이선스·출처 고지**: `THIRD_PARTY.md`에 모든 Python 패키지(17종), 컨테이너 이미지(8종), IaC/보안 도구(7종), 프론트엔드 오픈소스 자산(당근 **SEED Design System v3** `@seed-design/css` `Apache-2.0` 정적 서브셋 변경 고지 · **Lucide Icons** `v0.469.0` `ISC` 인라인 SVG), 수업 참고 레포(`dku-infra-course/lab1`) 및 엔터프라이즈 MLOps–LLM 2계층 분리 공개 기술 강연 참고 출처(AWS AI x Industry Week 2025, 특정 기업 상표·로고 미사용 원칙 준수)를 명시했다.
+- **라이선스와 출처** · `THIRD_PARTY.md`에 의존 패키지와 컨테이너, 검사 도구, 수업 참고 저장소, SEED 색상 변경과 Lucide 아이콘 출처를 기록했다. 시연과 영상 제작에 사용한 Playwright, Noto Sans KR, FFmpeg의 버전과 라이선스도 적었다.
 
 ---
 
@@ -447,7 +448,7 @@ AI가 제안한 구성은 과제 안내서와 수업 자료에 대조했다. 코
 | **7** | VPN 접속 | OpenVPN 게이트웨이 SNAT(`10.0.0.10`) 미고려 SSH 타임아웃 | `ping`·W01 25쪽·`$SSH_CLIENT` | `vpn_nat_cidr = "10.0.0.0/24"` 추가 (`0.0.0.0/0` 미개방) |
 | **8** | 재현 테스트 | Egress 전 `apt` 실패 · `%{ endfor ~}` 개행 삭제 · Docker 29 병렬 빌드 충돌 | `cloud-init-output.log` 분석 | Egress 대기 루프 + `join` + 1회 선빌드 → 5/5 `done` · v1 `506s` |
 | **9** | UX 콘솔 | 외부 Tailwind/폰트 CDN 및 인라인 `style`로 엄격 CSP 위반 | Chrome Playwright 감사 | 순수 CSS/SVG 전환 → 인라인 `style` 0건 · CSP 오류 0건 |
-| **10** | 3-AI 레드팀 | `budget_month` 미롤오버 · 고아 예약금 · S4 `Math.random()` 카드 `140건` 오탐 · 비차단 Trivy | 3개 독립 AI 레드팀 심사 | 월 롤오버+TTL 회수+`Idempotency-Key`+Luhn+Blocking Trivy+실 PG16 CI |
+| **10** | 3-AI 레드팀 | `budget_month` 미롤오버 · 고아 예약금 · S4 카드 분류 140건에 소수점 오탐 포함 · 비차단 Trivy | 3개 독립 AI 레드팀 심사 | 월 롤오버+TTL 회수+`Idempotency-Key`+Luhn+Blocking Trivy+실 PG16 CI |
 | **11** | 3-AI 수업 감사 & GPT-6 | `99-` OpenSSH first-match-wins 오판 · `gpt-6.2-sol` 추론 토큰 소진/툴콜 거부 · `CVE-2025-47273` | 3벤더 교차 감사 + 실 API/CI | `00-` SSH · `reasoning_effort="low"` · `OpenAIResponsesModel` · 멀티스테이지 `pip/setuptools` 제거 |
 | **12** | **5-VM 확장 & Codex 4건 교정** | ① `console.html` HTTP 422 `idempotency_payload_mismatch`를 PII 차단으로 오집계 & 로컬 백엔드 고정 표기, ② 110s 무오류를 30일 SLO PASS로 혼동·2요인 동시 변경, ③ `pg_stat_wal_receiver.received_lsn` PG16 미존재 컬럼 SQL 오류, ④ `package_submission.ps1` `data-standby.yml` 누락 | 동료 Codex 실브라우저 재현 + Claude/GPT-6 리뷰 + 5-VM 실배포 로그 | ① `console.html`/`main.py`/`agent.py` 교정 + Playwright E2E PASS, ② `2×2` 통제 실험 & 30일 SLO 미측정 분리, ③ `flushed_lsn` 교정 후 5-VM 전 항목 완주, ④ 패키저 보강 |
 | **13** | **SEED v3 토큰화 & 운영 3축 GPT-6 심사** | ① v6 콘솔 `26/27색`(크림색 배경)·`12종` 반픽셀 타이포 및 라이트 경고색 `#9b7821` AA 대비(`3.9:1`) 미달, ② `search_brain` 기본 스코프·HITL `admin_only` 미분리·임의 `X-Workflow-ID` 메모리 증가 위험, ③ `mock` 모드 `fault_status()` 미갱신 및 마크다운 밑줄 삭제 | Playwright DOM 감사 + `gpt-6.2-sol` 사전/사후 심사 + `pytest`/캡처 검수 | ① SEED v3 12색(`#785806` `6.2:1` AA 전량 통과)·7타이포·4반경·바이트 해시 CSP 검증, ② `allowed_scope` 필수·`admin_only` 격리·화이트리스트 상한·`node_local_in_memory` 명시(`80/80 PASS`), ③ `fault_status()`·정규식·레이아웃 교정 |

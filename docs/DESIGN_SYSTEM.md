@@ -86,4 +86,11 @@ AI 생성 UI 특유의 분포 수렴(크림색 배경 `#f6f6f4`/`#fafaf8`, 반�
 - [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/observability/analytics/)와 [Langfuse](https://langfuse.com/docs/metrics/overview)를 참고해 요청의 비용, 지연과 재사용 여부를 함께 표시했습니다.
 - [Vercel AI Gateway](https://vercel.com/changelog/ai-gateway-logs)의 요청 단위 조회를 참고해 처리 결과를 먼저 보여주고 원본 응답은 접었습니다.
 - [Grafana](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)의 요약에서 상세로 이동하는 구성을 참고했습니다. 실시간 원장과 과거 클라우드 실험은 구획을 나눴습니다.
-- [SEED Design](https://seed-design.io/)의 크기와 상태 표현 원칙을 반영했습니다. 비용 비교 막대는 같은 질문을 연속 실행해 첫 호출과 재사용을 모두 확인한 경우에만 표시합니다.
+- [SEED Design](https://seed-design.io/)의 크기와 상태 표현 원칙을 반영했습니다. 응답 시간 막대는 같은 질문의 첫 호출과 재사용이 모두 확인된 경우에만 표시합니다.
+
+### 요청 경로와 동작 줄이기
+
+- 서버 응답을 받으면 모든 단계의 결과를 한 번에 확정합니다. 밑줄은 거친 단계만 순서대로 강조하며, 시간 측정에는 쓰지 않습니다. 실제 응답 시간은 결과 카드에 밀리초로 표시합니다.
+- **경로 다시 보기**는 이미 표시한 경로를 강조합니다. 누적 건수나 예산은 바뀌지 않습니다. 다음 결과가 도착하면 이전 강조는 즉시 취소합니다.
+- 결과 카드는 210ms 동안 나타납니다. 시간 비교 막대는 360ms 동안 같은 비율로 펼칩니다. 경로는 단계별로 106ms 간격을 두고 밑줄을 190ms 동안 그립니다.
+- 기기의 동작 줄이기를 켜는 즉시 강조를 멈추고 다시 보기 버튼을 숨깁니다. 980px 이하에서는 처리 단계를 세로로 배치합니다.

@@ -6,8 +6,8 @@ Implements the quantitative browser computed-style audit methodology:
    - Strict Hash CSP (`default-src 'none'`), 0 CSP errors, 0 page errors, 0 inline `style=""` attributes,
      and 0 external network requests.
    - Inline field-level validation (`#prompt-error`, `aria-invalid="true"`) preserving user state.
-   - Tab 1 (`게이트웨이 제어`) live scenarios: Cache MISS->HIT, PII + Full-width 422 block, 30-cell Race Matrix.
-   - Tab 2 (`운영 인사이트`) 3 Pillars: Operational Briefing (`/v1/ops/briefing`), Cited Second Brain
+   - Tab 1 (`AI 요청`) live scenarios: Cache MISS->HIT, PII + Full-width 422 block, 30-cell Race Matrix.
+   - Tab 2 (`운영 분석`) 3 Pillars: Operational Briefing (`/v1/ops/briefing`), Cited Second Brain
      (`/v1/brain/entries`), and Workflow Standardization Recommender (`/v1/recommendations/workflows`) ->
      1-click apply into Tab 1 -> execution with `X-Workflow-ID` -> transition to `실측 표본 1건`.
 3. Runs the exact DOM computed-style counter across all visible elements in BOTH tabs and BOTH themes
@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 import uvicorn
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
@@ -120,6 +120,66 @@ def _start_uvicorn(app, port: int) -> tuple[uvicorn.Server, threading.Thread]:
     return srv, th
 
 
+def _check_response_motion(page: Page) -> dict:
+    """Replay only confirmed steps. No additional calls, stale labels or forced motion."""
+    page.click("#tab-control")
+    page.click("#log-clear")
+    assert page.is_hidden("#replay-route")
+
+    # Trigger the next request as soon as the first is complete. Timing out visual
+    # updates once caused the previous answer to relight steps 3–5 after a PII block.
+    page.fill("#prompt", "회의 안건을 요약해 주세요.")
+    page.evaluate("""() => {
+        const send = document.getElementById("send");
+        const next = new MutationObserver(() => {
+            if (send.disabled) return;
+            next.disconnect();
+            document.querySelector('button.sbtn[data-s="pii"]').click();
+        });
+        next.observe(send, {attributeFilter: ["disabled"]});
+        send.click();
+    }""")
+    page.wait_for_selector("#log .feed-card:first-child .pill:text('pii_detected')")
+    page.wait_for_timeout(700)
+    route = page.locator("#request-route")
+    states = "el => Array.from(el.querySelectorAll('.step-btn'), b => b.dataset.s)"
+    expected = ["pass", "block", "idle", "idle", "idle"]
+    assert route.evaluate(states) == expected
+
+    posts = []
+    page.on("request", lambda req: posts.append(req.method) if req.method == "POST" else None)
+    tracks = page.evaluate("""() => {
+        document.getElementById('replay-route').click();
+        return document.getAnimations()
+            .filter(a => a.id === 'request-highlight' && a.effect.target.id)
+            .map(a => a.effect.target.id).sort();
+    }""")
+    assert tracks == ["st-bar-1", "st-bar-2"]
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_selector("#replay-route", state="hidden")
+    assert not page.evaluate("document.getAnimations().some(a => a.id === 'request-highlight')")
+    assert route.evaluate(states) == expected
+    assert not posts
+    for width in (320, 390, 768, 1024, 1440):
+        page.set_viewport_size({"width": width, "height": 960})
+        assert route.evaluate("el => el.scrollWidth <= el.clientWidth"), width
+    page.click('[data-s="cache"]')
+    page.wait_for_selector("#log .compare-time")
+    assert route.evaluate(states) == ["pass", "pass", "hit", "idle", "idle"]
+    assert not page.evaluate("document.getAnimations().some(a => a.id === 'request-highlight')")
+    assert page.is_hidden("#replay-route")
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_selector("#replay-route")
+    assert page.locator("[style]").count() == 0
+    return {
+        "rapid_pii_followup": expected,
+        "replayed_segments": tracks,
+        "new_posts_on_replay": 0,
+        "reduced_motion": "no running or new request highlights",
+        "route_fits_width_px": [320, 390, 768, 1024, 1440],
+    }
+
+
 def main() -> None:
     p_front = _free_port()
     p_sllm = _free_port()
@@ -164,7 +224,9 @@ def main() -> None:
                     browser = pw.chromium.launch(channel="chrome", headless=True)
                 except Exception:
                     browser = pw.chromium.launch(headless=True)
-                ctx = browser.new_context(viewport={"width": 1440, "height": 960}, device_scale_factor=2)
+                ctx = browser.new_context(
+                    viewport={"width": 1440, "height": 960}, device_scale_factor=2, reduced_motion="no-preference"
+                )
                 page = ctx.new_page()
 
                 page.on("pageerror", lambda err: page_errors.append(str(err)))
@@ -221,10 +283,11 @@ def main() -> None:
                 assert "첫 번째 질문" in feed_after_cache and "$0 캐시 HIT" in feed_after_cache
                 assert page.locator("#log .compare-time svg").count() == 2
                 assert "synthetic answer" not in feed_after_cache
-                page.wait_for_timeout(350)
+                page.wait_for_timeout(700)
                 evidence_dir = REPO_ROOT / "evidence"
                 page.evaluate("window.scrollTo(0, 0)")
-                page.screenshot(path=str(evidence_dir / "console_paper_report.png"), full_page=False)
+                # Avoid Playwright changing the inline caret style of every form field.
+                page.screenshot(caret="initial", path=str(evidence_dir / "console_paper_report.png"), full_page=False)
 
                 page.click('[data-s="budget"]')
                 page.wait_for_selector("#send:enabled")
@@ -249,7 +312,7 @@ def main() -> None:
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(200)
                 tab1_dark = page.evaluate(AUDIT_JS)
-                page.screenshot(path=str(evidence_dir / "console_graphite_live.png"), full_page=False)
+                page.screenshot(caret="initial", path=str(evidence_dir / "console_graphite_live.png"), full_page=False)
 
                 # Switch back to Light Mode -> switch to Tab 2 (Operational Insights 3 Pillars)
                 page.click("#theme-light")
@@ -275,13 +338,14 @@ def main() -> None:
                 page.evaluate("window.scrollTo(0, 0); document.documentElement.setAttribute('data-capture', 'full')")
                 page.wait_for_timeout(100)
                 tab2_light = page.evaluate(AUDIT_JS)
-                page.screenshot(path=str(evidence_dir / "console_ops_insights.png"), full_page=True)
+                page.screenshot(caret="initial", path=str(evidence_dir / "console_ops_insights.png"), full_page=True)
                 page.evaluate("document.documentElement.removeAttribute('data-capture')")
 
                 page.click("#theme-dark")
                 page.wait_for_timeout(250)
                 tab2_dark = page.evaluate(AUDIT_JS)
 
+                motion_checks = _check_response_motion(page)
                 browser.close()
         finally:
             srv_gw.should_exit = True
@@ -314,6 +378,7 @@ def main() -> None:
         "design_system": "Karrot SEED Design System v3 (@seed-design/css static semantic subset, Apache-2.0)",
         "viewport": "1440x960 @ 2x DPR",
         "csp_header_verified": "default-src 'none' (SHA-256 hash CSP, 0 unsafe-inline, 0 external requests)",
+        "motion_checks": motion_checks,
         "console_errors": 0,
         "page_errors": 0,
         "external_requests": 0,
