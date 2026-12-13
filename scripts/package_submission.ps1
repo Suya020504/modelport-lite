@@ -85,7 +85,16 @@ try {
         }
         $Bytes = [IO.File]::ReadAllBytes($Source)
         if ($Rel -notmatch '\.(png|pdf|jpe?g|gif|webp|mp4)$') {
-          $Text = [Text.Encoding]::UTF8.GetString($Bytes)
+          # Read the exact bytes going into the ZIP. Windows PowerShell logs may
+          # contain a UTF-16 BOM. A UTF-8-only decode can hide text between NULs.
+          $Memory = [IO.MemoryStream]::new($Bytes, $false)
+          try {
+            $Reader = [IO.StreamReader]::new($Memory, [Text.UTF8Encoding]::new($false, $true), $true)
+            try { $Text = $Reader.ReadToEnd() } finally { $Reader.Dispose() }
+          } finally { $Memory.Dispose() }
+          if ($Text.IndexOf([char]0) -ge 0) {
+            throw "Unsupported text encoding in $Rel. Export as UTF-8 or include the byte order mark."
+          }
           foreach ($Line in $Text.Split("`n")) {
             foreach ($Hit in [regex]::Matches($Line, $SecretRegex, [Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
               if ($Hit.Value -notmatch $Placeholder) { throw "Possible secret in $Rel" }

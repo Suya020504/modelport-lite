@@ -14,20 +14,29 @@ jobs:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan all fetched Git history with Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o gitleaks.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum -c -
+          tar xzf gitleaks.tar.gz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse --is-shallow-repository)" = false
+          echo "Fetched history: $(git rev-list --count --all) commits"
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts=--all .
 
   terraform-devsecops:
     name: Terraform · TFLint · Trivy (Blocking) · OPA · Promtool
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "1.9.8"
 
@@ -42,52 +51,81 @@ jobs:
           terraform validate
 
       - name: TFLint static analysis (pinned v0.54.0)
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
         with:
           tflint_version: "v0.54.0"
-      - working-directory: terraform
+      - name: TFLint init and recursive scan
+        working-directory: terraform
         run: |
           tflint --init
           tflint --recursive
+          echo "TFLint recursive scan passed"
 
-      - name: Trivy IaC config scan (Terraform — blocking on CRITICAL/HIGH)
-        uses: aquasecurity/trivy-action@v0.35.0
+      - name: Set up Trivy 0.77.0
+        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
         with:
-          scan-type: config
-          scan-ref: terraform
-          severity: CRITICAL,HIGH
-          exit-code: "1"
+          version: v0.77.0
 
-      - name: Trivy Dockerfile config scan (app — blocking on CRITICAL/HIGH)
-        uses: aquasecurity/trivy-action@v0.35.0
-        with:
-          scan-type: config
-          scan-ref: app
-          severity: CRITICAL,HIGH
-          exit-code: "1"
+      - name: Trivy config scan of Terraform and both Dockerfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          trivy --version
+          for target in terraform app; do
+            results="$RUNNER_TEMP/$target.json"
+            trivy config --severity HIGH,CRITICAL --exit-code 1 --format json -o "$results" "$target"
+            jq -r '.Results[] | [.Type, .Target, "HIGH/CRITICAL", ((.Misconfigurations // []) | length)] | @tsv' "$results"
+            if [ "$target" = terraform ]; then
+              jq -e 'any(.Results[]; .Type == "terraform")' "$results" >/dev/null
+            else
+              jq -e '([.Results[] | select(.Type == "dockerfile") | .Target] | sort) == ["gateway/Dockerfile", "mock_llm/Dockerfile"]' "$results" >/dev/null
+            fi
+          done
 
-      - name: Trivy Docker Compose config scan (local stack — blocking on CRITICAL/HIGH)
-        uses: aquasecurity/trivy-action@v0.35.0
-        with:
-          scan-type: config
-          scan-ref: docker-compose.yml
-          severity: CRITICAL,HIGH
-          exit-code: "1"
+      - name: Validate the five Docker Compose configurations without starting services
+        shell: bash
+        env:
+          COMPOSE_DISABLE_ENV_FILE: "1"
+          NODE_NAME: edge-app-1
+          EDGE_APP_1_IP: 192.0.2.10
+          EDGE_APP_2_IP: 192.0.2.11
+          DATA_CORE_IP: 192.0.2.20
+          DATA_CORE_2_IP: 192.0.2.21
+          MODEL_OPS_IP: 192.0.2.30
+          VIP: 192.0.2.100
+        run: |
+          set -euo pipefail
+          for name in ADMIN_KEY PG_APP_PASSWORD PG_MONITOR_PASSWORD PG_REPL_PASSWORD POSTGRES_PASSWORD REDIS_PASSWORD MOCK_FAULT_TOKEN GRAFANA_ADMIN_PASSWORD; do
+            export "$name=synthetic-example-only"
+          done
+          files=(docker-compose*.yml)
+          test "${#files[@]}" -eq 5
+          docker compose version
+          for file in "${files[@]}"; do
+            docker compose -f "$file" --profile '*' config --quiet
+            docker compose -f "$file" --profile '*' config --format json |
+              jq -er --arg file "$file" '
+                .services | select(length > 0 and all(.[]; .privileged != true))
+                | "\($file) services=\(length) privileged=0"'
+          done
 
       - name: Install Conftest (v0.56.0) & verify OPA whitelist policies
         run: |
-          curl -sSL https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz | tar xz -C /usr/local/bin conftest
+          curl -fsSL --retry 3 https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz | tar xz -C /usr/local/bin conftest
           conftest test policy/fixtures/valid_plan.json -p policy/
-          if conftest test policy/fixtures/violation_plan.json -p policy/; then
-            echo "ERROR: violation fixture unexpectedly passed OPA!"
-            exit 1
-          else
-            echo "OK: OPA successfully blocked intentional policy violations."
-          fi
+          code=0
+          conftest test policy/fixtures/violation_plan.json -p policy/ > "$RUNNER_TEMP/violations.txt" || code=$?
+          cat "$RUNNER_TEMP/violations.txt"
+          test "$code" -eq 1
+          for rule in R1 R2 R3a R3b R5a; do
+            grep -Fq "POLICY VIOLATION [$rule]" "$RUNNER_TEMP/violations.txt"
+          done
+          grep -Fq '5 failures, 0 exceptions' "$RUNNER_TEMP/violations.txt"
+          echo "Confirmed five intended denials: R1 R2 R3a R3b R5a"
 
       - name: Prometheus alert rules syntax & unit tests (promtool v2.55.1)
         run: |
-          curl -sSL https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz | tar xz --strip-components=1 -C /usr/local/bin prometheus-2.55.1.linux-amd64/promtool
+          curl -fsSL --retry 3 https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz | tar xz --strip-components=1 -C /usr/local/bin prometheus-2.55.1.linux-amd64/promtool
           promtool check rules config/prometheus/alerts.yml
           promtool test rules tests/prometheus/alerts_test.yml
 
@@ -95,7 +133,7 @@ jobs:
     name: Docker Multi-Stage Build · Commit SHA Traceability · Trivy Image Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build multi-stage images tagged with git commit SHA (W10/W12)
         run: |
@@ -109,8 +147,9 @@ jobs:
           docker run --rm modelport/mock-llm:${{ github.sha }} python -c "from mock_llm.main import create_app; create_app(); print('MOCK_LLM_RUNTIME_OK')"
 
       - name: Trivy image vulnerability scan — gateway (blocking on fixable CRITICAL/HIGH)
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          version: v0.77.0
           image-ref: modelport/gateway:${{ github.sha }}
           scanners: vuln
           severity: CRITICAL,HIGH
@@ -118,8 +157,9 @@ jobs:
           exit-code: "1"
 
       - name: Trivy image vulnerability scan — mock-llm (blocking on fixable CRITICAL/HIGH)
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          version: v0.77.0
           image-ref: modelport/mock-llm:${{ github.sha }}
           scanners: vuln
           severity: CRITICAL,HIGH
@@ -127,11 +167,11 @@ jobs:
           exit-code: "1"
 
   app-tests:
-    name: ModelPort Lite Unit & Hardening Tests (SQLite)
+    name: Suya AI Desk Unit & Hardening Tests (SQLite)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install dependencies & run unit pytest
@@ -158,8 +198,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install dependencies & run real PostgreSQL 16 concurrency & least-privilege RBAC suite
