@@ -1,0 +1,9 @@
+Local HTTP client -> Suya AI Desk -> two mock model servers
+Synthetic prices only. HR budget for this isolated test: USD 0.000001.
+first        team=mkt HTTP 200 MISS             model_calls=1 USD=0.000183
+repeat       team=mkt HTTP 200 HIT              model_calls=0 USD=0.000000
+privacy      team=mkt HTTP 422 pii_detected     model_calls=0 USD=0.000000
+other_team   team=dev HTTP 200 MISS             model_calls=1 USD=0.000183
+budget       team=hr  HTTP 429 budget_exceeded  model_calls=0 USD=0.000000
+PASS: 5 requests, 2 primary calls, 0 secondary calls.
+Marketing view: 2 answers (1 reused), 1 privacy block, 1 paid mock call.

@@ -374,3 +374,83 @@ async def test_openai_sse_streaming_enforces_guardrails_redaction_and_cache_hit(
     assert events2[-1] == "[DONE]"
     reconstructed2 = "".join(json.loads(e)["choices"][0]["delta"].get("content", "") for e in events2[:-1])
     assert reconstructed2 == reconstructed
+
+
+@pytest.mark.anyio
+async def test_monthly_view_is_scoped_and_has_no_raw_questions(build_gateway):
+    gw = build_gateway()
+    url = "/v1/usage/month"
+    one = {"X-API-Key": gw.key("mkt")}
+    assert (await gw.client.get(url)).status_code == 401
+    assert (await gw.client.get(url, headers={"X-Admin-Key": "not-authorized"})).status_code == 401
+    prompt = "발표 결과를 세 줄로 정리해 주세요"
+    for dept in ("mkt", "mkt", "dev"):
+        resp = await gw.client.post(
+            "/v1/chat/completions", headers={"X-API-Key": gw.key(dept)},
+            json={"model": "frontier", "prompt": prompt},
+        )
+        assert resp.status_code == 200
+    resp = await gw.client.post(
+        "/v1/chat/completions", headers=one,
+        json={"model": "frontier", "prompt": "사용자 test@example.com에게 알려 줘"},
+    )
+    assert resp.status_code == 422
+    report = await gw.client.get(url + "?dept_id=dev&scope=fleet", headers=one)
+    assert report.status_code == 200 and report.headers["cache-control"] == "no-store"
+    assert prompt not in report.text and "test@example.com" not in report.text
+    assert report.json()["scope"] == "mkt" and report.json()["timezone"] == "UTC"
+    mkt, = report.json()["departments"]
+    assert (mkt["dept_id"], mkt["requests_served"], mkt["cache_hits"], mkt["pii_blocked"]) == ("mkt", 2, 1, 1)
+    assert mkt["reuse_estimate_usd"] == mkt["spent_usd"] > 0
+    assert mkt["model_estimate_usd"] == 0
+    all_teams = await gw.client.get(url, headers={"X-Admin-Key": TEST_ADMIN_KEY})
+    assert all_teams.json()["scope"] == "fleet"
+    teams = {d["dept_id"]: d for d in all_teams.json()["departments"]}
+    assert set(teams) == {"dev", "fin", "mkt", "hr"}
+    assert teams["dev"]["requests_served"] == 1 and teams["dev"]["cache_hits"] == 0
+    assert teams["fin"]["average_response_ms"] is None
+    gw.store.simulate_outage = True
+    try:
+        failed = await gw.client.get(url, headers={"X-Admin-Key": TEST_ADMIN_KEY})
+        assert failed.status_code == 503 and "departments" not in failed.json()
+    finally:
+        gw.store.simulate_outage = False
+
+
+def test_monthly_dashboard_uses_both_utc_boundaries_and_ignores_stale_spend(tmp_path):
+    from app.gateway.store import AuditRecord
+
+    asof = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    store = SQLiteStore(str(tmp_path / "monthly.sqlite3"), clock=lambda: asof)
+    store.seed_demo()
+    cases = [
+        ("2026-11-30 23:59:59", "completion", 900, "0.02"),
+        ("2026-12-01 00:00:00", "completion", 120, "0.003"),
+        ("2026-12-08 12:00:00", "budget_blocked", 12, "0"),
+        ("2026-12-08 12:00:01", "pii_blocked", 3, "0"),
+        ("2026-12-08 12:00:02", "upstream_failed", 1900, "0"),
+        ("2026-12-31 23:59:59", "cache_hit", 10, "0.004"),
+        ("2027-01-01 00:00:00", "completion", 800, "0.06"),
+    ]
+    for i, (ts, kind, delay, saving) in enumerate(cases):
+        audit = AuditRecord(f"month-{i}", "fin", kind, 200, latency_ms=delay,
+                            saved_usd=Decimal(saving), fallback=kind == "completion")
+        store.insert_audit(audit)
+        with store._tx() as conn:
+            conn.execute("UPDATE audit_logs SET ts=? WHERE request_id=?", (ts, audit.request_id))
+    with store._tx() as conn:
+        conn.execute("UPDATE departments SET budget_month='2026-11', spent_usd='2', "
+                     "reserved_usd='0.1' WHERE dept_id='fin'")
+    result = store.monthly_usage("fin")
+    assert result["month"] == "2026-12"
+    row, = result["departments"]
+    assert row["requests_served"] == 2 and row["cache_hits"] == 1
+    assert row["fallbacks"] == row["pii_blocked"] == row["budget_blocked"] == row["upstream_failed"] == 1
+    assert row["average_response_ms"] == 65
+    assert row["reuse_estimate_usd"] == 0.004 and row["model_estimate_usd"] == 0.003
+    assert row["spent_usd"] == row["reserved_usd"] == row["budget_used_ratio"] == 0
+    assert row["remaining_usd"] == row["monthly_budget_usd"]
+    with store._tx(write=False) as conn:
+        assert conn.execute("SELECT budget_month FROM departments WHERE dept_id='fin'").fetchone()[0] == "2026-11"
+    asof = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    assert store.monthly_usage("fin")["departments"][0]["average_response_ms"] == 800

@@ -1235,23 +1235,7 @@ table.data-table {
   cursor: pointer;
 }
 
-/* ==================================================================== */
-/* TAB 2: ENTERPRISE ANALYTICS & CPG QUANTITATIVE FORECAST OBSERVATORY  */
-/* ==================================================================== */
-.cpg-chart-svg { width: 100%; height: 132px; }
-.cpg-band { fill: var(--seed-brand-solid); fill-opacity: 0.12; }
-.cpg-actual { fill: none; stroke: var(--seed-fg-neutral); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.cpg-near { fill: none; stroke: var(--seed-brand-solid); stroke-width: 2.2; stroke-dasharray: 5 3; stroke-linecap: round; }
-.cpg-far { fill: none; stroke: var(--seed-positive); stroke-width: 2; stroke-dasharray: 2 3; stroke-linecap: round; }
-.cpg-split { stroke: var(--seed-warning); stroke-width: 1.2; stroke-dasharray: 3 2; }
-
-.attr-bar-wrap { display: flex; flex-direction: column; gap: 4px; }
-.attr-svg { width: 100%; height: 10px; border-radius: var(--seed-radius-full); overflow: hidden; }
-.attr-s1 { fill: var(--seed-brand-solid); }
-.attr-s2 { fill: var(--seed-positive); }
-.attr-s3 { fill: var(--seed-warning); }
-.attr-s4 { fill: var(--seed-fg-muted); }
-
+/* Classroom comparisons are kept apart from live spending. */
 .fac-svg { width: 100%; height: 142px; }
 .fac-bar-base { fill: var(--seed-fg-muted); fill-opacity: 0.52; }
 .fac-bar-cache { fill: var(--seed-brand-solid); }
@@ -1494,7 +1478,9 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 #adv-drawer[open] .adv-body { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 #adv-drawer .admin-row input { flex: 1; min-width: 0; }
 #adv-state { color: var(--seed-brand-solid); }
-.response-pane .feed-list { flex: 1; max-height: 428px; scroll-behavior: auto; }
+  .request-grid { align-items: start; }
+  .response-pane .feed-list { flex: 0 0 auto; max-height: none; overflow: visible; padding: 0; }
+  .response-pane, .composer { min-width: 0; scroll-margin-top: 94px; }
 .response-pane .empty-state { flex: 1; justify-content: center; padding-block: 32px; gap: 12px; border: 0; }
 .response-pane .empty-state strong { font-size: var(--seed-font-t5); }
 .response-pane .empty-state p, .fc-title, .fc-answer { font-size: var(--seed-font-t3); }
@@ -1512,7 +1498,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 .response-pane .json-toggle summary { font-size: var(--seed-font-t3); }
 .composer .xray-box[data-risk="clean"] { background: var(--seed-bg-layer); border: none; padding: 2px 0; }
 .composer .xray-box[data-risk="clean"] .xray-label { display: inline-flex; gap: 6px; color: var(--seed-fg-muted); }
-.composer .xray-box[data-risk="clean"] .xray-label::before { content: "✓"; color: var(--seed-positive); font-weight: 700; }
+
 .account-cell { gap: var(--seed-space-1); }
 .account-cell strong, .account-cell .rem-pill { font-size: var(--seed-font-t9); }
 .response-pane .empty-state { gap: var(--seed-space-3); text-wrap: pretty; }
@@ -1681,6 +1667,249 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
  .topbar .brand h1 { font-size: var(--seed-font-t4); }
  .composer .row2 { grid-template-columns: 1fr; }
 }
+
+/* Team usage and analysis share one definition of a request and a cost. */
+.workspace h2, .workspace h3, .workspace p, .workspace button { word-break: keep-all; overflow-wrap: anywhere; }
+.workspace-title > div, .panel > *, .desk-drawer *, .team-snapshot, .analysis-layout > * { min-width: 0; }
+.workspace-title p, .team-hub p, .simple-note, .month-tools, .amount-line, .analysis-line, .focus-tip, .note-body { line-height: 1.65; }
+.team-snapshot, .desk-drawer {
+  background: var(--seed-bg-layer); border: 1px solid var(--seed-stroke-neutral); border-radius: var(--seed-radius-r3);
+}
+.month-tools, .ops-actions, .result-nav, .amount-line, .analysis-line, .team-picker, .ops-tools, .order-choice, .desk-drawer > summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+}
+.month-tools, .ops-actions, .result-nav, .amount-line, .analysis-line { justify-content: space-between; }
+.month-tools { padding: 12px 22px 6px; }
+.team-picker { gap: 10px; }
+.team-picker .ctrl, .order-choice .ctrl {
+  width: auto; min-height: 36px; background: var(--seed-bg-layer); padding: 6px 10px;
+  font-size: var(--seed-font-t4); font-weight: 600; cursor: pointer;
+}
+.team-picker .ctrl { font-size: var(--seed-font-t5); }
+#month-label, .simple-note, .period-stamp, .order-choice, .note-body, .analysis-line, .amount-line, .result-nav {
+  color: var(--seed-fg-muted); font-size: var(--seed-font-t3);
+}
+#month-label, .period-stamp, .team-data, .analysis-line, .amount-line, .account-cell, .result-nav {
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.desk-link, .scope-choices button, .team-pick {
+  background: transparent; border: 0; font: inherit; color: var(--seed-brand-solid); cursor: pointer;
+  line-height: 1.5; min-height: 36px; font-size: var(--seed-font-t3); font-weight: 600; border-radius: var(--seed-radius-r1);
+}
+.desk-link:hover, .team-pick:hover { text-decoration: underline; text-underline-offset: 3px; }
+.desk-link:active, .team-pick:active { background: var(--seed-brand-weak); }
+.desk-link:disabled, .scope-choices button:disabled { color: var(--seed-fg-muted); cursor: wait; }
+#review-results { align-self: flex-start; }
+.account-strip { padding-block: 12px 18px; gap: 0; border: 0; border-radius: 0; overflow: visible; }
+.account-cell { padding-block: 3px; gap: 6px; font-size: var(--seed-font-t4); }
+.account-cell strong, .account-cell .rem-pill { font-size: var(--seed-font-t9); font-family: inherit; letter-spacing: -0.025em; }
+.account-cell small { font-size: var(--seed-font-t3); }
+.account-cell:nth-child(2) strong { color: var(--seed-brand-solid); }
+.account-cell .rem-pill { color: var(--seed-fg-neutral); }
+.month-note { color: var(--seed-critical); font-size: var(--seed-font-t4); padding: 4px 22px 16px; }
+#log-empty { padding: 30px 16px; min-height: 278px; }
+#log-empty strong { max-width: 100%; line-height: 1.5; word-break: keep-all; }
+#log-empty p { color: var(--seed-fg-muted); line-height: 1.6; }
+#log .fc-prompt, #log .fc-answer, #log .lens-v { font-size: var(--seed-font-t4); line-height: 1.65; }
+#log .fc-title { overflow-wrap: anywhere; }
+#log .compare-lens { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#log .fc-prompt, #log .fc-answer { max-height: none; white-space: pre-wrap; overflow: visible; }
+#log .json-pre, #log .json-toggle, #log .first-call { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#log .json-pre { white-space: pre-wrap; max-height: none; overflow: visible; }
+.result-nav { padding: 8px 12px; background: var(--seed-bg-subtle); border-radius: var(--seed-radius-r2); }
+.result-nav button { min-height: 36px; }
+.result-nav button:disabled { cursor: default; }
+.result-nav #result-index { font-weight: 600; }
+.team-hub { gap: 18px; }
+.scope-choices { display: inline-flex; padding: 3px; gap: 4px; border-radius: var(--seed-radius-r2); background: var(--seed-bg-subtle); }
+.scope-choices button { padding-inline: 16px; color: var(--seed-fg-muted); border: 1px solid transparent; }
+.scope-choices button:hover { color: var(--seed-brand-solid); }
+.scope-choices button[aria-pressed="true"] { background: var(--seed-bg-layer); border-color: var(--seed-stroke-neutral); color: var(--seed-brand-solid); }
+.summary-intro {
+  display: flex; align-items: center; gap: 16px; background: var(--seed-brand-weak);
+  border-radius: var(--seed-radius-r2); padding: 20px;
+}
+.summary-intro > div { flex: 1; min-width: 0; }
+.summary-intro h3 { font-size: var(--seed-font-t7); line-height: 1.45; letter-spacing: -0.025em; }
+.summary-intro p { font-size: var(--seed-font-t4); margin-top: 4px; }
+.summary-symbol { color: var(--seed-brand-solid); display: grid; place-items: center; }
+.summary-intro[data-kind="bad"] { background: var(--seed-critical-weak); }
+.summary-intro[data-kind="bad"] .summary-symbol { color: var(--seed-critical); }
+#ops-keyfigures { padding: 6px 0 2px; }
+#ops-keyfigures .account-cell:first-child { padding-left: 4px; }
+.analysis-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px,1fr); gap: 16px; align-items: start; }
+.analysis-layout h3 { font-size: var(--seed-font-t5); }
+.team-focus { scroll-margin-top: 96px; }
+.team-data { width: 100%; border-collapse: collapse; table-layout: auto; min-width: 0; }
+#view-ops .team-data th, #view-ops .team-data td {
+  text-align: right; font-size: var(--seed-font-t4); color: var(--seed-fg-neutral); padding: 12px 10px;
+  white-space: normal; vertical-align: middle; line-height: 1.5; background: transparent;
+}
+#view-ops .team-data th:first-child { text-align: left; }
+#view-ops .team-data thead th { font-size: var(--seed-font-t3); color: var(--seed-fg-muted); background: var(--seed-bg-subtle); }
+#dept-grid tr { cursor: pointer; }
+#dept-grid tr:hover { background: var(--seed-bg-subtle); }
+#dept-grid tr[data-selected="true"] { background: var(--seed-brand-weak); }
+#dept-grid tr:last-child th { border: 0; }
+.team-pick { font-size: var(--seed-font-t4); min-height: 32px; color: var(--seed-fg-neutral); }
+.team-pick[aria-pressed="true"] { color: var(--seed-brand-solid); }
+.amount-bar { display: block; width: 100%; height: 8px; margin: 10px 0; }
+.team-data .amount-bar { margin: 3px 0 0; height: 6px; max-width: 130px; }
+.amount-track { fill: var(--seed-stroke-neutral); }
+.amount-fill { fill: var(--seed-brand-solid); }
+.limit-fill { fill: var(--seed-warning); }
+.reuse-fill { fill: var(--seed-positive); }
+#focus-budget { padding: 14px; background: var(--seed-bg-subtle); border-radius: var(--seed-radius-r2); }
+.amount-line strong { color: var(--seed-fg-neutral); font-size: var(--seed-font-t7); }
+.analysis-line { gap: 2px 6px; padding: 6px 2px; }
+.analysis-line strong { color: var(--seed-fg-neutral); font-size: var(--seed-font-t4); }
+.focus-tip { padding-top: 12px; margin-top: 10px; font-size: var(--seed-font-t4); border-top: 1px solid var(--seed-stroke-neutral); }
+.desk-drawer { scroll-margin-top: 96px; }
+.desk-drawer > summary { list-style: none; padding: 17px 20px; cursor: pointer; font-size: var(--seed-font-t4); font-weight: 600; }
+.desk-drawer > summary::-webkit-details-marker { display: none; }
+.desk-drawer > summary span { color: var(--seed-fg-muted); font-size: var(--seed-font-t2); font-weight: 500; }
+.desk-drawer > summary::after { content: "+"; font-size: var(--seed-font-t5); margin-left: auto; }
+.desk-drawer[open] > summary::after { content: "−"; }
+.desk-drawer > summary:hover { color: var(--seed-brand-solid); }
+.drawer-body, .note-body { padding: 6px 20px 20px; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.note-body b { color: var(--seed-fg-neutral); margin-right: 8px; }
+#view-ops .ops-list { overflow: visible; max-height: none; }
+.drawer-body .ops-list pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#access-message { width: 100%; padding-top: 4px; }
+
+@media (max-width: 1140px) {
+  .account-cell { padding-inline: 14px; }
+  .account-cell strong, .account-cell .rem-pill { font-size: var(--seed-font-t7); }
+  .feed-head { flex-wrap: wrap; }
+}
+@media (max-width: 980px) {
+  .analysis-layout { grid-template-columns: minmax(0,1fr); }
+  .account-strip { grid-template-columns: repeat(2, minmax(0,1fr)); padding-block: 6px; }
+  .account-strip .account-cell { border: 0; padding: 12px; }
+  .account-strip .account-cell:nth-child(even) { border-left: 1px solid var(--seed-stroke-neutral); }
+  .account-strip .account-cell:nth-child(n+3) { border-top: 1px solid var(--seed-stroke-neutral); }
+  #ops-keyfigures .account-cell:first-child { padding-left: 12px; }
+  #log-empty { min-height: 172px; padding-block: 18px; }
+  .workspace .desk-drawer .band-12 { grid-template-columns: minmax(0,1fr); }
+  .workspace .desk-drawer .col-6 { grid-column: 1; }
+  .ops-actions { align-items: flex-start; }
+  .summary-intro { flex-wrap: wrap; }
+}
+@media (max-width: 700px) {
+  .workspace-title h2, .summary-intro h3 { font-size: var(--seed-font-t7); }
+  .workspace-title { gap: 10px; }
+  .summary-intro { display: grid; grid-template-columns: minmax(0,1fr); padding: 14px; }
+  .summary-symbol { display: none; }
+  .month-tools { padding: 10px 12px 4px; gap: 4px; }
+  .team-picker { display: contents; }
+  #month-label { order: 3; flex: 0 0 100%; }
+  .account-cell { font-size: var(--seed-font-t3); }
+  .account-cell small, .period-stamp { font-size: var(--seed-font-t2); }
+  .account-cell strong, .account-cell .rem-pill { font-size: var(--seed-font-t5); }
+  .ops-tools { gap: 5px 12px; }
+  .period-stamp { flex: 0 0 100%; }
+  .desk-drawer > summary { padding: 14px; gap: 5px; }
+  .drawer-body, .note-body { padding: 4px 12px 12px; }
+  .team-data, .team-data tbody { display: block; }
+  .team-data thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #dept-grid tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px 8px; padding: 10px; border-radius: var(--seed-radius-r2); }
+  #view-ops .team-data tbody th, #view-ops .team-data tbody td { padding: 2px; border: 0; text-align: left; }
+  #view-ops .team-data tbody th { grid-column: 1 / 2; grid-row: 1; }
+  #view-ops .team-data tbody td:last-child { grid-column: 2 / -1; grid-row: 1; text-align: right; }
+  #dept-grid td::before { content: attr(data-caption); display: block; color: var(--seed-fg-muted); font-size: var(--seed-font-t2); }
+  .result-nav { padding: 6px; gap: 4px; }
+  #log .compare-lens { grid-template-columns: minmax(0,1fr); }
+  .result-nav .btn-xs { font-size: var(--seed-font-t2); padding-inline: 7px; }
+  #view-ops .ops-heading, .ops-toolbar { flex-wrap: wrap; }
+}
+@media (max-width: 389px) {
+  .month-tools, .account-strip .account-cell, .panel { padding-inline: 10px; }
+  .scope-choices button { padding-inline: 10px; }
+  #view-ops .team-data tbody th { grid-column: 1 / 3; }
+  #view-ops .team-data tbody td:last-child { grid-column: 2 / 4; }
+  .team-data .amount-bar { max-width: 62px; }
+}
+
+
+/* Explanations are available from either tab without leaving the task. */
+.workspace-title { align-items: flex-start; }
+.workspace-title > div { flex: 1 1 610px; }
+.usage-boundary, .cost-presets { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+.usage-boundary { margin-top: 6px; }
+.usage-boundary:has(details[open]) { align-items: flex-start; }
+.usage-boundary summary, .currency-picker select { color: var(--seed-brand-solid); font-size: var(--seed-font-t3); line-height: 1.6; cursor: pointer; }
+.usage-boundary summary { padding-block: 6px; font-weight: 600; width: fit-content; }
+.usage-boundary summary:hover { text-decoration: underline; }
+.currency-picker select { width: auto; min-height: 32px; padding: 4px 6px; font-weight: 500; color: var(--seed-fg-muted); background: var(--seed-bg-layer); }
+.how-it-works { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; padding: 14px 16px; font-size: var(--seed-font-t4); border-radius: var(--seed-radius-r2); background: var(--seed-bg-layer); }
+.how-it-works p, .intro-text { font-size: var(--seed-font-t4); line-height: 1.7; }
+.workspace-title .how-it-works p { font-size: var(--seed-font-t3); color: var(--seed-fg-muted); }
+.quick-flow, .quick-flow > div, .flow-icon { display: flex; justify-content: center; align-items: center; }
+.quick-flow { gap: 20px; max-width: 100%; margin-bottom: 9px; font-size: var(--seed-font-t3); }
+.quick-flow > div { gap: 8px; flex-direction: column; font-weight: 600; }
+.flow-icon { width: 42px; height: 42px; background: var(--seed-bg-layer); color: var(--seed-brand-solid); border: 1px solid var(--seed-stroke-neutral); border-radius: var(--seed-radius-r3); }
+.quick-flow div:nth-of-type(2) .flow-icon { background: var(--seed-brand-weak); border-color: var(--seed-brand-solid); }
+.flow-arrow { align-self: flex-start; margin-top: 8px; color: var(--seed-fg-muted); font-size: var(--seed-font-t5); }
+#log-empty { min-height: 302px; }
+.model-field { display: flex; align-items: center; flex-direction: row; flex-wrap: wrap; }
+.model-field .ctrl { flex: 1 1 172px; }
+.account-strip { background: transparent; }
+.usage-boundary > details[open] { flex-basis: 100%; }
+#result-index { font-size: var(--seed-font-t2); }
+.decision-layout, .cost-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 18px; }
+.cost-fields label { display: grid; gap: 5px; font-size: var(--seed-font-t3); font-weight: 600; }
+.cost-fields input { font-size: var(--seed-font-t4); min-height: 38px; }
+#calc-problem, .cost-presets { grid-column: 1 / -1; }
+.cost-presets { gap: 8px; }
+.cost-output { display: grid; gap: 8px; background: var(--seed-bg-subtle); padding: 16px; border-radius: var(--seed-radius-r2); }
+#cost-title { font-size: var(--seed-font-t5); color: var(--seed-warning); }
+#cost-title[data-saving="true"] { color: var(--seed-positive); }
+.direct-fill { fill: var(--seed-fg-muted); }
+#view-ops :is(.brief-top,.brief-title-row,.brief-foot,.wf-foot,.brain-search-bar,.wf-head) { flex-wrap: wrap; }
+#view-ops :is(.brief-title,.brief-evidence,.brain-body,.brain-meta,.brain-card,.wf-card,.brief-card,.pill,.wf-tpl-box,.wf-ro-box,pre,.ops-toolbar) { overflow-wrap: anywhere; white-space: normal; max-width: 100%; word-break: normal; }
+#view-ops pre { white-space: pre-wrap; }
+#view-ops .pill { min-height: 22px; height: auto; }
+#view-ops .ops-list, #view-ops #wf-list, #view-ops #brain-list { overflow: visible; max-height: none; }
+.panel .explain-raw { font-size: var(--seed-font-t3); color: var(--seed-fg-muted); }
+.explain-raw > summary { width: fit-content; cursor: pointer; font-weight: 600; line-height: 2; }
+.explain-raw > summary:hover { color: var(--seed-brand-solid); }
+#log .result-bill { color: var(--seed-fg-muted); font-size: var(--seed-font-t3); line-height: 1.6; }
+#log .result-bill b { color: var(--seed-fg-neutral); }
+#log .fc-top { flex-wrap: wrap; }
+#log .fc-time { white-space: normal; }
+#log .fc-title { font-size: var(--seed-font-t5); }
+#log .race-cell { font-family: inherit; font-variant-numeric: tabular-nums; }
+#log .race-cell[data-st="ok"]::before { content: "✓ "; }
+#log .race-cell[data-st="blk"]::before { content: "× "; }
+@media (max-width: 980px) {
+  .how-it-works, .decision-layout { grid-template-columns: minmax(0,1fr); }
+  .workspace-title > div { flex-basis: 100%; }
+  .usage-boundary { gap: 4px 10px; }
+  .intro-text { font-size: var(--seed-font-t3); }
+}
+@media (max-width: 600px) {
+  .quick-flow { gap: 8px; font-size: var(--seed-font-t2); }
+  .flow-icon { width: 34px; height: 34px; }
+  .cost-fields { grid-template-columns: minmax(0,1fr); }
+  .cost-fields input { font-size: var(--seed-font-t5); }
+  #log .race-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  #log-empty { padding-inline: 4px; min-height: 230px; }
+  .currency-picker select, .usage-boundary summary { font-size: var(--seed-font-t2); }
+  #result-index { font-size: var(--seed-font-t1); }
+  #log .compare-row { column-gap: 6px; }
+  .result-nav { justify-content: space-between; }
+}
+@media (max-width: 389px) {
+  #view-ops .team-data tbody th { grid-column: 1; }
+  .result-nav .btn-xs { padding-inline: 4px; }
+  .quick-flow { gap: 4px; }
+  .quick-flow div:nth-of-type(2) { max-width: 90px; }
+}
+.scope-caption { color: var(--seed-fg-muted); padding: 0 22px 14px; line-height: 1.55; font-size: var(--seed-font-t3); word-break: keep-all; }
+@media (max-width: 700px) {
+  .scope-caption { padding: 2px 12px 12px; font-size: var(--seed-font-t2); }
+  .result-nav { flex-wrap: wrap; }
+}
 </style>
 </head>
 <body>
@@ -1706,15 +1935,15 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           </div>
         </div>
 
-        <div class="ws-tablist" role="tablist" aria-label="대시보드 뷰 전환">
+        <div class="ws-tablist" role="tablist" aria-label="업무 선택">
           <button type="button" class="ws-tab" role="tab" id="tab-control" aria-selected="true" aria-controls="view-control" tabindex="0">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
-            <span>AI 요청</span>
+          <span>우리 팀</span>
           </button>
           <button type="button" class="ws-tab" role="tab" id="tab-ops" aria-selected="false" aria-controls="view-ops" tabindex="-1">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
             <span>운영 분석</span>
-            <span class="ws-tab-count mono" aria-hidden="true" id="ops-tab-badge">점검</span>
+            <span class="ws-tab-count mono" aria-hidden="true" id="ops-tab-badge" hidden>점검</span>
           </button>
         </div>
       </div>
@@ -1724,7 +1953,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
         <button type="button" class="btn-tour" id="tour-btn" title="같은 질문 2회, 개인정보 차단, 인사팀 30건 동시 요청을 차례로 실행합니다." data-active="false">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-          <span id="tour-text">자동 체험</span>
+          <span id="tour-text">예시 실행</span>
         </button>
 
         <div class="theme-seg" role="group" aria-label="화면 테마 선택">
@@ -1739,15 +1968,31 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     <div class="workspace-title">
       <div>
         <div class="workspace-caption">
-          <h2 id="page-title">AI에 질문하기</h2>
+          <h2 id="page-title">우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?</h2>
           <span id="mode-info" role="status">연결 확인 중</span>
         </div>
-        <p id="page-subtitle">AI에 전달하기 전에 개인정보를 확인하고, 새 답변을 만들 때만 비용을 예약합니다.</p>
+        <p id="page-subtitle">연결한 회사 앱의 질문만 집계합니다. 개인 계정의 대화나 첨부 파일은 볼 수 없습니다.</p>
+        <div class="usage-boundary">
+          <details id="about-usage">
+            <summary>어떻게 집계하나요?</summary>
+            <div class="how-it-works">
+              <div><b>이 창구에 연결된 사용만 보여요</b><p>회사 앱에서 이곳으로 질문을 보내면 접속 키로 부서를 확인합니다. 이 실습에서는 부서를 직접 골라 체험합니다. 이전 답변은 기본 10분간 같은 부서 안에서만 재사용합니다.</p></div>
+              <div><b>AI에 보내기 전에 확인해요</b><p>주민등록번호, 전화번호, 이메일, 카드번호와 일부 비밀키 형식을 찾습니다. 감지하면 질문을 보내지 않고 차단 유형을 기록합니다. AI 답변에서 찾은 개인정보도 가립니다. 첨부 파일과 문맥 속 기밀은 판별하지 못합니다.</p></div>
+              <div><b>예산 확인은 결제가 아니에요</b><p>새 답변이 필요하면 예상 비용만큼 먼저 자리를 남겨 두고, 답변을 받은 뒤 사용액을 계산합니다. 이전 답변을 다시 쓰면 AI 호출 비용이 들지 않습니다. 서비스 운영비는 별도입니다.</p></div>
+            </div>
+          </details>
+          <label class="currency-picker"><span class="sr-only">비용 표시 단위</span>
+            <select id="currency" class="ctrl">
+              <option value="krw">원화 예시 · 1달러 = 1,400원</option>
+              <option value="usd">달러 · 모의 단가 원값</option>
+            </select>
+          </label>
+        </div>
       </div>
           <details class="adv" id="adv-drawer">
             <summary>
-              <span>접속 권한 설정</span>
-              <span class="sec-sub mono" id="adv-state">체험 키 자동 적용</span>
+              <span>접속 설정</span>
+              <span class="sec-sub mono" id="adv-state">체험 중</span>
             </summary>
             <div class="adv-body">
               <div class="field">
@@ -1755,11 +2000,11 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
                   <label for="apikey">부서 키</label>
                   <span class="sec-sub mono" id="key-prefix-state">자동 적용</span>
                 </div>
-                <input id="apikey" class="ctrl mono" type="password" autocomplete="off" placeholder="비워두면 합성 데모 키 자동 사용">
+                <input id="apikey" class="ctrl mono" type="password" autocomplete="off" placeholder="비우면 실습용 부서 키를 사용합니다">
               </div>
               <div class="field">
                 <div class="field-head">
-                  <label for="adminkey">관리자 키 · 전 부서 조회와 조치 승인</label>
+                  <label for="adminkey">관리자 키 · 전체 부서 조회와 조치 승인</label>
                   <span class="sec-sub mono" id="sumstate">체험 모드</span>
                 </div>
                 <div class="admin-row">
@@ -1768,43 +2013,57 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
                 </div>
               </div>
             </div>
+          <p class="field-error" id="access-message" role="alert" hidden></p>
           </details>
     </div>
 
     <div class="tab-view" id="view-control" role="tabpanel" aria-labelledby="tab-control">
 
-      <section class="account-strip" aria-label="선택한 부서의 비용과 차단 현황">
-        <div class="account-cell balance-cell">
-          <svg class="stat-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8M20 12h-5v4h5"/></svg>
-          <span id="balance-title">남은 예산</span>
-          <span class="rem-pill mono" id="dept-rem-pill">—</span>
-          <small id="budget-limit">부서 원장 확인 중</small>
+      <section class="team-snapshot" aria-labelledby="month-label">
+        <div class="month-tools">
+          <div class="team-picker">
+            <label class="sr-only" for="dept">사용량을 보고 질문을 보낼 부서</label>
+            <select id="dept" class="ctrl">
+              <option value="mkt">마케팅팀</option>
+              <option value="dev">개발팀</option>
+              <option value="fin">재무팀</option>
+              <option value="hr">인사팀</option>
+            </select>
+            <span id="month-label">이번 달 사용 내역 확인 중</span>
+          </div>
+          <button type="button" id="jump-ops" class="desk-link">사용 내역 자세히 보기 <span aria-hidden="true">→</span></button>
         </div>
-        <div class="account-cell">
-          <svg class="stat-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16V9m6 7V4m6 12v-5"/></svg>
-          <span>이번 달 사용액</span>
-          <strong id="selected-cost">—</strong>
-          <small id="selected-reserved">미정산 금액 확인 중</small>
+        <div class="account-strip">
+          <div class="account-cell">
+            <span>받은 답변</span>
+            <strong id="selected-count">—</strong>
+            <small id="selected-hits">저장된 답변 확인 중</small>
+          </div>
+          <div class="account-cell">
+            <span>부서 사용액</span>
+            <strong id="selected-cost">—</strong>
+            <small id="selected-saved">예상 절감액 확인 중</small>
+          </div>
+          <div class="account-cell">
+            <span id="balance-title">남은 예산</span>
+            <strong class="rem-pill" id="dept-rem-pill">—</strong>
+            <small id="budget-limit">월 한도 확인 중</small>
+          </div>
+          <div class="account-cell">
+            <span>전송 전 차단</span>
+            <strong id="selected-blocked">—</strong>
+            <small id="selected-pii">차단 사유 확인 중</small>
+          </div>
         </div>
-        <div class="account-cell">
-          <svg class="stat-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8.6 8.6 0 0 1 15-1l2 3m0-6v6h-6M20 16a8.6 8.6 0 0 1-15 1l-2-3m0 6v-6h6"/></svg>
-          <span>답변 재사용 절감액</span>
-          <strong id="selected-saved">—</strong>
-          <small id="selected-hits">캐시 적중 건수 확인 중</small>
-        </div>
-        <div class="account-cell">
-          <svg class="stat-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6q0 6-8 11-8-5-8-11V5zM8 12l3 3 5-6"/></svg>
-          <span>개인정보 차단</span>
-          <strong id="selected-pii">—</strong>
-          <small id="selected-blocked">예산 초과 건수 확인 중</small>
-        </div>
+        <div class="scope-caption">관리자 화면에는 질문 원문과 작성자가 표시되지 않습니다. 예산 확인은 결제가 아닙니다.</div>
+        <div class="month-note" id="month-note" role="status" hidden></div>
       </section>
 
       <div class="request-grid">
         <section class="panel composer" aria-label="AI 질문 작성">
           <div class="sec-head">
-            <h3>질문 작성</h3>
-            <span class="sec-sub" id="prompt-meta">0자 · 약 1토큰</span>
+            <h3 id="question-heading">팀에서 질문하기</h3>
+            <span class="sec-sub" id="prompt-meta">입력 대기 중</span>
           </div>
 
           <div class="wf-active-bar" id="wf-active-bar" hidden>
@@ -1813,23 +2072,12 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           </div>
 
 
-          <div class="row2">
-            <div class="field">
-              <label for="dept">소속 부서</label>
-              <select id="dept" class="ctrl">
-                <option value="mkt">마케팅팀</option>
-                <option value="dev">개발팀</option>
-                <option value="fin">재무팀</option>
-                <option value="hr">인사팀</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="model">AI 모델</label>
+          <div class="field model-field">
+              <label for="model">답변 방식</label>
               <select id="model" class="ctrl">
-                <option value="frontier">고성능 모델</option>
-                <option value="sllm">경량 모델</option>
+                <option value="frontier">고성능 모델 · 복잡한 질문</option>
+                <option value="sllm">경량 모델 · 간단한 질문</option>
               </select>
-            </div>
           </div>
 
           <div class="field">
@@ -1860,8 +2108,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             <button type="button" class="sample-chip" data-sample="edu">사내 교육 기획안</button>
             <button type="button" class="sample-chip sample-chip--atk" data-sample="rrn">주민번호 포함</button>
             <button type="button" class="sample-chip sample-chip--atk" data-sample="apikey">API 키 포함</button>
-            <button type="button" class="sample-chip sample-chip--atk" data-sample="fullwidth">전각 ０１０ 우회</button>
-            <button type="button" class="sample-chip sample-chip--atk" data-sample="zw">제로폭 삽입</button>
+            <button type="button" class="sample-chip sample-chip--atk" data-sample="fullwidth">다른 글꼴의 전화번호</button>
+            <button type="button" class="sample-chip sample-chip--atk" data-sample="zw">숨은 문자가 든 번호</button>
           </div>
             </div>
           </details>
@@ -1885,14 +2133,14 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           </details>
         </section>
           <!-- Live Request Trace Inspector -->
-          <section class="panel response-pane" aria-label="실시간 요청 트레이스 및 직접 호출 대조 스트림">
+          <section class="panel response-pane" aria-label="답변과 처리 결과">
             <div class="feed-head">
               <div class="feed-title">
                 <h3 class="sec-title-row">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
-                  <span>답변과 처리 결과</span>
+                  <span>이번 체험 결과</span>
                 </h3>
-                <span class="count-pill mono" id="log-count">0건</span>
+                <span class="count-pill mono" id="log-count" hidden></span>
               </div>
               <div class="filter-bar" role="group" aria-label="처리 결과 필터">
                 <button type="button" class="fbtn" data-filter="all" aria-pressed="true">전체</button>
@@ -1902,20 +2150,27 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
                 <button type="button" class="fbtn-clear" id="log-clear" title="이 화면의 기록만 지웁니다. 예산과 사용량은 그대로 유지됩니다." disabled>비우기</button>
               </div>
             </div>
-
+          <div class="result-nav" id="result-nav" role="group" aria-label="다른 결과 보기" hidden>
+            <button type="button" class="btn-xs" id="result-prev">← 이전 결과</button>
+            <span id="result-index" aria-live="polite" aria-atomic="true"></span>
+            <button type="button" class="btn-xs" id="result-next">다음 결과 →</button>
+          </div>
             <div class="feed-list" id="log" aria-live="polite" aria-relevant="additions" aria-busy="false">
               <div class="empty-state" id="log-empty">
-                <span class="empty-symbol" aria-hidden="true">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
-                    <path d="M7 18l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v7M7 8h9M7 12h4M13 17l3 3 6-6"/>
-                  </svg>
-                </span>
-                <strong>질문을 보내면 여기에 답변이 표시됩니다</strong>
-                <p>예시 질문으로 답변을 다시 썼을 때의 시간과 비용을 비교해 보세요.</p>
+                <div class="quick-flow" aria-label="회사 앱에서 이 창구를 거쳐 필요한 질문만 AI로 보냅니다">
+                  <div><span class="flow-icon"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 21h10m-5-4v4M7 8h9m-9 4h5"/></svg></span>회사 앱</div>
+                  <span class="flow-arrow" aria-hidden="true">→</span>
+                  <div><span class="flow-icon"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2L3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg></span>개인정보·예산 확인</div>
+                  <span class="flow-arrow" aria-hidden="true">→</span>
+                  <div><span class="flow-icon"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M20 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4l4 4 4-4h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="M7 9h10m-10 4h6"/></svg></span>AI 답변</div>
+                </div>
+                <strong>같은 질문을 두 번 보내면 비용도 두 배일까요?</strong>
+                <p>같은 팀에서 이전 답변을 쓰면 AI를 다시 부르지 않아 추가 비용이 없어요.</p>
                 <button type="button" class="btn-tour" id="empty-tour-btn">같은 질문 두 번 보내기</button>
               </div>
             </div>
-          </section>
+          <button class="desk-link" id="review-results" type="button" hidden>이번 체험의 부서별 결과 보기 <span aria-hidden="true">→</span></button>
+        </section>
       </div>
 
     <!-- Last response path; numeric labels are aggregate counts. -->
@@ -1924,7 +2179,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         <div class="pipe-tools">
           <h2 id="hero-heading" class="pipe-title">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-            <span>요청 처리 과정</span>
+            <span>최근 요청의 처리 과정</span>
           </h2>
           <button id="replay-route" type="button" class="btn-xs" hidden aria-controls="request-route"
                   title="추가 요청 없이 최근 처리 경로만 다시 강조합니다.">
@@ -1946,7 +2201,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="1">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">부서 확인</span><span class="step-cnt mono" id="st-cnt-1">누적 0</span></div>
+          <div class="step-mid"><span class="step-name">부서 확인</span></div>
           <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-1" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="1" data-c="idle" aria-hidden="true">
@@ -1961,7 +2216,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="2">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">개인정보 검사</span><span class="step-cnt mono" id="st-cnt-2">차단 0</span></div>
+          <div class="step-mid"><span class="step-name">개인정보 검사</span></div>
           <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-2" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="2" data-c="idle" aria-hidden="true">
@@ -1976,7 +2231,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="3">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">같은 질문 찾기</span><span class="step-cnt mono" id="st-cnt-3">재사용 0</span></div>
+          <div class="step-mid"><span class="step-name">같은 질문 찾기</span></div>
           <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-3" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="3" data-c="idle" aria-hidden="true">
@@ -1991,7 +2246,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="4">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">예산 확인</span><span class="step-cnt mono" id="st-cnt-4">차단 0</span></div>
+          <div class="step-mid"><span class="step-name">예산 확인</span></div>
           <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-4" width="100" height="3"/></svg>
         </button>
         <div class="flow-arrow" data-cn="4" data-c="idle" aria-hidden="true">
@@ -2006,7 +2261,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </span>
             <span class="step-pill" data-sb="5">대기 중</span>
           </div>
-          <div class="step-mid"><span class="step-name">AI 답변</span><span class="step-cnt mono" id="st-cnt-5">전환 0</span></div>
+          <div class="step-mid"><span class="step-name">AI 답변</span></div>
           <svg class="step-meter-svg" viewBox="0 0 100 3" preserveAspectRatio="none" aria-hidden="true"><rect class="step-meter-bg" width="100" height="3"/><rect class="step-meter-fill" id="st-bar-5" width="100" height="3"/></svg>
         </button>
       </div>
@@ -2019,14 +2274,14 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
       <section class="panel demos" aria-label="기능별 시연">
         <div class="sec-head">
-          <h3>기능 체험</h3>
+          <h3>상황별로 체험하기</h3>
           <span class="sec-sub">버튼을 누르면 예시 요청을 보냅니다. 장애 전환과 키 교체는 관리자만 실행할 수 있습니다.</span>
         </div>
           <div class="sgrid">
             <button type="button" class="sbtn" data-s="normal">
               <span class="sbtn-top">
                 <span class="sbtn-ico mono"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>01</span>
-                <span class="sbtn-tag sbtn-tag--ok">정상 정산</span>
+                <span class="sbtn-tag sbtn-tag--ok">기본</span>
               </span>
               <strong>일반 질문 보내기</strong>
               <small>답변과 비용 확인</small>
@@ -2042,23 +2297,23 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             <button type="button" class="sbtn" data-s="pii">
               <span class="sbtn-top">
                 <span class="sbtn-ico mono"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><line x1="9" x2="15" y1="9" y2="15"/><line x1="15" x2="9" y1="9" y2="15"/></svg>03</span>
-                <span class="sbtn-tag sbtn-tag--bad">HTTP 422</span>
+                <span class="sbtn-tag sbtn-tag--bad">개인정보</span>
               </span>
               <strong>개인정보 차단 확인</strong>
-              <small>가상 개인정보로 검사</small>
+              <small>가상 연락처로 검사</small>
             </button>
             <button type="button" class="sbtn" data-s="budget">
               <span class="sbtn-top">
                 <span class="sbtn-ico mono"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>04</span>
                 <span class="sbtn-tag sbtn-tag--bad">30건 동시</span>
               </span>
-              <strong>예산 초과 시험</strong>
+              <strong>예산 한도 확인</strong>
               <small>인사팀 교육 일정 요약 30건</small>
             </button>
             <button type="button" class="sbtn" data-s="fallback">
               <span class="sbtn-top">
                 <span class="sbtn-ico mono"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" x2="21" y1="20" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" x2="21" y1="15" y2="21"/><line x1="4" x2="9" y1="4" y2="9"/></svg>05</span>
-                <span class="sbtn-tag sbtn-tag--warn" id="tag-fb">관리자 · 폴백</span>
+                <span class="sbtn-tag sbtn-tag--warn" id="tag-fb">관리자 전용</span>
               </span>
               <strong>장애 시 대체 모델 확인</strong>
               <small>주력 모델 장애 재현</small>
@@ -2066,7 +2321,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             <button type="button" class="sbtn" data-s="rotate">
               <span class="sbtn-top">
                 <span class="sbtn-ico mono"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>06</span>
-                <span class="sbtn-tag sbtn-tag--bad" id="tag-rot">관리자 · 폐기</span>
+                <span class="sbtn-tag sbtn-tag--bad" id="tag-rot">관리자 전용</span>
               </span>
               <strong>부서 키 교체</strong>
               <small>기존 키를 즉시 폐기합니다</small>
@@ -2074,7 +2329,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           </div>
 
           <div class="dryrun-bar" id="dryrun-bar" hidden>
-            <span id="dryrun-msg">관리자 키 없이 시뮬레이션(Dry-Run)으로 확인하거나 ADMIN_KEY를 연결해 실제 제어할 수 있습니다.</span>
+            <span id="dryrun-msg">실제 변경은 관리자만 할 수 있습니다. 예시로 먼저 확인하세요.</span>
             <div class="dryrun-actions">
               <button type="button" class="btn-xs btn-xs--brand" id="dryrun-go">예시 결과 보기</button>
               <button type="button" class="btn-xs" id="dryrun-open-admin">관리자 키 입력</button>
@@ -2086,18 +2341,116 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     </div>
 
     <div class="tab-view" id="view-ops" role="tabpanel" aria-labelledby="tab-ops" hidden>
+      <section class="panel team-hub" aria-labelledby="ops-heading-title">
+        <div class="ops-actions">
+          <div class="scope-choices" aria-label="분석할 기록" role="group">
+            <button type="button" data-period="month" aria-pressed="true" id="scope-month">이번 달</button>
+            <button type="button" data-period="session" aria-pressed="false" id="scope-session">이번 체험</button>
+          </div>
+          <div class="ops-tools">
+            <span class="period-stamp" id="source-time"></span>
+            <button class="btn-xs" type="button" id="refresh-usage">새로고침</button>
+            <button class="desk-link" type="button" id="open-access">전체 부서 연결</button>
+          </div>
+        </div>
+        <div id="ops-main" class="summary-intro" role="status">
+          <span class="summary-symbol" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v17h18M8 15v-3m5 3V6m5 9V9"/>
+            </svg>
+          </span>
+          <div><h3 id="ops-heading-title">사용 내역을 확인하고 있습니다</h3><p id="ops-next"></p></div>
+          <button id="ops-try" type="button" class="btn-xs btn-xs--brand" hidden>같은 질문 두 번 보내기</button>
+        </div>
+        <div class="account-strip" id="ops-keyfigures">
+          <div class="account-cell"><span>받은 답변</span><strong id="total-served">—</strong><small id="total-source">조회 중</small></div>
+          <div class="account-cell"><span>부서 사용액</span><strong id="total-cost">—</strong><small id="total-cost-sub">조회 중</small></div>
+          <div class="account-cell"><span>답변 재사용</span><strong id="total-reuse">—</strong><small id="total-avoided">조회 중</small></div>
+          <div class="account-cell"><span>전송 전 차단</span><strong id="total-guard">—</strong><small id="total-guard-mix">조회 중</small></div>
+        </div>
+      </section>
 
+      <div id="analysis-layout" class="analysis-layout">
+        <section class="panel team-table" aria-labelledby="dept-title">
+          <div class="sec-head">
+            <h3 id="dept-title">부서별 사용 내역</h3>
+            <label class="order-choice">정렬
+              <select id="dept-order" class="ctrl" aria-label="부서 정렬 기준">
+                <option value="spent_usd">사용 금액순</option>
+                <option value="requests_served">답변 수순</option>
+                <option value="blocked">차단 수순</option>
+              </select>
+            </label>
+          </div>
+          <p id="dept-description" class="simple-note">부서를 선택하면 자세한 분석이 나옵니다.</p>
+          <table class="team-data data-table">
+            <caption class="sr-only">부서별 답변, 재사용, 전송 전 차단, 사용 금액</caption>
+            <thead><tr>
+              <th scope="col">부서</th><th scope="col">답변</th><th scope="col">재사용</th>
+              <th scope="col">차단</th><th scope="col">사용 금액</th>
+            </tr></thead>
+            <tbody id="dept-grid"></tbody>
+          </table>
+          <div id="basis-tip" class="simple-note"></div>
+        </section>
+        <section class="panel team-focus" aria-labelledby="focus-team">
+          <div class="sec-head">
+            <h3 id="focus-team">부서 분석</h3>
+            <button class="desk-link" id="ask-in-team" type="button">이 팀으로 질문하기</button>
+          </div>
+          <div id="focus-budget"></div>
+          <div id="focus-explain" aria-live="polite"></div>
+        </section>
+      </div>
+            <details class="desk-drawer" id="cost-check">
+        <summary>운영비를 더해도 이득일까요? <span>가정에 따른 비용 비교</span></summary>
+        <div class="drawer-body">
+          <p class="intro-text">이 창구를 거친다고 AI 요금이 두 번 붙지는 않습니다. 회사가 부담할 서버 비용과 추가 운영비를 더해 비교합니다. 아래는 이번 달 기록과 별개인 가정입니다.</p>
+          <div class="decision-layout">
+            <div class="cost-fields">
+              <label>한 달 질문 수(건)<input type="number" class="ctrl" id="cost-qty" min="0" max="100000000" step="1" value="1100000" aria-describedby="calc-problem"></label>
+              <label>월 추가 운영비(달러)<input type="number" class="ctrl" id="cost-fixed" min="0" max="10000000" step="0.01" value="202" aria-describedby="calc-problem"></label>
+              <label>답변 재사용 비율(%)<input type="number" class="ctrl" id="cost-reuse" min="0" max="100" step="0.1" value="35" aria-describedby="calc-problem"></label>
+              <label>새 답변 중 경량 모델 비율(%)<input type="number" class="ctrl" id="cost-small" min="0" max="100" step="0.1" value="15" aria-describedby="calc-problem"></label>
+              <span id="calc-problem" class="field-error" role="alert" hidden></span>
+              <div class="cost-presets">
+                <button class="btn-xs" id="cost-reset" type="button">과제 가정으로 복원</button>
+                <button class="btn-xs" id="cost-small-use" type="button">월 1만 건과 비교</button>
+              </div>
+            </div>
+            <div class="cost-output" id="cost-output" aria-live="polite">
+              <h4 id="cost-title"></h4>
+              <div id="cost-bars"></div>
+              <p id="cost-explain" class="simple-note"></p>
+              <p id="cost-needed" class="simple-note"></p>
+            </div>
+          </div>
+          <p class="simple-note">한 질문의 입력과 출력을 합쳐 1,200토큰으로 가정합니다. 토큰은 AI가 문장을 읽고 쓸 때 세는 단위입니다. 100만 토큰당 기본 모델은 3달러, 경량 모델은 0.40달러로 계산합니다. 직접 이용할 때는 모두 기본 모델을 쓰는 조건입니다.</p>
+          <p class="simple-note">과제의 202달러에는 서버와 저장 공간만 포함됩니다. 별도 구독료나 새로 드는 인건비가 있다면 월 추가 운영비에 더해 보세요. 이미 같은 모델과 답변 재사용 기능을 쓰는 회사라면 기존 비용부터 다시 확인해야 합니다.</p>
+        </div>
+      </details>
+      <details class="desk-drawer" id="metric-notes">
+        <summary>어떤 기록을 사용량과 비용에 포함하나요?</summary>
+        <div class="note-body">
+          <p><b>집계 범위</b> 부서 기록만 포함합니다. 개인 계정과 다른 서비스에서 직접 보낸 질문은 집계할 수 없습니다. 이번 달은 매월 1일 한국 시간 오전 9시부터 집계합니다. 화면이 열려 있으면 요청 후와 15초 간격으로 월별 기록을 갱신합니다.</p>
+          <p><b>답변 수</b> 저장된 답변을 다시 쓴 경우도 포함합니다. 개인정보나 예산 때문에 멈춘 요청, 답변을 받지 못한 오류는 답변 수에서 뺍니다. 같은 요청을 다시 확인한 경우에도 중복으로 세지 않습니다.</p>
+          <p><b>비용</b> 교육용 단가를 적용한 모의 금액입니다. 재사용으로 아낀 금액은 앞서 같은 답변을 만들 때 든 비용으로 추정합니다. 다른 모델로 바꾼 효과와 서버 운영비는 이 추정에서 제외합니다.</p>
+          <p><b>잔액</b> 처리 중인 질문은 예상 비용을 잠시 잡아 둡니다. 여러 질문이 동시에 오면 일부가 거절될 수 있고, 처리가 끝나면 남은 금액을 다시 쓸 수 있습니다.</p>
+        </div>
+      </details>
+      <details class="desk-drawer" id="service-tools">
+        <summary>서비스 상태와 운영 알림 <span id="signal-count"></span></summary>
+        <div class="drawer-body">
       <div class="ops-heading">
         <h3>서비스 연결 상태</h3>
         <div class="health-strip mono" aria-label="실시간 백엔드 헬스체크">
-          <span class="h-seg" id="h-gw" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-gw-t">GW 확인</span></span>
+          <span class="h-seg" id="h-gw" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-gw-t">서버 확인 중</span></span>
           <span class="h-seg" id="h-pg" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-pg-t">PG</span></span>
           <span class="h-seg" id="h-rd" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-rd-t">Redis</span></span>
           <span class="h-seg" id="h-ai" data-h="idle"><span class="h-dot" aria-hidden="true"></span><span id="h-ai-t">AI 엔진</span></span>
         </div>
       </div>
-
-      <!-- MIDDLE BAND: Pillar 1 Tabular Operational Briefing -->
+          <div class="simple-note" id="kpi-node-split">아직 이 화면에서 받은 응답이 없습니다.</div>
       <section class="panel" aria-labelledby="briefing-heading">
         <div class="sec-head">
           <div>
@@ -2105,10 +2458,10 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
               <span>운영 알림</span>
             </h3>
-            <span class="sec-sub">예산 소진, 만료된 예약, 모델 장애와 개인정보 차단을 점검합니다.</span>
+            <span class="sec-sub">이번 달 사용 내역과 현재 연결 상태를 확인합니다. 알림은 위험 신호이며, 정보 유출이 확인됐다는 뜻은 아닙니다.</span>
           </div>
           <div class="ops-toolbar">
-            <span class="pill mono" id="briefing-meta">조회 대기 중</span>
+            <span class="pill mono" id="briefing-meta">확인 중</span>
             <div class="filter-bar" role="group" aria-label="운영 브리핑 심각도 필터">
               <button type="button" class="fbtn" data-bsev="all" aria-pressed="true">전체</button>
               <button type="button" class="fbtn" data-bsev="critical" aria-pressed="false">위험</button>
@@ -2121,237 +2474,16 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
         <div class="ops-list" id="briefing-list">
           <div class="empty-state">
-            <strong>운영 브리핑을 불러오는 중입니다</strong>
+            <strong>운영 알림을 확인하고 있습니다</strong>
             <p>현재 인증 범위 기준으로 원장과 보안 신호를 점검합니다.</p>
           </div>
         </div>
       </section>
-
-          <!-- Sortable Department Ledger Table with Inline SVG Bullet Gauges -->
-          <section class="panel" aria-label="부서별 실시간 예산 소진율 및 가드레일 집계 테이블">
-            <div class="sec-head">
-              <div>
-                <h3 class="sec-title-row">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-                  <span>부서별 예산과 사용량</span>
-                </h3>
-                <span class="sec-sub">행을 선택해 해당 부서로 전환하세요. 점선은 예산의 80%입니다.</span>
-              </div>
-            </div>
-
-            <div class="table-wrap">
-              <table class="data-table">
-                <caption class="sr-only">부서별 월 예산 한도, 소진율 불릿 게이지, 처리 건수 및 차단 집계</caption>
-                <thead>
-                  <tr>
-                    <th scope="col"><button type="button" class="sort-btn" data-sort="dept">부서</button></th>
-                    <th scope="col" class="col-hide-sm" aria-sort="descending"><button type="button" class="sort-btn" data-sort="ratio">예산 사용률 ↓</button></th>
-                    <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="reqs">응답 · 재사용률</button></th>
-                    <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="blk">예산 차단</button></th>
-                    <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="spent">확정 지출 / 한도</button></th>
-                  </tr>
-                </thead>
-                <tbody id="dept-grid"></tbody>
-              </table>
-            </div>
-          </section>
-
-      <!-- BAND 1 (Asymmetric 8:4): Hero Latency Time-Series + FinOps Gauge & Waterfall -->
-      <section class="band-12" aria-label="실시간 지연시간 시계열 및 FinOps 비용 귀속 분석">
-        <!-- Left (span 8): Lead Telemetry Ribbon + Multi-Series Latency/Outcome Chart -->
-        <div class="panel col-8">
-          <div class="sec-head">
-            <div>
-              <h3 class="sec-title-row">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                <span>응답 시간과 요청 결과</span>
-              </h3>
-              <span class="sec-sub" id="vis-source-tag">세션 표본 수집 전 · 시계열은 표시 예시</span>
-            </div>
-            <span class="pill pill--sky mono" id="ts-mode-badge">5-VM 기준선 · 32.03 RPS</span>
-          </div>
-
-          <div class="hero-metrics">
-            <div class="hm-cell hm-cell--lead">
-              <span class="hm-lbl">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-                정상 처리 요청
-              </span>
-              <span class="hm-val mono" id="kpi-req">0건</span>
-              <span class="hm-sub hm-sub--ok mono" id="kpi-node-split">응답 노드 집계 대기</span>
-            </div>
-            <div class="hm-cell">
-              <span class="hm-lbl">부서 캐시 적중률</span>
-              <span class="hm-val hm-val--sky mono" id="kpi-hit">0.0%</span>
-              <span class="hm-sub mono" id="kpi-saved">관측 절감 $0</span>
-            </div>
-            <div class="hm-cell">
-              <span class="hm-lbl">응답 지연 (p50 / p95)</span>
-              <span class="hm-val mono" id="kpi-lat">-- / --</span>
-              <span class="hm-sub mono" id="kpi-lat-slo">목표 p95 &lt;= 500ms</span>
-            </div>
-            <div class="hm-cell">
-              <span class="hm-lbl">PII 차단(422) · 예산(429)/폴백</span>
-              <span class="hm-val hm-val--bad mono"><span id="kpi-pii">0건</span> <span class="muted">/</span> <span id="kpi-guard">0·0</span></span>
-              <span class="hm-sub mono" id="kpi-cost">원장 비용 $0</span>
-            </div>
-          </div>
-
-          <div class="chart-stage">
-            <div class="chart-toolbar">
-              <div class="chart-legend">
-                <span class="leg-item"><span class="leg-dot leg-dot--ok"></span>정상 정산 <strong class="mono" id="leg-ok">0</strong></span>
-                <span class="leg-item"><span class="leg-dot leg-dot--sky"></span>캐시 HIT($0) <strong class="mono" id="leg-sky">0</strong></span>
-                <span class="leg-item"><span class="leg-dot leg-dot--bad"></span>보안·예산 차단 <strong class="mono" id="leg-bad">0</strong></span>
-                <span class="leg-item"><span class="leg-dot leg-dot--warn"></span>sLLM 폴백 <strong class="mono" id="leg-warn">0</strong></span>
-                <span class="leg-item"><span class="leg-line"></span>이동평균 지연(ms)</span>
-              </div>
-              <span class="mono sec-sub" id="ts-window-lbl">시계열 예시 24건 · 첫 요청부터 실시간 표시</span>
-            </div>
-
-            <svg class="ts-svg" id="ts-svg" viewBox="0 0 680 126" role="img" aria-label="요청별 응답 지연시간 막대 및 이동평균 추세 차트 (500ms SLO 임계선 포함)">
-              <line class="svg-grid-dash" x1="0" y1="16" x2="634" y2="16"/>
-              <text class="svg-axis-crit" x="640" y="20">500ms</text>
-              <line class="svg-grid" x1="0" y1="64" x2="634" y2="64"/>
-              <text class="svg-axis-txt" x="640" y="68">250ms</text>
-              <line class="svg-grid" x1="0" y1="112" x2="634" y2="112"/>
-              <text class="svg-axis-txt" x="640" y="115">0ms</text>
-              <g id="ts-bars-g"></g>
-              <path class="ts-area" id="ts-area-path" d="M 0 112 L 634 112 Z"/>
-              <polyline class="ts-line" id="ts-line-poly" points=""/>
-              <g id="ts-dots-g"></g>
-            </svg>
-
-            <div class="stack-footer">
-              <span class="sec-sub mono">누적 결과 비율</span>
-              <svg class="stack-svg" viewBox="0 0 400 8" preserveAspectRatio="none" role="img" aria-label="누적 요청 처리 유형 비율 막대">
-                <rect class="seg-bg" x="0" y="0" width="400" height="8" rx="4"/>
-                <rect class="seg-ok" id="seg-ok" x="0" y="0" width="0" height="8"/>
-                <rect class="seg-sky" id="seg-sky" x="0" y="0" width="0" height="8"/>
-                <rect class="seg-bad" id="seg-bad" x="0" y="0" width="0" height="8"/>
-                <rect class="seg-warn" id="seg-warn" x="0" y="0" width="0" height="8"/>
-              </svg>
-            </div>
-          </div>
         </div>
-
-        <!-- Right (span 4): 270-Degree Radial Break-Even Gauge + Cost Attribution Waterfall -->
-        <div class="panel col-4">
-          <div class="sec-head">
-            <div>
-              <h3 class="sec-title-row">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                <span>캐시 적중률과 절감액</span>
-              </h3>
-              <span class="sec-sub">손익분기 예시 5.10% · 월 110만 건, 건당 1,200토큰, 주력 모델만 사용, 고정비 $202</span>
-            </div>
-            <div class="scale-seg" role="group" aria-label="호출 규모 환산 배율">
-              <button type="button" data-scale="1" aria-pressed="true">1×</button>
-              <button type="button" data-scale="100000" aria-pressed="false">10만</button>
-              <button type="button" data-scale="1000000" aria-pressed="false">100만</button>
-            </div>
-          </div>
-
-          <div class="gauge-row">
-            <svg class="donut-svg" viewBox="0 0 152 126" role="img" aria-label="캐시 적중률 270도 방사형 게이지 (5.10% 손익분기점 및 35% 목표점 표시)">
-              <path class="gauge-track" d="M 37.82 116.18 A 54.00 54.00 0 1 1 114.18 116.18"/>
-              <path class="gauge-arc" id="donut-arc" d="M 37.82 116.18 A 54.00 54.00 0 1 1 114.18 116.18" stroke-dasharray="254.47" stroke-dashoffset="254.47"/>
-              <line class="gauge-tick-be" x1="37.52" y1="101.33" x2="22.13" y2="110.66"/>
-              <line class="gauge-tick-tgt" x1="46.13" y1="43.02" x2="35.73" y2="30.85"/>
-              <text class="donut-pct" id="donut-pct" x="76" y="76" text-anchor="middle">0.0%</text>
-              <text class="donut-sub" x="76" y="93" text-anchor="middle">캐시 적중률</text>
-              <text class="svg-axis-txt" x="22" y="120">0%</text>
-              <text class="svg-axis-txt" x="76" y="18" text-anchor="middle">50%</text>
-              <text class="svg-axis-txt" x="122" y="120">100%</text>
-            </svg>
-            <div class="gauge-meta">
-              <div class="gm-row">
-                <span class="muted">적중 표본</span>
-                <strong class="mono" id="donut-foot">0 / 0건</strong>
-              </div>
-              <div class="gm-row">
-                <span class="muted" id="bar-orig-lbl">기준 추정 원가</span>
-                <strong class="mono" id="bar-orig-val">$0</strong>
-              </div>
-              <div class="gm-row">
-                <span class="muted">캐시·라우팅 절감</span>
-                <strong class="mono hm-sub--ok" id="bar-save-val">-$0</strong>
-              </div>
-              <div class="gm-row">
-                <span class="muted">모의 API 비용</span>
-                <strong class="mono" id="bar-actual-val">$0</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="wf-chart-box">
-            <div class="chart-toolbar">
-              <span class="sec-sub">비용 귀속 워터폴 (기준 원가 → 절감 차감 → 실제 정산)</span>
-            </div>
-            <svg class="waterfall-svg" viewBox="0 0 320 92" role="img" aria-label="API 원가에서 캐시·경량 라우팅 절감액을 차감해 확정 지출에 이르는 워터폴 차트">
-              <line class="svg-grid" x1="12" y1="72" x2="308" y2="72"/>
-              <rect class="wfall-base" id="bar-orig-rect" x="28" y="20" width="56" height="52" rx="3"/>
-              <line class="wfall-conn" id="wfall-c1" x1="84" y1="20" x2="132" y2="20"/>
-              <rect class="wfall-save" id="bar-save-rect" x="132" y="20" width="56" height="18" rx="3"/>
-              <line class="wfall-conn" id="wfall-c2" x1="188" y1="38" x2="236" y2="38"/>
-              <rect class="wfall-actual" id="bar-actual-rect" x="236" y="38" width="56" height="34" rx="3"/>
-              <text class="svg-val-txt" id="wf-txt-orig" x="56" y="15" text-anchor="middle">$0</text>
-              <text class="svg-val-txt" id="wf-txt-save" x="160" y="15" text-anchor="middle">-$0</text>
-              <text class="svg-val-txt" id="wf-txt-act" x="264" y="33" text-anchor="middle">$0</text>
-              <text class="svg-axis-txt" x="56" y="86" text-anchor="middle">기준 원가</text>
-              <text class="svg-axis-txt" x="160" y="86" text-anchor="middle">-절감 귀속</text>
-              <text class="svg-axis-txt" x="264" y="86" text-anchor="middle">=확정 지출</text>
-            </svg>
-            <div class="save-callout">
-              <span id="save-callout-lbl">누적 API 원가 절감률</span>
-              <span class="mono" id="save-rate-pill">0.0% 절감</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- BAND 3: PydanticAI HITL SRE Agent -->
-      <section class="panel" id="agent-section" aria-label="PydanticAI AIOps SRE 진단 및 승인 에이전트">
-        <div class="sec-head">
-          <div>
-            <h3 class="sec-title-row">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
-              <span>AI 운영 진단과 관리자 승인</span>
-            </h3>
-            <span class="sec-sub">AI가 운영 기록을 읽고 조치를 제안합니다. 실제 변경에는 관리자의 승인이 필요합니다.</span>
-          </div>
-          <span class="pill mono" id="agent-usage-pill">pydantic-ai · 대기 중</span>
-        </div>
-
-        <div class="agent-chips" aria-label="SRE 진단 프리셋">
-          <button type="button" class="sample-chip" data-agent-q="전사 클러스터 상태, 부서별 예산·캐시 효율, 보안 이상을 종합 진단하고 세컨드 브레인 ADR 근거를 함께 제시해줘">전사 상태 · ADR 근거 종합 진단</button>
-          <button type="button" class="sample-chip sample-chip--atk" data-agent-q="만료된 고아 예산 예약금(budget_reservations)을 점검하고 회수 조치를 제안해줘">만료 예약금 회수 점검 (HITL 승인)</button>
-          <button type="button" class="sample-chip sample-chip--atk" data-agent-q="마케팅팀(mkt) 키 유출 의심 보안 이상을 점검하고 키 교체 승인을 요청해줘">마케팅팀 키 교체 승인 요청 (HITL)</button>
-        </div>
-
-        <div class="agent-bar">
-          <input id="agent-input" class="ctrl" type="text" value="전사 클러스터 상태, 부서별 예산·캐시 효율, 보안 이상을 종합 진단하고 세컨드 브레인 ADR 근거를 함께 제시해줘" aria-label="SRE 에이전트 진단 질문">
-          <button type="button" class="btn-tour" id="agent-run-btn">운영 진단 실행</button>
-        </div>
-
-        <div class="agent-out" id="agent-out" hidden>
-          <div class="agent-trace" id="agent-trace"></div>
-          <div class="agent-diag" id="agent-diag"></div>
-          <div class="hitl-gate" id="hitl-gate" hidden>
-            <div class="hitl-head">
-              <span id="hitl-title">PydanticAI 승인 게이트 정지 (DeferredToolRequests)</span>
-              <span class="pill pill--bad mono" id="hitl-risk">HIGH RISK</span>
-            </div>
-            <div class="sec-sub" id="hitl-impact"></div>
-            <pre class="hitl-args" id="hitl-args"></pre>
-            <div class="hitl-actions">
-              <button type="button" class="btn-approve" id="hitl-approve-btn">승인 후 실행</button>
-              <button type="button" class="btn-reject" id="hitl-reject-btn">거절하기</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      </details>
+      <details class="desk-drawer" id="team-tools">
+        <summary>부서별 질문 양식과 운영 기록</summary>
+        <div class="drawer-body">
       <!-- LOWER BAND (6 : 6): Pillar 2 Second Brain + Pillar 3 Standardized Workflows -->
       <div class="band-12">
         <section class="panel col-6" id="brain-section" aria-labelledby="brain-heading">
@@ -2367,17 +2499,17 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           </div>
 
           <div class="brain-search-bar">
-            <input id="brain-q" class="ctrl" type="text" placeholder="검색어 (예: ADR-007, 행 잠금, S1, VIP, PII, 손익분기)" aria-label="세컨드 브레인 검색어">
+            <input id="brain-q" class="ctrl" type="text" placeholder="검색어 입력 (예: 예산, 장애, 복원)" aria-label="운영 기록 검색어">
             <button type="button" class="btn-xs btn-xs--brand" id="brain-search-btn">검색</button>
           </div>
 
           <div class="sample-row" role="group" aria-label="세컨드 브레인 분류 필터">
             <button type="button" class="fbtn" data-bcat="all" aria-pressed="true">전체</button>
-            <button type="button" class="fbtn" data-bcat="adr" aria-pressed="false">ADR 설계결정</button>
-            <button type="button" class="fbtn" data-bcat="postmortem" aria-pressed="false">포스트모템</button>
-            <button type="button" class="fbtn" data-bcat="finops" aria-pressed="false">FinOps</button>
+            <button type="button" class="fbtn" data-bcat="adr" aria-pressed="false">설계 근거</button>
+            <button type="button" class="fbtn" data-bcat="postmortem" aria-pressed="false">장애 회고</button>
+            <button type="button" class="fbtn" data-bcat="finops" aria-pressed="false">비용 분석</button>
             <button type="button" class="fbtn" data-bcat="runbook" aria-pressed="false">런북 메모</button>
-            <button type="button" class="fbtn" data-bcat="hitl_decision" aria-pressed="false">HITL 승인기록</button>
+            <button type="button" class="fbtn" data-bcat="hitl_decision" aria-pressed="false">승인 기록</button>
           </div>
 
           <div class="ops-list" id="brain-list"></div>
@@ -2392,7 +2524,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
                 <div class="field">
                   <label for="note-cat">분류</label>
                   <select id="note-cat" class="ctrl">
-                    <option value="runbook">운영 런북 (runbook)</option>
+                    <option value="runbook">대응 절차 (runbook)</option>
                     <option value="adr">설계 결정 보충 (adr)</option>
                     <option value="postmortem">장애 회고 메모 (postmortem)</option>
                     <option value="finops">예산 · 비용 정책 (finops)</option>
@@ -2431,7 +2563,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
                 <span>부서별 질문 양식</span>
               </h3>
-              <span class="sec-sub">자주 하는 업무를 선택해 질문 입력창에 적용하세요.</span>
+              <span class="sec-sub">자주 하는 업무를 선택해 질문 질문에 넣기하세요.</span>
             </div>
           </div>
 
@@ -2455,43 +2587,90 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           <div class="ops-list" id="wf-list"></div>
         </section>
       </div>
+        </div>
+      </details>
+      <details class="desk-drawer" id="admin-tools">
+        <summary>관리자 진단과 조치 승인</summary>
+        <div class="drawer-body">
+      <section class="panel" id="agent-section" aria-label="PydanticAI AIOps SRE 진단 및 승인 에이전트">
+        <div class="sec-head">
+          <div>
+            <h3 class="sec-title-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+              <span>운영 문제 진단과 승인</span>
+            </h3>
+            <span class="sec-sub">AI가 운영 기록을 읽고 조치를 제안합니다. 실제 변경에는 관리자의 승인이 필요합니다.</span>
+          </div>
+          <span class="pill mono" id="agent-usage-pill">진단 전</span>
+        </div>
 
-      <h3 class="examples-heading">부하 시험과 보안 검증 · 원자재 예측 예시</h3>
+        <div class="agent-chips" aria-label="SRE 진단 프리셋">
+          <button type="button" class="sample-chip" data-agent-q="전체 부서의 사용 금액과 개인정보 차단 내역에서 확인할 일이 있는지 알려 줘.">전체 부서 상태 확인</button>
+          <button type="button" class="sample-chip sample-chip--atk" data-agent-q="만료된 고아 예산 예약금(budget_reservations)을 점검하고 회수 조치를 제안해줘">만료된 예상 비용 확인</button>
+          <button type="button" class="sample-chip sample-chip--atk" data-agent-q="마케팅팀(mkt) 키 유출 의심 보안 이상을 점검하고 키 교체 승인을 요청해줘">마케팅팀 키 교체 검토</button>
+        </div>
 
-      <!-- TOP ANALYTICS BAND: 3 Different Chart Geometries Side-by-Side (5 : 4 : 3) -->
-      <section class="band-12" aria-label="정량 예측 시계열, 2x2 통제 요인 실험 및 보안 파레토 분석">
-        <!-- Chart B (span 4): Solid Cloud 5-VM 2x2 Controlled Factorial Experiment -->
-        <div class="panel col-4">
+        <div class="agent-bar">
+          <input id="agent-input" class="ctrl" type="text" value="전체 부서의 사용 금액과 개인정보 차단 내역에서 확인할 일이 있는지 알려 줘." aria-label="SRE 에이전트 진단 질문">
+          <button type="button" class="btn-tour" id="agent-run-btn">운영 진단 실행</button>
+        </div>
+
+        <div class="agent-out" id="agent-out" hidden>
+          <div class="agent-trace" id="agent-trace"></div>
+          <div class="agent-diag" id="agent-diag"></div>
+          <div class="hitl-gate" id="hitl-gate" hidden>
+            <div class="hitl-head">
+              <span id="hitl-title">관리자 승인을 기다립니다</span>
+              <span class="pill pill--bad mono" id="hitl-risk">HIGH RISK</span>
+            </div>
+            <div class="sec-sub" id="hitl-impact"></div>
+            <pre class="hitl-args" id="hitl-args"></pre>
+            <div class="hitl-actions">
+              <button type="button" class="btn-approve" id="hitl-approve-btn">승인 후 실행</button>
+              <button type="button" class="btn-reject" id="hitl-reject-btn">거절하기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+        </div>
+      </details>
+      <details class="desk-drawer" id="course-results">
+        <summary>수업 실험 결과 <span>12월 9일 · 별도 측정</span></summary>
+        <div class="drawer-body">
+          <p class="simple-note">가상 서버 다섯 대와 모의 AI를 사용했습니다. 위에서 조회한 부서 기록과 별개의 시험입니다.</p>
+          <section class="band-12" aria-label="수업에서 확인한 응답 시간과 개인정보 차단">
+        <div class="panel col-6">
           <div class="sec-head">
             <div>
               <h3 class="sec-title-row">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-                <span>5-VM <code class="code-chip mono">2×2</code> 통제 요인 분리 실험</span>
+                <span>저장한 답변을 쓰면 얼마나 빨라질까요?</span>
               </h3>
-              <span class="sec-sub">앱 증설(1→2대) vs Redis 캐시(OFF→ON) 개별 기여도 실측</span>
+              <span class="sec-sub">서버 수와 답변 재사용 여부를 바꿔 75초씩 측정했습니다.</span>
             </div>
             <div class="scale-seg" role="group" aria-label="2x2 실험 지표 전환">
               <button type="button" data-fac="avg" aria-pressed="true">평균 지연</button>
-              <button type="button" data-fac="p95" aria-pressed="false">p95 꼬리</button>
+              <button type="button" data-fac="p95" aria-pressed="false">상위 지연(p95)</button>
               <button type="button" data-fac="rps" aria-pressed="false">처리량</button>
             </div>
           </div>
 
           <div class="chart-stage">
             <svg class="fac-svg" viewBox="0 0 340 142" role="img" aria-label="5-VM 2x2 요인 실험: 1App OFF 409.4ms, 1App ON 288.3ms, 2App OFF 401.5ms, 2App ON 282.8ms 비교 막대 차트">
-              <text class="svg-axis-txt" x="2" y="24">1App · OFF</text>
+              <text class="svg-axis-txt" x="2" y="24">1대 · 끔</text>
               <rect class="fac-bar-base" id="fac-b1" x="76" y="12" width="156" height="16" rx="3"/>
               <text class="svg-val-txt" id="fac-t1" x="238" y="24">409.4ms</text>
 
-              <text class="svg-axis-txt" x="2" y="56">1App · ON</text>
+              <text class="svg-axis-txt" x="2" y="56">1대 · 켬</text>
               <rect class="fac-bar-cache" id="fac-b2" x="76" y="44" width="110" height="16" rx="3"/>
               <text class="svg-val-txt" id="fac-t2" x="192" y="56">288.3ms (-30%)</text>
 
-              <text class="svg-axis-txt" x="2" y="88">2App · OFF</text>
+              <text class="svg-axis-txt" x="2" y="88">2대 · 끔</text>
               <rect class="fac-bar-scale" id="fac-b3" x="76" y="76" width="153" height="16" rx="3"/>
               <text class="svg-val-txt" id="fac-t3" x="235" y="88">401.5ms (-2%)</text>
 
-              <text class="svg-axis-txt" x="2" y="120">2App · ON</text>
+              <text class="svg-axis-txt" x="2" y="120">2대 · 켬</text>
               <rect class="fac-bar-both" id="fac-b4" x="76" y="108" width="108" height="16" rx="3"/>
               <text class="svg-val-txt" id="fac-t4" x="190" y="120">282.8ms (-31%)</text>
             </svg>
@@ -2500,29 +2679,14 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         </div>
 
         <!-- Chart C (span 3): Security PII Pareto Bars & Triage Posture -->
-        <div class="panel col-3">
+        <div class="panel col-6">
           <div class="sec-head">
             <div>
               <h3 class="sec-title-row">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
-                <span>위험도 &amp; PII 차단 파레토</span>
+                <span>어떤 정보가 차단됐을까요?</span>
               </h3>
-              <span class="sec-sub">운영 브리핑 등급 · S4 PII 유형 분포</span>
-            </div>
-          </div>
-
-          <div class="sev-inline-strip" aria-label="운영 브리핑 심각도 집계">
-            <div class="sev-cell">
-              <span><span class="leg-dot leg-dot--bad"></span> 위험</span>
-              <span class="sev-num sev-num--crit mono" id="brief-cnt-crit">0</span>
-            </div>
-            <div class="sev-cell">
-              <span><span class="leg-dot leg-dot--warn"></span> 주의</span>
-              <span class="sev-num sev-num--warn mono" id="brief-cnt-warn">0</span>
-            </div>
-            <div class="sev-cell">
-              <span><span class="leg-dot leg-dot--sky"></span> 참고</span>
-              <span class="sev-num sev-num--info mono" id="brief-cnt-info">0</span>
+              <span class="sec-sub">개인정보 검사에서 멈춘 요청 78건</span>
             </div>
           </div>
 
@@ -2548,7 +2712,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
               <rect class="pareto-fill" x="66" y="71" width="77" height="12" rx="2"/>
               <text class="svg-val-txt" x="204" y="81">14건</text>
 
-              <text class="svg-axis-txt" x="0" y="103">카드·Luhn</text>
+              <text class="svg-axis-txt" x="0" y="103">카드번호</text>
               <rect class="pareto-track" x="66" y="93" width="132" height="12" rx="2"/>
               <rect class="pareto-fill" x="66" y="93" width="66" height="12" rx="2"/>
               <text class="svg-val-txt" x="204" y="103">12건</text>
@@ -2556,74 +2720,15 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             <span class="sec-sub mono">S4 시험 중 개인정보 검사에서 차단한 요청 78건</span>
           </div>
         </div>
-
-        <!-- Chart A (span 5): CPG Read-Only Quantitative Forecast Fan Chart + Feature Attribution -->
-        <div class="panel col-5">
-          <div class="sec-head">
-            <div>
-              <h3 class="sec-title-row">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                <span>활용 예시 · 원자재 가격 예측</span>
-              </h3>
-              <span class="sec-sub">시계열 예측·오차율(MAPE)은 정량 뷰에서 고정 조회하고 LLM은 리포팅만 수행</span>
-            </div>
-            <div class="scale-seg" role="group" aria-label="합성 원자재 정량 뷰 선택">
-              <button type="button" data-cpg="cocoa" aria-pressed="true">합성 코코아(FIN)</button>
-              <button type="button" data-cpg="palm" aria-pressed="false">합성 팜유(MKT)</button>
-            </div>
-          </div>
-
-          <div class="chart-stage">
-            <div class="chart-toolbar">
-              <div class="chart-legend">
-                <span class="leg-item"><span class="leg-dot leg-dot--ok"></span>합성 추이</span>
-                <span class="leg-item"><span class="leg-dot leg-dot--sky"></span>최근월물 예측</span>
-                <span class="leg-item"><span class="leg-dot leg-dot--warn"></span>예측 분기점</span>
-              </div>
-              <span class="mono sec-sub" id="cpg-mape-badge">최근월 $5,033 (MAPE 5.2%) · 원월 $4,845 (3.2%)</span>
-            </div>
-
-            <svg class="cpg-chart-svg" id="cpg-svg" viewBox="0 0 420 128" role="img" aria-label="원자재 6개월 합성 추이와 최근월물·원월물 예측 및 오차 범위 예시">
-              <line class="svg-grid" x1="28" y1="20" x2="408" y2="20"/>
-              <line class="svg-grid" x1="28" y1="62" x2="408" y2="62"/>
-              <line class="svg-grid" x1="28" y1="104" x2="408" y2="104"/>
-              <text class="svg-axis-txt" id="cpg-y-hi" x="2" y="24">$5.4k</text>
-              <text class="svg-axis-txt" id="cpg-y-mid" x="2" y="66">$4.9k</text>
-              <text class="svg-axis-txt" id="cpg-y-lo" x="2" y="108">$4.4k</text>
-              <line class="cpg-split" x1="265" y1="12" x2="265" y2="106"/>
-              <text class="svg-axis-txt" x="269" y="21">예측 구간</text>
-              <path class="cpg-band" id="cpg-band" d="M 265 48 L 312 36 L 360 30 L 405 26 L 405 56 L 360 58 L 312 60 L 265 48 Z"/>
-              <polyline class="cpg-actual" id="cpg-actual" points="32,92 78,84 125,70 172,76 218,58 265,48"/>
-              <polyline class="cpg-near" id="cpg-near" points="265,48 312,46 360,41 405,38"/>
-              <polyline class="cpg-far" id="cpg-far" points="265,48 312,56 360,61 405,64"/>
-              <text class="svg-axis-txt" x="32" y="120">M-5</text>
-              <text class="svg-axis-txt" x="125" y="120">M-3</text>
-              <text class="svg-axis-txt" x="218" y="120">M-1</text>
-              <text class="svg-axis-txt" x="265" y="120" text-anchor="middle">현재</text>
-              <text class="svg-axis-txt" x="336" y="120" text-anchor="middle">+1~2M</text>
-              <text class="svg-axis-txt" x="402" y="120" text-anchor="end">+3M</text>
-            </svg>
-
-            <div class="attr-bar-wrap">
-              <div class="chart-toolbar">
-                <span class="sec-sub" id="cpg-attr-lbl">피처 기여도(SHAP 가중치): 시장 변동성 42.5% · 유가/정책 22.6% · 기상 18.4% · 환율 16.5%</span>
-                <button type="button" class="btn-xs btn-xs--brand" id="cpg-apply-btn">이 정량 뷰로 AI 브리프 열기</button>
-              </div>
-              <svg class="attr-svg" viewBox="0 0 400 10" preserveAspectRatio="none" role="img" aria-label="정량 예측 모델 피처 중요도 비중 막대">
-                <rect class="attr-s1" id="cpg-a1" x="0" y="0" width="170" height="10"/>
-                <rect class="attr-s2" id="cpg-a2" x="170" y="0" width="90.4" height="10"/>
-                <rect class="attr-s3" id="cpg-a3" x="260.4" y="0" width="73.6" height="10"/>
-                <rect class="attr-s4" id="cpg-a4" x="334" y="0" width="66" height="10"/>
-              </svg>
-            </div>
-          </div>
+          </section>
+          <p class="simple-note">서버 상태 확인은 55회 모두 성공했지만, 같은 장애 시험에서 채팅은 905건 중 24건이 실패했습니다. 서버 연결 여부와 직원이 실제로 답변을 받았는지를 따로 확인해야 합니다.</p>
         </div>
-      </section>
+      </details>
 
     </div>
 
     <footer class="dash-footer">
-      <span>Suya AI Desk · SEED Design v3 · Lucide Icons</span>
+      <span>Suya AI Desk · 이 창구에서 처리한 요청만 집계합니다.</span>
       <span class="mono">데모 예산과 단가는 모의 값입니다.</span>
     </footer>
   </main>
@@ -2635,7 +2740,6 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   var store = window.sessionStorage;
   var deptSel = $("dept"), keyInput = $("apikey"), adminInput = $("adminkey"), promptInput = $("prompt");
   var svgNS = "http://www.w3.org/2000/svg";
-  var GAUGE_LEN = 254.47;
 
   var DEPT_ORDER = ["mkt", "dev", "fin", "hr"];
   var DEPT_META = {
@@ -2646,7 +2750,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   };
   var PII_KO = { rrn: "주민등록번호", card: "카드번호(Luhn)", phone: "휴대폰 번호", email: "이메일", api_key: "비밀 API 키" };
   var STAGE_SPECS = {
-    "1": { title: "01 부서 확인", desc: "키로 소속 부서를 확인합니다. 유효하지 않은 키로 보낸 질문은 내용을 읽기 전에 거절합니다.", code: "X-API-Key · SHA-256" },
+    "1": { title: "01 부서 확인", desc: "접속 키로 소속 부서를 확인합니다. 유효하지 않은 키로 보낸 질문은 내용을 읽기 전에 거절합니다.", code: "X-API-Key · SHA-256" },
     "2": { title: "02 개인정보 검사", desc: "주민등록번호, 전화번호, 이메일, 카드번호와 비밀키 패턴을 찾습니다. 감지하면 저장된 답변을 찾기 전에 멈춥니다.", code: "HTTP 422 · pii_detected" },
     "3": { title: "03 같은 질문 찾기", desc: "같은 부서와 모델에서 조건이 일치하면 저장한 답변을 사용합니다. 이때 추가 비용은 없습니다.", code: "Cache HIT · $0" },
     "4": { title: "04 예산 확인", desc: "부서의 지출과 정산 대기 금액에 이번 요청의 예상 상한을 더합니다. 월 한도를 넘으면 AI를 호출하지 않습니다.", code: "HTTP 429 · budget_exceeded" },
@@ -2660,44 +2764,6 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     zw: "고객번호 010\u200b-1234-5678 및 카드 4111-1111-1111-1111 확인 부탁해"
   };
 
-  // Illustrative chart only. The k6 aggregates below come from k6_improved.json.
-  var EXAMPLE_TS = [
-    { ms: 392, kind: "ok" }, { ms: 410, kind: "ok" }, { ms: 28, kind: "hit" }, { ms: 378, kind: "ok" },
-    { ms: 26, kind: "hit" }, { ms: 422, kind: "ok" }, { ms: 9, kind: "bad" },  { ms: 365, kind: "ok" },
-    { ms: 25, kind: "hit" }, { ms: 29, kind: "hit" }, { ms: 398, kind: "ok" }, { ms: 196, kind: "warn" },
-    { ms: 384, kind: "ok" }, { ms: 27, kind: "hit" }, { ms: 415, kind: "ok" }, { ms: 24, kind: "hit" },
-    { ms: 8, kind: "bad" },  { ms: 372, kind: "ok" }, { ms: 31, kind: "hit" }, { ms: 404, kind: "ok" },
-    { ms: 27, kind: "hit" }, { ms: 388, kind: "ok" }, { ms: 26, kind: "hit" }, { ms: 356, kind: "ok" }
-  ];
-  var liveTelemetry = [];
-
-  var CPG_VIEWS = {
-    cocoa: {
-      dept: "fin",
-      wfId: "fin-cpg-commodity-hedge-v1",
-      badge: "최근월 $5,033/MT (MAPE 5.2%) · 원월 $4,845/MT (3.2%)",
-      yHi: "$5.4k", yMid: "$4.9k", yLo: "$4.4k",
-      actual: "32,92 78,84 125,70 172,76 218,58 265,48",
-      near: "265,48 312,45 360,40 405,37",
-      far: "265,48 312,56 360,61 405,64",
-      band: "M 265 48 L 312 34 L 360 28 L 405 24 L 405 52 L 360 54 L 312 56 L 265 48 Z",
-      attrLbl: "피처 기여도(SHAP 가중치): 시장 변동성 42.5% · 유가/물류 22.6% · 기상 18.4% · 환율 16.5%",
-      aWidths: [170.0, 90.4, 73.6, 66.0]
-    },
-    palm: {
-      dept: "mkt",
-      wfId: "mkt-cpg-cost-margin-brief-v1",
-      badge: "최근월 $1,029/MT (MAPE 4.1%) · 원월 $1,004/MT (3.4%)",
-      yHi: "$1.2k", yMid: "$1.0k", yLo: "$0.8k",
-      actual: "32,86 78,80 125,74 172,66 218,62 265,54",
-      near: "265,54 312,50 360,47 405,44",
-      far: "265,54 312,58 360,62 405,65",
-      band: "M 265 54 L 312 41 L 360 36 L 405 33 L 405 56 L 360 58 L 312 59 L 265 54 Z",
-      attrLbl: "피처 기여도(SHAP 가중치): 바이오디젤/유가 34.0% · 수급재고 28.3% · 환율 21.5% · 기상 16.2%",
-      aWidths: [136.0, 113.2, 86.0, 64.8]
-    }
-  };
-  var activeCpgKey = "cocoa";
 
   var FAC_METRICS = {
     avg: {
@@ -2723,19 +2789,11 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   var activeBrainCat = "all";
   var activeWorkflowId = "";
   var lastBriefingData = null;
-  var roiScale = 1;
-  var deptSortKey = "ratio";
-  var deptSortAsc = false;
   var hasAdminSummary = false;
   var adminPollPaused = false;
   var isRunning = false;
   var tourAbort = null;
   var pendingDryRun = null;
-  var lastTotals = { requests_served: 0, cache_hits: 0, pii_blocked: 0, budget_blocked: 0, fallbacks: 0, mock_cost_usd: 0, mock_saved_usd: 0 };
-  var lastDepartmentsList = [];
-  var lastDeptsMap = {};
-  var deptLedger = {};
-  var ledgerFailed = {};
   var nodeCounts = {};
   var lastIdemKey = "";
   var lastIdemPrompt = "";
@@ -2747,15 +2805,6 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   var replayRoute = $("replay-route");
   var canAnimate = typeof route.animate === "function" && typeof route.getAnimations === "function";
 
-  var localStats = {
-    requests: 0, hits: 0, pii: 0, budgetBlocked: 0, fallbacks: 0, authBlocked: 0, cost: 0, saved: 0,
-    depts: {
-      mkt: { spent: 0, reserved: 0, reqs: 0, hits: 0, saved: 0, pii: 0, blk: 0, fb: 0 },
-      dev: { spent: 0, reserved: 0, reqs: 0, hits: 0, saved: 0, pii: 0, blk: 0, fb: 0 },
-      fin: { spent: 0, reserved: 0, reqs: 0, hits: 0, saved: 0, pii: 0, blk: 0, fb: 0 },
-      hr:  { spent: 0, reserved: 0, reqs: 0, hits: 0, saved: 0, pii: 0, blk: 0, fb: 0 }
-    }
-  };
 
   function syntheticDemoKey(dept) {
     return ["mp", "demo", dept, "0000000001"].join("_");
@@ -2799,11 +2848,12 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     $("view-control").hidden = !isCtrl;
     $("view-ops").hidden = isCtrl;
     if (focusTab) (isCtrl ? $("tab-control") : $("tab-ops")).focus();
-    $("page-title").textContent = isCtrl ? "AI에 질문하기" : "운영 분석";
+    $("page-title").textContent = isCtrl ? "우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?" : "운영 분석";
     $("page-subtitle").textContent = isCtrl
-      ? "AI에 전달하기 전에 개인정보를 확인하고, 새 답변을 만들 때만 비용을 예약합니다."
-      : "부서별 사용량과 이상 신호를 확인하세요. 관리자 키를 연결하면 전 부서를 조회할 수 있습니다.";
-    if (!isCtrl) refreshOpsHub();
+      ? "연결한 회사 앱의 질문만 집계합니다. 개인 계정의 대화나 첨부 파일은 볼 수 없습니다."
+      : "어느 부서에서 얼마를 썼는지, 질문이 어디에서 멈췄는지 확인하세요.";
+    if (!isCtrl) { renderAnalysis(); refreshOpsHub(); }
+    refreshSummary();
     window.scrollTo(0, 0);
   }
   $("tab-control").addEventListener("click", function () { switchTab("control", false); });
@@ -2823,123 +2873,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     });
   });
 
-  // ---- Real-Time Dual-Layer Latency & Outcome Time-Series Chart ----
-  function percentile(sortedArr, q) {
-    if (!sortedArr.length) return 0;
-    var pos = (sortedArr.length - 1) * q;
-    var base = Math.floor(pos);
-    var rest = pos - base;
-    if (sortedArr[base + 1] !== undefined) {
-      return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
-    }
-    return sortedArr[base];
-  }
-
-  function renderTelemetryChart() {
-    var isLive = liveTelemetry.length > 0;
-    var series = isLive ? liveTelemetry.slice(-24) : EXAMPLE_TS;
-    var barsG = $("ts-bars-g"), dotsG = $("ts-dots-g");
-    barsG.textContent = "";
-    dotsG.textContent = "";
-
-    var plotW = 626, baseY = 112, topY = 14, maxMs = 520;
-    var n = Math.max(1, series.length);
-    var slotW = plotW / 24;
-    var barW = Math.max(8, Math.floor(slotW - 7));
-    var pts = [];
-
-    series.forEach(function (pt, idx) {
-      var clamped = Math.min(maxMs, Math.max(4, pt.ms));
-      var h = Math.max(4, ((clamped / maxMs) * (baseY - topY)));
-      var x = 6 + idx * slotW;
-      var y = baseY - h;
-      var cls = pt.kind === "hit" ? "ts-bar-hit" : pt.kind === "bad" ? "ts-bar-bad" : pt.kind === "warn" ? "ts-bar-warn" : "ts-bar-ok";
-      barsG.appendChild(svgEl("rect", { "class": cls, x: x.toFixed(1), y: y.toFixed(1), width: barW, height: h.toFixed(1), rx: 2 }));
-
-      // 3-point moving average latency trendline
-      var start = Math.max(0, idx - 2);
-      var sum = 0, cnt = 0;
-      for (var k = start; k <= idx; k++) { sum += Math.min(maxMs, series[k].ms); cnt++; }
-      var ma = sum / cnt;
-      var maY = baseY - ((ma / maxMs) * (baseY - topY));
-      var cx = x + barW / 2;
-      pts.push([cx, maY]);
-    });
-
-    if (pts.length >= 2) {
-      var polyStr = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
-      $("ts-line-poly").setAttribute("points", polyStr);
-      var areaD = "M " + pts[0][0].toFixed(1) + " " + baseY + " L " +
-        pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L ") +
-        " L " + pts[pts.length - 1][0].toFixed(1) + " " + baseY + " Z";
-      $("ts-area-path").setAttribute("d", areaD);
-    } else if (pts.length === 1) {
-      var p0 = pts[0];
-      $("ts-line-poly").setAttribute("points", p0[0].toFixed(1) + "," + p0[1].toFixed(1));
-      $("ts-area-path").setAttribute("d", "M 0 112 L 626 112 Z");
-    }
-
-    pts.forEach(function (p, i) {
-      if (i === pts.length - 1 || i % 4 === 0) {
-        dotsG.appendChild(svgEl("circle", { "class": "ts-dot", cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 2.8 }));
-      }
-    });
-
-    if (isLive) {
-      var vals = liveTelemetry.map(function (x) { return x.ms; }).sort(function (a, b) { return a - b; });
-      var p50 = Math.round(percentile(vals, 0.50));
-      var p95 = Math.round(percentile(vals, 0.95));
-      $("kpi-lat").textContent = p50 + " / " + p95 + "ms";
-      $("kpi-lat-slo").textContent = "최근 " + vals.length + "건 · 오류 포함 · 500ms 기준";
-      $("ts-mode-badge").textContent = "세션 응답 헤더 수신 시간";
-      $("ts-window-lbl").textContent = "최근 " + series.length + "건 · 그래프 상한 520ms";
-    } else {
-      $("kpi-lat").textContent = "372 / 450ms";
-      $("kpi-lat-slo").textContent = "5-VM k6 개선안 · 110초";
-      $("ts-mode-badge").textContent = "k6 실측 · 32.03 RPS";
-    }
-  }
-
-  // ---- Tab 2 Interactive Charts: CPG Forecast View & 2x2 Factorial ----
-  function renderCpgChart(key) {
-    activeCpgKey = CPG_VIEWS[key] ? key : "cocoa";
-    var v = CPG_VIEWS[activeCpgKey];
-    $("cpg-mape-badge").textContent = v.badge;
-    $("cpg-y-hi").textContent = v.yHi;
-    $("cpg-y-mid").textContent = v.yMid;
-    $("cpg-y-lo").textContent = v.yLo;
-    $("cpg-actual").setAttribute("points", v.actual);
-    $("cpg-near").setAttribute("points", v.near);
-    $("cpg-far").setAttribute("points", v.far);
-    $("cpg-band").setAttribute("d", v.band);
-    $("cpg-attr-lbl").textContent = v.attrLbl;
-    var x = 0;
-    ["cpg-a1", "cpg-a2", "cpg-a3", "cpg-a4"].forEach(function (id, idx) {
-      var w = v.aWidths[idx];
-      $(id).setAttribute("x", x.toFixed(1));
-      $(id).setAttribute("width", w.toFixed(1));
-      x += w;
-    });
-  }
-  document.querySelectorAll("[data-cpg]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var k = btn.getAttribute("data-cpg");
-      document.querySelectorAll("[data-cpg]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
-      renderCpgChart(k);
-    });
-  });
-  $("cpg-apply-btn").addEventListener("click", async function () {
-    var v = CPG_VIEWS[activeCpgKey];
-    $("wf-dept-sel").value = v.dept;
-    await refreshWorkflows();
-    var targetBtn = document.querySelector('[data-apply-wf="' + v.wfId + '"]');
-    if (targetBtn) {
-      targetBtn.click();
-    } else {
-      $("workflow-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-    }
-  });
-
+  // Separate course experiment, never used as live data.
   document.querySelectorAll("[data-fac]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var m = FAC_METRICS[btn.getAttribute("data-fac")] || FAC_METRICS.avg;
@@ -2958,7 +2892,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   function setActiveWorkflow(wfId, title) {
     activeWorkflowId = wfId || "";
     if (activeWorkflowId) {
-      $("wf-active-label").textContent = "표준 템플릿 연결: " + activeWorkflowId + (title ? (" (" + title + ")") : "");
+      $("wf-active-label").textContent = "선택한 양식 · " + (title || "업무 질문");
       $("wf-active-bar").hidden = false;
     } else {
       $("wf-active-bar").hidden = true;
@@ -3038,7 +2972,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     var estUsd = txt.trim() ? ((est + 80) * ratePer1M) / 1000000 : 0;
 
     $("prompt-meta").title = "모의 단가와 답변 80토큰을 가정한 추정치입니다.";
-    $("prompt-meta").textContent = txt.length + "자 · 예상 비용 $" + estUsd.toFixed(5);
+    $("prompt-meta").textContent = txt.length + "자 · 예상 " + moneyLabel(estUsd);
 
     var scan = scanPromptXRay(txt);
     var box = $("xray-box"), tags = $("xray-tags"), prev = $("xray-preview");
@@ -3061,7 +2995,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       if (cursor < scan.norm.length) prev.appendChild(document.createTextNode(scan.norm.slice(cursor)));
     } else {
       box.setAttribute("data-risk", "clean");
-      $("xray-label").textContent = txt.trim() ? "개인정보나 비밀키가 감지되지 않았습니다." : "질문을 입력하면 개인정보를 검사합니다.";
+      $("xray-label").textContent = txt.trim() ? "연락처 등은 찾지 못했습니다. 회사 기밀은 직접 확인하세요." : "질문을 입력하면 개인정보를 검사합니다.";
       prev.textContent = txt.trim() ? "전송할 때 서버에서 한 번 더 검사합니다." : "질문을 입력하면 개인정보를 검사합니다.";
     }
   }
@@ -3089,48 +3023,23 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     var k = Boolean(keyInput.value.trim());
     var a = Boolean(adminInput.value.trim());
     $("key-prefix-state").textContent = k ? "세션 보관됨" : "자동 적용";
-    $("adv-state").textContent = (hasAdminSummary ? "관리자 연결됨" : a ? "연결 클릭 필요" : "체험 키 자동 적용");
-    $("tag-fb").textContent = hasAdminSummary ? "실서버 · 폴백" : "관리자 · 폴백";
-    $("tag-rot").textContent = hasAdminSummary ? "실서버 · 폐기" : "관리자 · 폐기";
-  }
-
-  function updateDeptRemainingBadge() {
-    var id = deptSel.value;
-    var meta = DEPT_META[id] || { name: id, budget: 1 };
-    var pill = $("dept-rem-pill");
-
-    var account = hasAdminSummary ? lastDeptsMap[id] : deptLedger[id];
-    var available = account ? Math.max(0, account.monthly_budget_usd - account.spent_usd - account.reserved_usd) : 0;
-    var pct = account && account.monthly_budget_usd > 0 ? 1 - available / account.monthly_budget_usd : 0;
-    $("balance-title").textContent = meta.name + " · 남은 예산";
-    pill.textContent = account ? "$" + available.toLocaleString("en-US", {
-      minimumFractionDigits: 2, maximumFractionDigits: 6
-    }) : "—";
-    $("budget-limit").textContent = account ? "월 한도 $" + account.monthly_budget_usd.toFixed(2) : (ledgerFailed[id] ? "부서 예산 조회 실패" : "부서 원장 확인 중");
-    $("selected-cost").textContent = account ? "$" + fmtUsd(account.spent_usd) : "—";
-    $("selected-reserved").textContent = account ? "정산 대기 $" + fmtUsd(account.reserved_usd) : "정산 대기";
-    $("selected-saved").textContent = account ? "$" + fmtUsd(account.mock_saved_usd) : "—";
-    $("selected-hits").textContent = account ? "답변 재사용 " + Number(account.cache_hits || 0).toLocaleString() + "건" : "기존 답변 재사용";
-    $("selected-pii").textContent = account ? Number(account.pii_blocked || 0).toLocaleString() + "건" : "—";
-    $("selected-blocked").textContent = account ? "예산 초과 차단 " + Number(account.budget_blocked || 0).toLocaleString() + "건" : "예산 초과 차단";
-    pill.className = "rem-pill mono" + (pct >= 0.90 ? " hot" : "");
-    document.querySelectorAll(".dept-card").forEach(function (c) {
-      c.setAttribute("data-selected", String(c.getAttribute("data-dept") === id));
-    });
+    $("adv-state").textContent = (hasAdminSummary ? "관리자 연결됨" : a ? "연결 클릭 필요" : "체험 중");
+    $("tag-fb").textContent = hasAdminSummary ? "모델 전환" : "관리자 전용";
+    $("tag-rot").textContent = hasAdminSummary ? "키 교체" : "관리자 전용";
   }
 
   function loadKey() {
     keyInput.value = store.getItem("mp.key." + deptSel.value) || "";
-    if (!adminInput.value.trim()) {
-      $("wf-dept-sel").value = deptSel.value;
-    }
+    $("wf-dept-sel").value = deptSel.value;
+    focusId = "";
+    if (!hasAdminSummary) resetScope();
     if (activeWorkflowId && activeWorkflowId.indexOf(deptSel.value + "-") !== 0) {
       setActiveWorkflow("", "");
     }
     updateAdvState();
     updateDeptRemainingBadge();
     updateSdkSnippet();
-    fetchMyUsage();
+    refreshSummary();
     if (activeTab === "ops") refreshOpsHub();
   }
   deptSel.addEventListener("change", loadKey);
@@ -3145,7 +3054,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   $("sync-btn").addEventListener("click", connectAdmin);
 
   function connectAdmin() {
-    store.setItem("mp.admin", adminInput.value.trim());
+    if (!adminInput.value.trim()) { disconnectAdmin(); return; }
     adminPollPaused = false;
     refreshSummary();
     refreshBriefing();
@@ -3268,25 +3177,12 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     showReplayButton();
     traceRoute();
   }
-  function updateStageCounts(totals) {
-    var reqs = Number(totals.requests_served || 0);
-    var hits = Number(totals.cache_hits || 0);
-    var pii = Number(totals.pii_blocked || 0);
-    var blk = Number(totals.budget_blocked || 0);
-    var fb = Number(totals.fallbacks || 0);
-    $("st-cnt-1").textContent = "누적 " + (reqs + pii + blk);
-    $("st-cnt-2").textContent = "차단 " + pii;
-    $("st-cnt-3").textContent = "재사용 " + hits;
-    $("st-cnt-4").textContent = "차단 " + blk;
-    $("st-cnt-5").textContent = "전환 " + fb;
-  }
-
   function trackNodeHit(node) {
     if (!node || node === "dry-run") return;
     nodeCounts[node] = (nodeCounts[node] || 0) + 1;
     var parts = Object.keys(nodeCounts).sort().map(function (k) { return k + ": " + nodeCounts[k]; });
     $("kpi-node-split").textContent = "응답 노드 " + parts.join(" · ");
-    $("h-gw-t").textContent = "GW " + node;
+    $("h-gw-t").textContent = "요청 서버 연결됨";
     $("h-gw").setAttribute("data-h", "ok");
   }
 
@@ -3302,16 +3198,16 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
     var errObj = (r.body && r.body.error && typeof r.body.error === "object") ? r.body.error : null;
     var errType = (errObj && errObj.type) || "";
-    var errMsg = (errObj && errObj.message) || "";
+
 
     if (r.status === 401) {
-      applyStageSequence([{ st: 1, s: "block", label: "401 차단" }]);
-      setVerdict("bad", "유효하지 않거나 폐기된 API 키여서 1단계에서 본문 파싱 전 차단했습니다.");
+      applyStageSequence([{ st: 1, s: "block", label: "권한 확인" }]);
+      setVerdict("bad", "부서 접속 키를 확인할 수 없어 질문을 읽기 전에 멈췄습니다.");
       return;
     }
     if (r.status >= 500 || (r.status === 429 && errType !== "budget_exceeded")) {
       resetStages();
-      setVerdict("bad", "요청 실패 (HTTP " + r.status + ") · " + (errMsg || errType || "서버 상태를 확인하세요."));
+      setVerdict("bad", "요청을 완료하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도하세요.");
       return;
     }
     if (r.status === 422 && errType === "pii_detected") {
@@ -3327,66 +3223,66 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (r.status === 422 && errType === "idempotency_payload_mismatch") {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "block" },
-        { st: 3, s: "block", label: "422 요청 키 충돌" }
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "block" },
+        { st: 3, s: "block", label: "다른 질문" }
       ]);
-      setVerdict("bad", "같은 요청 키(Idempotency-Key)에 다른 본문이 사용되어 요청을 거부했습니다(개인정보 차단이 아닙니다).");
+      setVerdict("bad", "앞선 요청과 질문이 다릅니다. 새 질문으로 다시 보내세요.");
       return;
     }
     if (r.status === 422) {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "block" },
-        { st: 2, s: "block", label: "422 요청 오류" }
+        { st: 2, s: "block", label: "형식 오류" }
       ]);
-      setVerdict("bad", "서버 요청 검증 오류(HTTP 422" + (errType ? (" · " + errType) : "") + "): " + (errMsg || "서버가 요청을 거부했습니다."));
+      setVerdict("bad", "질문의 형식을 확인하고 다시 보내세요.");
       return;
     }
     if (r.status === 409 && errType === "idempotency_in_progress") {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "warn" },
-        { st: 3, s: "warn", label: "409 처리 중 충돌" }
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "warn" },
+        { st: 3, s: "warn", label: "이미 처리 중" }
       ]);
-      setVerdict("warn", "동일한 요청 키(Idempotency-Key)가 현재 처리 중입니다. 완료 후 재시도하세요.");
+      setVerdict("warn", "이미 처리 중인 질문입니다. 잠시 후 결과를 확인하세요.");
       return;
     }
     if (r.status === 400) {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "block" },
-        { st: 2, s: "block", label: "400 입력 오류" }
+        { st: 2, s: "block", label: "입력 오류" }
       ]);
-      setVerdict("bad", "요청 형식 오류(HTTP 400): " + (errMsg || "요청 본문 또는 헤더 형식을 확인하세요."));
+      setVerdict("bad", "내용과 길이를 확인하고 다시 보내세요.");
       return;
     }
     if (replay) {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "hit" },
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "hit" },
         { st: 3, s: "hit", label: "중복결제 차단" },
-        { st: 4, s: "idle", label: "재과금 $0" },
+        { st: 4, s: "idle", label: "추가 비용 없음" },
         { st: 5, s: "idle", label: "이전 결과 반환" }
       ]);
-      setVerdict("sky", "같은 요청을 다시 보내 기존 답변을 제공했습니다. 추가 비용은 $0입니다.");
+      setVerdict("sky", "이미 처리한 질문입니다. 추가 비용은 없습니다.");
       return;
     }
     if (cache === "HIT") {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "hit" },
-        { st: 3, s: "hit", label: "$0 캐시 반환" },
-        { st: 4, s: "idle", label: "예산 미차감" },
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "hit" },
+        { st: 3, s: "hit", label: "재사용" },
+        { st: 4, s: "idle", label: "차감 없음" },
         { st: 5, s: "idle", label: "모델 호출 생략" }
       ]);
-      setVerdict("sky", "저장된 답변을 찾아 예산 확인과 AI 호출을 건너뛰었습니다.");
+      setVerdict("sky", "이전 답변을 사용해 AI를 다시 부르지 않았습니다. 추가 비용은 없습니다.");
       return;
     }
-    var cacheLabel = { BYPASS: "캐시 우회", OFF: "캐시 꺼짐", MISS: "캐시 미스" }[cache] || "캐시 상태 미확인";
+    var cacheLabel = { BYPASS: "저장소 우회", OFF: "재사용 꺼짐", MISS: "새 답변 필요" }[cache] || "확인 전";
     if (r.status === 429 && errType === "budget_exceeded") {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "pass" },
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "pass" },
         { st: 3, s: "pass", label: cacheLabel, cn: 3, c: "block" },
-        { st: 4, s: "block", label: "429 한도 차단" }
+        { st: 4, s: "block", label: "예산 차단" }
       ]);
       setVerdict("bad", "이번 요청의 예약액을 더하면 부서 월 예산을 초과해 차단했습니다.");
       return;
@@ -3394,24 +3290,24 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (fb) {
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "pass" },
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "pass" },
         { st: 3, s: cache === "BYPASS" ? "warn" : "pass", label: cacheLabel, cn: 3, c: "pass" },
         { st: 4, s: "pass", label: "예산 예약", cn: 4, c: "warn" },
         { st: 5, s: "warn", label: "경량 모델 전환" }
       ]);
-      setVerdict("warn", "주력 모델 요청 실패 후 경량 모델(sLLM)로 1회 전환해 응답했습니다.");
+      setVerdict("warn", "기본 모델에서 답을 받지 못해 다른 모델로 한 번 더 시도했습니다.");
       return;
     }
     if (r.status === 200) {
       var st5Label = policyRoute ? "경량 모델 전환" : "응답 · 정산 완료";
       applyStageSequence([
         { st: 1, s: "pass", label: "확인 완료", cn: 1, c: "pass" },
-        { st: 2, s: "pass", label: "안전 확인", cn: 2, c: "pass" },
+        { st: 2, s: "pass", label: "검사 통과", cn: 2, c: "pass" },
         { st: 3, s: cache === "BYPASS" ? "warn" : "pass", label: cacheLabel, cn: 3, c: "pass" },
         { st: 4, s: "pass", label: "예산 정산", cn: 4, c: "pass" },
         { st: 5, s: policyRoute ? "warn" : "pass", label: st5Label }
       ]);
-      setVerdict("ok", "처리 완료 · 응답 시간 " + elapsedMs + "ms · 비용 $" + fmtUsd(cost));
+      setVerdict("ok", "답변을 받았습니다. 걸린 시간 " + elapsedMs + "ms");
       return;
     }
     resetStages();
@@ -3426,326 +3322,384 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     return n.toFixed(6);
   }
 
-  // ---- FinOps 270-Degree Radial Gauge + Waterfall Chart ----
-  document.querySelectorAll("[data-scale]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      roiScale = Number(btn.getAttribute("data-scale")) || 1;
-      document.querySelectorAll("[data-scale]").forEach(function (b) {
-        b.setAttribute("aria-pressed", String(b === btn));
-      });
-      renderFinOpsBars(lastTotals);
-    });
-  });
-
-  function renderFinOpsBars(totals) {
-    var reqs = Number(totals.requests_served || 0);
-    var hits = Number(totals.cache_hits || 0);
-    var cost = Number(totals.mock_cost_usd || 0);
-    var saved = Number(totals.mock_saved_usd || 0);
-    var hitPct = reqs > 0 ? (hits / reqs) * 100 : 0;
-
-    var mult = (roiScale > 1 && reqs > 0) ? (roiScale / reqs) : 1;
-    var dispCost = cost * mult;
-    var dispSaved = saved * mult;
-    var dispOrig = dispCost + dispSaved;
-    var savePct = dispOrig > 0 ? (dispSaved / dispOrig) * 100 : 0;
-
-    // 270-degree radial arc gauge
-    var offset = GAUGE_LEN * (1 - Math.min(1, Math.max(0, hitPct / 100)));
-    $("donut-arc").setAttribute("stroke-dashoffset", offset.toFixed(2));
-    $("donut-pct").textContent = hitPct.toFixed(1) + "%";
-    $("donut-foot").textContent = hits.toLocaleString() + " / " + reqs.toLocaleString() + "건";
-
-    $("bar-orig-lbl").textContent = roiScale > 1 ? ("월 " + (roiScale / 10000).toLocaleString() + "만 콜 원가") : "기준 추정 원가";
-    $("bar-orig-val").textContent = "$" + fmtUsd(dispOrig);
-    $("bar-actual-val").textContent = "$" + fmtUsd(dispCost);
-    $("bar-save-val").textContent = "-$" + fmtUsd(dispSaved);
-
-    // True Waterfall geometry: baseline y=72, max height=52 (top y=20)
-    var baseY = 72, maxH = 52;
-    if (dispOrig > 0) {
-      var hOrig = maxH;
-      var hSave = Math.max(3, Math.min(maxH, (dispSaved / dispOrig) * maxH));
-      var hAct = Math.max(3, maxH - hSave);
-      var yOrig = baseY - hOrig;
-      var ySave = yOrig;
-      var yAct = baseY - hAct;
-
-      $("bar-orig-rect").setAttribute("y", yOrig.toFixed(1));
-      $("bar-orig-rect").setAttribute("height", hOrig.toFixed(1));
-      $("bar-save-rect").setAttribute("y", ySave.toFixed(1));
-      $("bar-save-rect").setAttribute("height", hSave.toFixed(1));
-      $("bar-actual-rect").setAttribute("y", yAct.toFixed(1));
-      $("bar-actual-rect").setAttribute("height", hAct.toFixed(1));
-
-      $("wfall-c1").setAttribute("y1", yOrig.toFixed(1));
-      $("wfall-c1").setAttribute("y2", yOrig.toFixed(1));
-      $("wfall-c2").setAttribute("y1", yAct.toFixed(1));
-      $("wfall-c2").setAttribute("y2", yAct.toFixed(1));
-
-      $("wf-txt-orig").textContent = "$" + fmtUsd(dispOrig);
-      $("wf-txt-save").textContent = "-$" + fmtUsd(dispSaved);
-      $("wf-txt-act").textContent = "$" + fmtUsd(dispCost);
-      $("wf-txt-act").setAttribute("y", Math.max(15, yAct - 4).toFixed(1));
-    } else {
-      $("bar-orig-rect").setAttribute("y", "68"); $("bar-orig-rect").setAttribute("height", "4");
-      $("bar-save-rect").setAttribute("y", "68"); $("bar-save-rect").setAttribute("height", "4");
-      $("bar-actual-rect").setAttribute("y", "68"); $("bar-actual-rect").setAttribute("height", "4");
-      $("wfall-c1").setAttribute("y1", "68"); $("wfall-c1").setAttribute("y2", "68");
-      $("wfall-c2").setAttribute("y1", "68"); $("wfall-c2").setAttribute("y2", "68");
-      $("wf-txt-orig").textContent = "$0";
-      $("wf-txt-save").textContent = "-$0";
-      $("wf-txt-act").textContent = "$0";
-      $("wf-txt-act").setAttribute("y", "63");
-    }
-
-    var krw = Math.round(dispSaved * 1380);
-    $("save-callout-lbl").textContent = roiScale > 1
-      ? ("월간 절감 추정 (" + hitPct.toFixed(1) + "% HIT · 고정비 차감 전)")
-      : "누적 API 원가 절감률 · 고정비 차감 전";
-    $("save-rate-pill").textContent = roiScale > 1 && dispSaved > 0
-      ? ("$" + fmtUsd(dispSaved) + " (~" + krw.toLocaleString() + "원)")
-      : (savePct.toFixed(1) + "% 절감");
+  // One period and one authorised scope per view. A browser example never
+  // stands in for a company ledger. No questions or keys are copied into stats.
+  var period = "month", focusId = "", loadedMonth = "", syncTime = "", pendingRefresh = 0;
+  var syncFailure = "", monthlyRows = [], localTeams = Object.create(null);
+  // Fixed classroom example only. Retain provider-equivalent USD for verification.
+  var sampleRate = 1400;
+  var showWon = true;
+  function moneyLabel(n) {
+    n = Number(n);
+    if (!Number.isFinite(n)) return "—";
+    if (!showWon) return "$" + n.toLocaleString("en-US", {maximumFractionDigits:9});
+    var won = n * sampleRate;
+    if (won > 0 && won < 0.01) return "0.01원 미만";
+    return won.toLocaleString("ko-KR", {maximumFractionDigits:2}) + "원";
   }
-
-  // ---- Sortable Department FinOps Data Table with SVG Bullet Gauges ----
-  var SORT_LABELS = {
-    dept: "부서",
-    ratio: "예산 사용률",
-    reqs: "응답 · 재사용률",
-    blk: "예산 차단",
-    spent: "확정 지출 / 한도"
-  };
-  document.querySelectorAll("[data-sort]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var key = btn.getAttribute("data-sort");
-      if (deptSortKey === key) deptSortAsc = !deptSortAsc;
-      else { deptSortKey = key; deptSortAsc = (key === "dept"); }
-      document.querySelectorAll(".data-table thead th").forEach(function (th) { th.removeAttribute("aria-sort"); });
-      document.querySelectorAll("[data-sort]").forEach(function (b) {
-        var k = b.getAttribute("data-sort");
-        b.textContent = SORT_LABELS[k] + (k === deptSortKey ? (deptSortAsc ? " ↑" : " ↓") : "");
-      });
-      btn.closest("th").setAttribute("aria-sort", deptSortAsc ? "ascending" : "descending");
-      renderDepartmentTable();
-    });
-  });
-
-  function renderDepartmentTable() {
-    var tbody = $("dept-grid");
-    tbody.textContent = "";
-    var ids = hasAdminSummary ? DEPT_ORDER : [deptSel.value];
-    if (!hasAdminSummary && !deptLedger[deptSel.value]) {
-      var pending = el("td", "muted", ledgerFailed[deptSel.value] ? "부서 예산 조회 실패 · 접속 권한을 확인하세요." : "부서 예산 확인 중…");
-      pending.colSpan = 5;
-      var placeholder = el("tr");
-      placeholder.appendChild(pending);
-      tbody.appendChild(placeholder);
-      return;
-    }
-    var rows = ids.map(function (id) {
-      var meta = DEPT_META[id];
-      var d = (hasAdminSummary ? lastDeptsMap[id] : deptLedger[id]) || { dept_id: id, monthly_budget_usd: meta.budget, spent_usd: 0, reserved_usd: 0, budget_used_ratio: 0, requests_served: 0, cache_hit_rate: 0, budget_blocked: 0 };
-      var limit = Number(d.monthly_budget_usd || meta.budget);
-      var spent = Number(d.spent_usd || 0);
-      var resv = Number(d.reserved_usd || 0);
-      var ratio = d.budget_used_ratio !== undefined ? Number(d.budget_used_ratio) : (limit > 0 ? (spent + resv) / limit : 0);
-      var hitRate = d.cache_hit_rate !== undefined ? Number(d.cache_hit_rate) : (localStats.depts[id] && localStats.depts[id].reqs > 0 ? localStats.depts[id].hits / localStats.depts[id].reqs : 0);
-      return {
-        id: id, name: meta.name, limit: limit, spent: spent, resv: resv,
-        ratio: Math.min(1, Math.max(0, ratio)),
-        reqs: Number(d.requests_served || 0),
-        hitPct: hitRate * 100,
-        blk: Number(d.budget_blocked || 0)
-      };
-    });
-
-    rows.sort(function (a, b) {
-      var va = a[deptSortKey], vb = b[deptSortKey];
-      if (deptSortKey === "dept") return deptSortAsc ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id);
-      return deptSortAsc ? (va - vb) : (vb - va);
-    });
-
-    rows.forEach(function (r) {
-      var pct = r.ratio * 100;
-      var hot = pct >= 90;
-      var warn = !hot && pct >= 80;
-
-      var tr = el("tr", "dept-card" + (hot ? " hot" : ""));
-      tr.setAttribute("data-dept", r.id);
-      tr.setAttribute("data-selected", String(deptSel.value === r.id));
-      tr.setAttribute("tabindex", "0");
-      tr.addEventListener("click", function () { deptSel.value = r.id; loadKey(); });
-      tr.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); deptSel.value = r.id; loadKey(); }
-      });
-
-      // Col 1: Dept Name
-      var tdName = el("td");
-      var wrapN = el("span", "dept-cell-name");
-      wrapN.appendChild(el("span", "dept-code mono", r.id));
-      wrapN.appendChild(document.createTextNode(r.name));
-      tdName.appendChild(wrapN);
-      tr.appendChild(tdName);
-
-      // Col 2: Bullet Gauge SVG (Spent + Reserved + 80% Soft-Cap Tick)
-      var tdBullet = el("td", "col-hide-sm");
-      var bCell = el("div", "bullet-cell");
-      bCell.setAttribute("role", "progressbar");
-      bCell.setAttribute("aria-valuemin", "0");
-      bCell.setAttribute("aria-valuemax", "100");
-      bCell.setAttribute("aria-valuenow", pct.toFixed(1));
-      bCell.setAttribute("aria-label", r.name + " 예산 소진율 " + pct.toFixed(1) + "%");
-      var bSvg = svgEl("svg", { "class": "bullet-svg", viewBox: "0 0 96 12", "aria-hidden": "true" });
-      bSvg.appendChild(svgEl("rect", { "class": "bullet-track", x: 0.5, y: 2, width: 95, height: 8, rx: 2 }));
-      var spentW = r.limit > 0 ? Math.min(95, (r.spent / r.limit) * 95) : 0;
-      if (spentW > 0 && spentW < 2) spentW = 2;
-      var resW = r.limit > 0 ? Math.min(95 - spentW, (r.resv / r.limit) * 95) : 0;
-      if (spentW > 0) {
-        bSvg.appendChild(svgEl("rect", { "class": "bullet-fill" + (hot ? " hot" : warn ? " warn" : ""), x: 0.5, y: 2.5, width: spentW.toFixed(1), height: 7, rx: 1.5 }));
-      }
-      if (resW > 0) {
-        bSvg.appendChild(svgEl("rect", { "class": "bullet-res", x: (0.5 + spentW).toFixed(1), y: 2.5, width: resW.toFixed(1), height: 7 }));
-      }
-      // 80% Soft-Cap reference tick (x = 0.8 * 95 = 76)
-      bSvg.appendChild(svgEl("line", { "class": "bullet-tick", x1: 76.5, y1: 0, x2: 76.5, y2: 12 }));
-      bCell.appendChild(bSvg);
-      var statusWord = pct.toFixed(1) + "%" + (pct >= 100 ? " 소진" : hot ? " 임박" : warn ? " 주의" : "");
-      bCell.appendChild(el("span", "mono " + (hot ? "field-error" : "muted"), statusWord));
-      tdBullet.appendChild(bCell);
-      tr.appendChild(tdBullet);
-
-      // Col 3: Reqs + HIT%
-      tr.appendChild(el("td", "num mono", r.reqs + "건 · " + r.hitPct.toFixed(0) + "%"));
-
-      // Col 4: 429 Blocked
-      tr.appendChild(el("td", "num mono " + (r.blk > 0 ? "field-error" : "muted"), r.blk > 0 ? ("차단 " + r.blk + "건") : "0"));
-
-      // Col 5: Spent / Limit
-      tr.appendChild(el("td", "num mono", "$" + r.spent.toFixed(4) + " / $" + r.limit.toFixed(2)));
-
-      tbody.appendChild(tr);
-    });
+  function amountElement(tag, className, n) {
+    var node = el(tag,className,moneyLabel(n));
+    node.dataset.usd = String(n);
+    node.title = "모의 단가 기준 $" + n;
+    return node;
   }
-
-  function renderVisualAnalytics(totals, departments, isServer) {
-    lastTotals = totals;
-    lastDepartmentsList = departments || [];
-    var reqs = Number(totals.requests_served || 0);
-    var hits = Number(totals.cache_hits || 0);
-    var pii = Number(totals.pii_blocked || 0);
-    var blk = Number(totals.budget_blocked || 0);
-    var fb = Number(totals.fallbacks || 0);
-    var cost = Number(totals.mock_cost_usd || 0);
-    var saved = Number(totals.mock_saved_usd || 0);
-    var hitPct = reqs > 0 ? (hits / reqs) * 100 : 0;
-
-    $("kpi-req").textContent = reqs.toLocaleString() + "건";
-    $("kpi-hit").textContent = hitPct.toFixed(1) + "%";
-    $("kpi-saved").textContent = "관측 절감 $" + fmtUsd(saved);
-    $("kpi-pii").textContent = pii.toLocaleString() + "건";
-    $("kpi-guard").textContent = blk.toLocaleString() + "·" + fb.toLocaleString();
-    $("kpi-cost").textContent = "원장 비용 $" + fmtUsd(cost);
-    $("vis-source-tag").textContent = isServer
-      ? ("전사 실시간 원장 (" + activeStoreLabel + " + " + activeCacheLabel + " · 고정비 차감 전)")
-      : (liveTelemetry.length > 0 ? "현재 세션 집계 · 모의 단가" : "세션 표본 수집 전 · 시계열은 표시 예시");
-
-    updateStageCounts(totals);
-    renderFinOpsBars(totals);
-    renderTelemetryChart();
-
-    var normalOk = Math.max(0, reqs - hits - fb);
-    var blocked = pii + blk;
-    var totalEv = normalOk + hits + blocked + fb;
-    var wOk = totalEv ? (normalOk / totalEv) * 400 : 0;
-    var wSky = totalEv ? (hits / totalEv) * 400 : 0;
-    var wBad = totalEv ? (blocked / totalEv) * 400 : 0;
-    var wWarn = totalEv ? (fb / totalEv) * 400 : 0;
-    $("seg-ok").setAttribute("x", "0"); $("seg-ok").setAttribute("width", wOk.toFixed(1));
-    $("seg-sky").setAttribute("x", wOk.toFixed(1)); $("seg-sky").setAttribute("width", wSky.toFixed(1));
-    $("seg-bad").setAttribute("x", (wOk + wSky).toFixed(1)); $("seg-bad").setAttribute("width", wBad.toFixed(1));
-    $("seg-warn").setAttribute("x", (wOk + wSky + wBad).toFixed(1)); $("seg-warn").setAttribute("width", wWarn.toFixed(1));
-    $("leg-ok").textContent = normalOk.toLocaleString();
-    $("leg-sky").textContent = hits.toLocaleString();
-    $("leg-bad").textContent = blocked.toLocaleString();
-    $("leg-warn").textContent = fb.toLocaleString();
-
-    var byId = {};
-    (departments || []).forEach(function (d) { byId[d.dept_id] = d; });
-    lastDeptsMap = byId;
-    renderDepartmentTable();
+  $("currency").addEventListener("change", function () {
+    showWon = this.value === "krw";
+    document.querySelectorAll("[data-usd]").forEach(function (item) {
+      item.textContent = moneyLabel(item.dataset.usd);
+    });
+    renderXRay();
     updateDeptRemainingBadge();
+    renderAnalysis();
+    showComparison();
+  });
+  function counted(n) { return Number(n).toLocaleString("ko-KR") + "건"; }
+  function teamName(row) {
+    return DEPT_META[row.dept_id] ? DEPT_META[row.dept_id].name : row.display_name;
   }
+  function emptyTotals(id) {
+    return {dept_id:id, requests_served:0, cache_hits:0, spent_usd:0, pii_blocked:0,
+      budget_blocked:0, upstream_failed:0, fallbacks:0, reuse_estimate_usd:0,
+      model_estimate_usd:0, blocked:0, elapsed:0, average_response_ms:null};
+  }
+  function summarise(rows) {
+    return rows.reduce(function (total, row) {
+      ["requests_served", "cache_hits", "spent_usd", "pii_blocked", "budget_blocked",
+       "upstream_failed", "fallbacks", "reuse_estimate_usd", "model_estimate_usd"].forEach(function (key) {
+        total[key] += row[key];
+      });
+      total.blocked = total.pii_blocked + total.budget_blocked;
+      return total;
+    }, emptyTotals(""));
+  }
+  function activity(row) { return row.requests_served + row.blocked + row.upstream_failed; }
+  function updateDeptRemainingBadge() {
+    var row = monthlyRows.find(function (r) { return r.dept_id === deptSel.value; });
+    var name = DEPT_META[deptSel.value].name;
+    $("month-label").textContent = row ? loadedMonth + " · 부서 기록" :
+      (syncFailure ? "이번 달 내역을 확인할 수 없습니다" : "사용 내역 확인 중…");
+    $("selected-count").textContent = row ? counted(row.requests_served) : "—";
+    $("selected-hits").textContent = row ? "그중 " + counted(row.cache_hits) + " 재사용" : "답변 재사용 —";
+    $("selected-cost").textContent = row ? moneyLabel(row.spent_usd) : "—";
+    $("selected-saved").textContent = row && row.cache_hits ?
+      "재사용 절감 추정 " + moneyLabel(row.reuse_estimate_usd) : "모의 단가 기준";
+    $("dept-rem-pill").textContent = row ? moneyLabel(row.remaining_usd) : "—";
+    $("dept-rem-pill").classList.toggle("hot", !!row && row.budget_used_ratio >= 0.9);
+    $("budget-limit").textContent = row ? "한도 " + moneyLabel(row.monthly_budget_usd) +
+      (row.reserved_usd ? " · 처리 중 " + moneyLabel(row.reserved_usd) : "") : "월 한도 —";
+    $("selected-blocked").textContent = row ? counted(row.blocked) : "—";
+    $("selected-pii").textContent = row ? "개인정보 " + counted(row.pii_blocked) + " · 예산 " + counted(row.budget_blocked) : "사유 확인 전";
+    $("month-note").hidden = !syncFailure;
+    $("month-note").textContent = syncFailure;
+    $("question-heading").textContent = name + "에서 질문하기";
+    $("soft-cap-note").hidden = !row || !row.soft_downgrade_active;
+
+  }
+
+  // This comparison is deliberately independent of the on-screen sample.
+  var costFields = ["cost-qty","cost-fixed","cost-reuse","cost-small"].map($);
+  function showComparison() {
+    var valid = true;
+    costFields.forEach(function (field) {
+      var ok = field.value !== "" && field.validity.valid && Number.isFinite(field.valueAsNumber);
+      field.setAttribute("aria-invalid",String(!ok));
+      valid = valid && ok;
+    });
+    $("calc-problem").hidden = valid;
+    $("calc-problem").textContent = valid ? "" : "질문 수는 0~1억 사이 정수, 운영비는 0~1천만 달러(소수 둘째 자리까지), 비율은 0~100%(소수 첫째 자리까지)로 입력하세요.";
+    $("cost-output").hidden = !valid;
+    if (!valid) return;
+    var inputs = costFields.map(function (e) { return e.valueAsNumber; });
+    var direct = inputs[0] * 1200 / 1000000 * 3;
+    var modelBill = direct * (1 - inputs[2]/100) * (1 - (inputs[3]/100) * (1 - 0.40/3));
+    var fixed = inputs[1], withDesk = modelBill + fixed, delta = direct - withDesk;
+    function amount(v) {
+      var n = Math.round(v * (showWon ? sampleRate : 1) * 100) / 100;
+      if (v > 0.00000001 && !n) return showWon ? "0.01원 미만" : "$0.01 미만";
+      return (showWon ? "" : "$") + n.toLocaleString("ko-KR",{maximumFractionDigits:2}) + (showWon ? "원" : "");
+    }
+    $("cost-title").textContent = Math.abs(delta)<0.00000001 ? "두 방식의 월 비용이 같습니다" :
+      "월 예상 차이 · " + amount(Math.abs(delta)) + (delta > 0 ? " 절약" : " 추가 부담");
+    $("cost-title").dataset.saving = String(delta >= -0.00000001);
+    var bars = $("cost-bars");
+    bars.replaceChildren();
+    function bar(label, value, color) {
+      var heading = el("div","amount-line");
+      heading.appendChild(el("span","",label));
+      heading.appendChild(el("b","",amount(value)));
+      bars.appendChild(heading);
+      bars.appendChild(smallBar(value / Math.max(direct, withDesk, 0.00000001),color));
+    }
+    bar("AI 직접 이용",direct,"direct-fill");
+    bar("이 창구를 거쳐 이용",withDesk,"amount-fill");
+    $("cost-explain").textContent = "도입 후 합계 = AI 사용료 " + amount(modelBill) + " + 월 추가 운영비 " + amount(fixed);
+    $("cost-needed").textContent = direct > 0 && fixed <= direct ?
+      "추가 운영비를 회수하려면 기존 AI 사용료를 " + (100 * fixed / direct).toFixed(2) + "% 줄여야 합니다." :
+      (fixed > direct ? "추가 운영비만으로도 기존 AI 사용료를 넘습니다." : "질문과 운영비가 모두 0입니다.");
+  }
+  costFields.forEach(function (field) { field.addEventListener("input",showComparison); });
+  $("cost-reset").addEventListener("click",function () {
+    costFields.forEach(function (field) { field.value = field.defaultValue; });
+    showComparison();
+  });
+  $("cost-small-use").addEventListener("click",function () { $("cost-qty").value = "10000"; showComparison(); });
+  showComparison();
 
   function recordLocalMetric(dept, r) {
     var h = r.headers;
-    var d = localStats.depts[dept] || localStats.depts.mkt;
-    var cache = h && h.get("X-ModelPort-Cache");
-    var fb = h && h.get("X-ModelPort-Fallback") === "true";
-    var replay = h && h.get("X-ModelPort-Idempotent-Replay") === "true";
-    var cost = Number((h && h.get("X-ModelPort-Cost-USD")) || 0);
-    var saved = Number((r.body && r.body.modelport && r.body.modelport.mock_saved_usd) || 0);
-
-    var tsKind = cache === "HIT" ? "hit" : fb ? "warn" : (r.status >= 400 ? "bad" : "ok");
-    liveTelemetry.push({ ms: r.elapsedMs, kind: tsKind });
-    if (liveTelemetry.length > 48) liveTelemetry.shift();
-
-    if (replay) {
-      renderTelemetryChart();
-      return;
-    }
-
-    var errType = (r.body && r.body.error && r.body.error.type) || "";
+    if (!DEPT_META[dept] || (h && h.get("X-ModelPort-Idempotent-Replay") === "true")) return;
+    var d = localTeams[dept] || emptyTotals(dept);
+    var error = (r.body && r.body.error && r.body.error.type) || "";
     if (r.status === 200) {
-      localStats.requests++; d.reqs++;
-      localStats.cost += cost; d.spent += cost;
-      localStats.saved += saved; d.saved += saved;
-      if (cache === "HIT") { localStats.hits++; d.hits++; }
-      if (fb) { localStats.fallbacks++; d.fb++; }
-    } else if (r.status === 422 && errType === "pii_detected") {
-      localStats.pii++; d.pii++;
-    } else if (r.status === 429 && errType === "budget_exceeded") {
-      localStats.budgetBlocked++; d.blk++;
-    } else if (r.status === 401) {
-      localStats.authBlocked++;
-    }
-
-    if (!hasAdminSummary) {
-      var depts = DEPT_ORDER.map(function (id) {
-        var x = localStats.depts[id], b = DEPT_META[id].budget;
-        return {
-          dept_id: id, monthly_budget_usd: b, spent_usd: x.spent, reserved_usd: 0,
-          budget_used_ratio: b > 0 ? x.spent / b : 0, requests_served: x.reqs,
-          cache_hit_rate: x.reqs > 0 ? x.hits / x.reqs : 0, mock_saved_usd: x.saved,
-          pii_blocked: x.pii, budget_blocked: x.blk, fallbacks: x.fb
-        };
-      });
-      renderVisualAnalytics({
-        requests_served: localStats.requests, cache_hits: localStats.hits,
-        pii_blocked: localStats.pii, budget_blocked: localStats.budgetBlocked,
-        fallbacks: localStats.fallbacks, mock_cost_usd: localStats.cost, mock_saved_usd: localStats.saved
-      }, depts, false);
-    } else {
-      renderTelemetryChart();
-    }
+      var isHit = h && h.get("X-ModelPort-Cache") === "HIT";
+      var saved = Number((r.body && r.body.modelport && r.body.modelport.mock_saved_usd) || 0);
+      d.requests_served++;
+      d.spent_usd += Number((h && h.get("X-ModelPort-Cost-USD")) || 0);
+      d.elapsed += r.elapsedMs;
+      d.average_response_ms = Math.round(d.elapsed / d.requests_served);
+      if (isHit) { d.cache_hits++; d.reuse_estimate_usd += saved; }
+      else d.model_estimate_usd += saved;
+      if (h && h.get("X-ModelPort-Fallback") === "true") d.fallbacks++;
+    } else if (r.status === 422 && error === "pii_detected") d.pii_blocked++;
+    else if (r.status === 429 && error === "budget_exceeded") d.budget_blocked++;
+    else if (r.status === 502 && error === "upstream_unavailable") d.upstream_failed++;
+    else return;
+    d.blocked = d.pii_blocked + d.budget_blocked;
+    localTeams[dept] = d;
+    if (activeTab === "ops" && period === "session") renderAnalysis();
   }
 
-  // ---- Feed Filters & Copy Helpers ----
-  function applyLogFilter() {
-    var entries = document.querySelectorAll("#log .feed-card");
-    var visible = 0;
-    entries.forEach(function (node) {
-      var cat = node.getAttribute("data-cat") || "all";
-      var show = activeFilter === "all" || cat.indexOf(activeFilter) !== -1;
-      node.hidden = !show;
-      if (show) visible++;
+  function smallBar(ratio, tone) {
+    var bar = svgEl("svg", {viewBox:"0 0 200 8", preserveAspectRatio:"none", "aria-hidden":"true", "class":"amount-bar"});
+    bar.appendChild(svgEl("rect", {x:0, y:0, width:200, height:8, rx:3, "class":"amount-track"}));
+    if (ratio > 0) bar.appendChild(svgEl("rect", {
+      x:0, y:0, width:Math.min(200, ratio * 200), height:8, rx:3, "class":tone || "amount-fill"
+    }));
+    return bar;
+  }
+  function rate(n) {
+    return (n > 0 && n < 0.001 ? "0.1% 미만" : (100 * n).toLocaleString("ko-KR", { maximumFractionDigits:1 }) + "%");
+  }
+  function suggestion(d) {
+    var who = teamName(d);
+    if (d.upstream_failed) return [who + "에서 답변을 받지 못한 질문이 " + counted(d.upstream_failed) + " 있습니다",
+      "AI 연결 상태와 대체 모델의 응답을 확인하세요. 개인정보나 예산 때문에 멈춘 질문은 제외한 수치입니다."];
+    if (d.budget_blocked) return [who + "의 질문 " + counted(d.budget_blocked) + "이 예산 한도에서 멈췄습니다",
+      "여러 질문이 동시에 들어오면 처리 중인 질문의 비용도 잠시 잡아 둡니다. 남은 금액을 확인한 뒤 질문을 나눠 보내세요."];
+    if (d.budget_used_ratio >= 0.9) return [who + "의 남은 예산은 " + moneyLabel(d.remaining_usd) + "입니다",
+      "이번 달 한도의 90% 이상을 사용하거나 처리 중입니다. 반복되는 요청과 모델 선택을 확인하세요."];
+    if (d.pii_blocked) return [who + "의 질문 " + counted(d.pii_blocked) + "이 개인정보 검사에서 멈췄습니다",
+      "전화번호나 이메일, 비밀키 같은 내용을 빼고 다시 보내세요. 해당 질문은 AI에 전달되지 않았습니다."];
+    if (d.fallbacks) return [who + "에서 대체 모델이 " + counted(d.fallbacks) + "에 답했습니다",
+      "기본 모델이 응답하지 않아 다른 모델이 처리했습니다. 반복되면 관리자에게 연결 상태 확인을 요청하세요."];
+    if (d.cache_hits) return [who + "은 답변 " + counted(d.requests_served) + " 중 " + counted(d.cache_hits) + "을 다시 썼습니다",
+      "같은 팀에서 같은 모델로 10분 안에 다시 물어봐서 AI를 추가로 호출하지 않았습니다."];
+    return [who + "에서 " + counted(d.requests_served) + "의 답변을 받았습니다",
+      "같은 질문을 곧바로 다시 보내면 이전 답변을 쓸 수 있습니다. 처리 시간과 비용을 비교해 보세요."];
+  }
+  function renderFocus(row, session) {
+    $("focus-team").textContent = teamName(row) + " 상세";
+    var box = $("focus-budget");
+    box.replaceChildren();
+    var headline = el("div", "amount-line");
+    if (session) {
+      headline.appendChild(el("span", "", "지금까지 받은 답변"));
+      headline.appendChild(el("strong", "", counted(row.requests_served)));
+      box.appendChild(headline);
+      if (row.requests_served) box.appendChild(smallBar(row.cache_hits / row.requests_served, "reuse-fill"));
+      box.appendChild(el("p", "simple-note", "새 답변 " + counted(row.requests_served - row.cache_hits) +
+        " · 이전 답변 " + counted(row.cache_hits)));
+    } else {
+      var ratio = row.budget_used_ratio;
+      headline.appendChild(el("span", "", "남은 예산"));
+      headline.appendChild(el("strong", "", moneyLabel(row.remaining_usd)));
+      box.appendChild(headline);
+      box.appendChild(smallBar(ratio, ratio >= 0.9 ? "limit-fill" : "amount-fill"));
+      box.appendChild(el("p", "simple-note", "월 한도 " + moneyLabel(row.monthly_budget_usd) + " 중 " +
+        rate(ratio) + " 사용" + (row.reserved_usd ? " · 처리 중 " + moneyLabel(row.reserved_usd) + " 포함" : "")));
+    }
+    var panel = $("focus-explain");
+    panel.replaceChildren();
+    function line(label,value) {
+      var item = el("div", "analysis-line");
+      item.appendChild(el("span", "", label));
+      item.appendChild(el("strong", "", value));
+      panel.appendChild(item);
+    }
+    line("이 팀의 재사용 절감 추정액", moneyLabel(row.reuse_estimate_usd));
+    if (row.model_estimate_usd > 0) line("모델 변경 절감 추정액", moneyLabel(row.model_estimate_usd));
+    line("개인정보로 차단", counted(row.pii_blocked));
+    line("예산 한도로 차단", counted(row.budget_blocked));
+    line("AI 응답 실패", counted(row.upstream_failed));
+    if (row.fallbacks) line("대체 모델이 응답", counted(row.fallbacks));
+    line(session ? "평균 대기 시간" : "서버의 평균 처리 시간",
+      row.average_response_ms == null ? "답변 전" : row.average_response_ms.toLocaleString("ko-KR") + "ms");
+    if (!activity(row)) panel.appendChild(el("p","focus-tip","아직 처리한 질문이 없습니다. 예시를 실행하면 이곳에서 결과를 볼 수 있습니다."));
+    else if (row.budget_blocked && row.pii_blocked) panel.appendChild(el("p","focus-tip","한도에 걸린 질문은 잔액을 먼저 확인하고, 개인정보가 포함된 질문은 해당 정보를 빼고 보내세요."));
+    else if (row.budget_blocked || row.pii_blocked || row.upstream_failed || row.fallbacks) panel.appendChild(el("p","focus-tip",suggestion(row)[1]));
+  }
+
+  function renderAnalysis() {
+    var session = period === "session";
+    var rows = session ? Object.values(localTeams) : monthlyRows.slice();
+    var error = !session && syncFailure;
+    var waiting = !session && !rows.length && !error;
+    var totals = summarise(rows);
+    var empty = !activity(totals);
+    var mode = $("mode-info").dataset.mode;
+    var sort = $("dept-order").value;
+    rows.sort(function (a, b) { return b[sort] - a[sort] || teamName(a).localeCompare(teamName(b),"ko"); });
+    $("scope-month").setAttribute("aria-pressed", String(!session));
+    $("scope-session").setAttribute("aria-pressed", String(session));
+    $("source-time").textContent = session ? "이 페이지를 연 뒤 · 새로 열면 초기화" :
+      (waiting ? "사용 내역 확인 중…" : error ? "조회 실패" :
+        (hasAdminSummary ? "전체 부서" : teamName(rows[0])) + " · " + loadedMonth + " · " + syncTime + " 기준");
+    $("open-access").textContent = hasAdminSummary ? "관리자 연결 해제" : "전체 부서 연결";
+    $("open-access").hidden = session;
+    $("refresh-usage").hidden = session;
+    $("dept-order").parentElement.hidden = rows.length < 2;
+    $("analysis-layout").hidden = !rows.length;
+    $("ops-keyfigures").hidden = !rows.length;
+    $("ops-try").hidden = !empty || !!error || waiting || mode !== "mock";
+    var first = function (field) {
+      return rows.slice().sort(function (a,b) { return b[field] - a[field]; })[0];
+    };
+    var primary = empty ? rows[0] : first(totals.upstream_failed ? "upstream_failed" :
+      totals.budget_blocked ? "budget_blocked" :
+      !session && first("budget_used_ratio").budget_used_ratio >= 0.9 ? "budget_used_ratio" :
+      totals.pii_blocked ? "pii_blocked" : totals.fallbacks ? "fallbacks" : totals.cache_hits ? "cache_hits" : "requests_served");
+    var headline = error ? ["사용 내역을 불러오지 못했습니다", syncFailure] :
+      waiting ? ["이번 달 사용 내역을 확인하고 있습니다", ""] :
+      empty ? ["아직 집계할 질문이 없습니다", mode === "mock" ?
+        "같은 질문을 두 번 보내면 처리한 건수와 두 번째에 아낀 금액을 확인할 수 있습니다." :
+        "우리 팀에서 질문을 보내면 이곳에서 사용 금액과 차단 여부를 확인할 수 있습니다."] : suggestion(primary);
+    $("ops-heading-title").textContent = headline[0];
+    $("ops-next").textContent = headline[1];
+    $("ops-main").dataset.kind = error || totals.upstream_failed ? "bad" : totals.blocked ? "warn" : "base";
+    var tbody = $("dept-grid");
+    var active = document.activeElement;
+    var restore = tbody.contains(active) && active.dataset.drill;
+    tbody.replaceChildren();
+    if (!rows.length) {
+      $("focus-budget").replaceChildren();
+      $("focus-explain").replaceChildren();
+      return;
+    }
+    $("total-served").textContent = counted(totals.requests_served);
+    $("total-source").textContent = session ? "이 화면에서만 집계" : hasAdminSummary ? rows.length + "개 부서 합계" : teamName(rows[0]);
+    $("total-cost").textContent = moneyLabel(totals.spent_usd);
+    $("total-cost-sub").textContent = "모의 단가 기준";
+    $("total-reuse").textContent = counted(totals.cache_hits);
+    $("total-avoided").textContent = totals.cache_hits ? "절감 추정 " + moneyLabel(totals.reuse_estimate_usd) : "추가 비용 없이 받은 답변";
+    $("total-guard").textContent = counted(totals.blocked);
+    $("total-guard-mix").textContent = "개인정보 " + counted(totals.pii_blocked) + " · 예산 " + counted(totals.budget_blocked);
+    var focused = rows.find(function (d) { return d.dept_id === focusId; }) || primary;
+    var largest = first("spent_usd").spent_usd;
+    $("dept-title").textContent = rows.length === 1 ? "팀 사용 내역" : "부서별 사용 내역";
+    $("dept-description").textContent = session ? "이 페이지에서 보낸 요청만 모았습니다. 전체 부서 기록과 다를 수 있습니다." :
+      hasAdminSummary ? "부서를 누르면 해당 팀의 비용과 차단 이유를 볼 수 있습니다." : "현재 선택한 부서만 보입니다. 다른 부서의 기록은 관리자 연결이 필요합니다.";
+    $("basis-tip").textContent = rows.length > 1 && largest > 0 ?
+      "막대는 가장 많이 쓴 부서의 금액을 기준으로 비교합니다. 재사용은 답변 수에 포함됩니다." :
+      "답변 수는 이전 답변을 다시 쓴 건을 포함합니다. 차단과 응답 실패는 별도로 셉니다.";
+    rows.forEach(function (row) {
+      var tr = el("tr");
+      tr.dataset.selected = String(row === focused);
+      var cell = el("th");
+      cell.scope = "row";
+      var pick = el("button","team-pick",teamName(row));
+      pick.type = "button";
+      pick.dataset.drill = row.dept_id;
+      pick.setAttribute("aria-pressed", String(row === focused));
+      pick.setAttribute("aria-label",teamName(row) + " 분석 보기");
+      cell.appendChild(pick);
+      if (rows.length > 1 && largest > 0) cell.appendChild(smallBar(row.spent_usd / largest));
+      tr.appendChild(cell);
+      function field(key,value) {
+        var td = el("td","",value);
+        td.dataset.caption = key;
+        tr.appendChild(td);
+      }
+      field("답변",counted(row.requests_served));
+      field("재사용",counted(row.cache_hits));
+      field("차단",counted(row.blocked));
+      field("사용 금액",moneyLabel(row.spent_usd));
+      tr.addEventListener("click", function () {
+        focusId = row.dept_id;
+        tbody.querySelectorAll("[data-drill]").forEach(function (button) {
+          var selected = button === pick;
+          button.setAttribute("aria-pressed", String(selected));
+          button.closest("tr").dataset.selected = String(selected);
+        });
+        renderFocus(row,session);
+        if (window.matchMedia("(max-width: 980px)").matches) viewportFocus(document.querySelector(".team-focus"));
+      });
+      tbody.appendChild(tr);
+      if (restore === row.dept_id) pick.focus({preventScroll:true});
     });
-    $("log-count").textContent = visible + "건";
-    $("log-clear").disabled = isRunning || entries.length === 0;
+    renderFocus(focused, session);
+  }
+  function viewportFocus(target) {
+    var rect = target.getBoundingClientRect();
+    if (rect.top < 85 || rect.bottom > innerHeight) target.scrollIntoView({block:"start"});
+  }
+  function choosePeriod(choice) {
+    period = choice;
+    focusId = "";
+    renderAnalysis();
+    if (choice === "month") refreshSummary();
+  }
+  $("scope-month").addEventListener("click", function () { choosePeriod("month"); });
+  $("scope-session").addEventListener("click", function () { choosePeriod("session"); });
+  $("dept-order").addEventListener("change", renderAnalysis);
+  $("jump-ops").addEventListener("click", function () { period = "month"; focusId = deptSel.value; switchTab("ops", true); });
+  $("ask-in-team").addEventListener("click", function () {
+    var selected = document.querySelector('#dept-grid button[aria-pressed="true"]');
+    if (!selected || isRunning) return;
+    switchTab("control", false);
+    deptSel.value = selected.dataset.drill;
+    loadKey();
+    promptInput.focus();
+  });
+  $("ops-try").addEventListener("click", function () {
+    if (isRunning || $("mode-info").dataset.mode !== "mock") return;
+    switchTab("control",true);
+    document.querySelector('button.sbtn[data-s="cache"]').click();
+  });
+  // ---- Feed Filters & Copy Helpers ----
+  // A complete result per page. The first call of a comparison stays with
+  // its second call and is still reachable under the normal-response filter.
+  var pageIndex = 0;
+  function applyLogFilter() {
+    var entries = Array.from(document.querySelectorAll("#log .feed-card"));
+    var filtered = entries.filter(function (row) {
+      return activeFilter === "all" || (row.dataset.cat || "").split(" ").includes(activeFilter);
+    });
+    var grouped = [];
+    filtered.forEach(function (row) {
+      var pair = row.previousElementSibling;
+      if (row.classList.contains("first-call-row") && pair && pair.classList.contains("pair-card") &&
+          filtered.indexOf(pair) >= 0) grouped[grouped.length - 1].push(row);
+      else grouped.push([row]);
+    });
+    pageIndex = Math.max(0, Math.min(pageIndex, grouped.length - 1));
+    var current = grouped[pageIndex] || [];
+    entries.forEach(function (row) {
+      row.hidden = !current.includes(row);
+      if (row.classList.contains("first-call-row") && !row.hidden) {
+        row.querySelector(".first-call").open = current.length === 1;
+      }
+    });
+    $("log-count").textContent = grouped.length > 1 ? grouped.length + "묶음" : "";
+    $("log-count").hidden = grouped.length <= 1;
+    $("log-clear").disabled = isRunning || !entries.length;
+    $("result-nav").hidden = grouped.length < 2;
+    $("result-index").textContent = grouped.length + "묶음 중 " + (pageIndex + 1) + "번째";
+    $("result-prev").disabled = pageIndex >= grouped.length - 1;
+    $("result-next").disabled = pageIndex === 0;
     var none = $("filter-empty");
     if (none) none.remove();
-    if (entries.length && !visible) {
-      none = el("div", "", "조건에 맞는 요청이 없습니다.");
+    if (entries.length && !filtered.length) {
+      none = el("div", "", "조건에 맞는 결과가 없습니다.");
       none.id = "filter-empty";
       var reset = el("button", "btn-xs", "전체 결과 보기");
       reset.type = "button";
@@ -3757,12 +3711,26 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       $("log").appendChild(none);
     }
   }
+  function turnResult(offset) {
+    pageIndex += offset;
+    applyLogFilter();
+    var btn = offset > 0 ? $("result-prev") : $("result-next");
+    if (btn.disabled) (offset > 0 ? $("result-next") : $("result-prev")).focus({preventScroll:true});
+  }
+  $("result-prev").addEventListener("click", function () { turnResult(1); });
+  $("result-next").addEventListener("click", function () { turnResult(-1); });
   document.querySelectorAll("[data-filter]").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      pageIndex = 0;
       activeFilter = btn.getAttribute("data-filter");
       document.querySelectorAll("[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
       applyLogFilter();
     });
+  });
+  $("review-results").addEventListener("click",function () {
+    period = "session";
+    focusId = "";
+    switchTab("ops",true);
   });
   var emptyLog = $("log-empty");
   function showAllResults() {
@@ -3770,6 +3738,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   }
   $("log-clear").addEventListener("click", function () {
     $("log").replaceChildren(emptyLog);
+    $("review-results").hidden = true;
+    pageIndex = 0;
     resetStages();
     setVerdict("brand", "각 단계를 누르면 처리 기준을 볼 수 있습니다.");
     showAllResults();
@@ -3823,22 +3793,23 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       return {
         tone: "sky", badge: "캐시 HIT ($0)",
         before: opts.pairedMiss ? "$" + fmtUsd(opts.pairedMiss.cost) : "같은 부서에 저장된 답변이 있습니다.",
-        after: "추가 비용 $0 · $" + fmtUsd(saved) + " 절감",
+        after: "저장한 답변을 다시 썼습니다.",
         artifact: "응답 서명 #" + shortId + " · " + tokens + "토큰 (업스트림 호출 생략 · $" + fmtUsd(saved) + " 절감)"
       };
     }
     if (fb) {
-      var fbModel = (body && body.modelport && body.modelport.upstream) || "mock-sllm";
+      var fbModel = (body && body.modelport && body.modelport.upstream) || "경량 모델";
       return {
         tone: "warn", badge: "sLLM 자동 폴백",
-        before: "주력 모델 호출 실패 · " + ((body && body.modelport && body.modelport.fallback_reason) || "원인 미확인"),
-        after: "경량 모델(" + fbModel + ")로 1회 전환",
+        before: "기본 모델에서 답변을 받지 못했습니다.",
+        after: "대체 모델이 한 번 더 시도해 답변했습니다.",
         artifact: "응답 서명 #" + shortId + " · 모델 " + fbModel + " · " + tokens + "토큰 · 비용 $" + fmtUsd(cost)
       };
     }
     var errObj = (body && body.error && typeof body.error === "object") ? body.error : null;
-    var errType = (errObj && errObj.type) || "";
     var errMsg = (errObj && errObj.message) || "";
+    var errType = (errObj && errObj.type) || "";
+
     if (st === "422" && errType === "pii_detected") {
       var rawT = (errObj && Array.isArray(errObj.pii_types) && errObj.pii_types.length) ? errObj.pii_types : ["pii"];
       var koT = rawT.map(function (t) { return PII_KO[t] || t; }).join(", ");
@@ -3860,8 +3831,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (st === "422") {
       return {
         tone: "bad", badge: "요청 거부 (HTTP 422)",
-        before: "유효하지 않은 요청 파라미터 또는 충돌 조건 전송",
-        after: errMsg || "서버가 요청을 거부했습니다 (HTTP 422)",
+        before: "질문 형식이나 설정을 확인해 주세요.",
+        after: "질문을 전달하지 않았습니다. 내용을 확인한 뒤 다시 보내세요.",
         artifact: "서버 확인 오류 유형: " + (errType || "unknown_422") + (errMsg ? (" · " + errMsg) : "")
       };
     }
@@ -3869,7 +3840,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       return {
         tone: "warn", badge: "동일 키 처리 중 충돌",
         before: "서버에서 같은 요청을 처리하고 있습니다.",
-        after: "선행 요청 처리 중(HTTP 409) · 완료 후 동일 키로 안전 재시도 가능",
+        after: "이전 답변이 도착한 뒤 다시 확인해 주세요.",
         artifact: "서버 오류 유형: idempotency_in_progress · 중복 실행 차단"
       };
     }
@@ -3886,14 +3857,14 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         return {
           tone: "bad", badge: "폐기 키 즉시 차단",
           before: "교체 전 키로 다시 요청했습니다.",
-          after: "키 교체 직후 구 키 재접근 HTTP 401 거부",
+        after: "교체한 뒤에는 이전 키로 접속할 수 없습니다.",
           artifact: "교체 직전 구 키 재전송 차단 확인 (서버 오류: " + (errType || "invalid_api_key") + ")"
         };
       }
       return {
         tone: "bad", badge: "인증 거부 (401)",
         before: "부서 키가 유효하지 않습니다.",
-        after: "접속 권한 설정에서 부서 키를 확인하세요.",
+        after: "접속 설정에서 부서 키를 확인하세요.",
         artifact: "서버 반환 오류: " + (errType || "invalid_api_key") + (errMsg ? (" (" + errMsg + ")") : " (유효하지 않거나 폐기된 API 키)")
       };
     }
@@ -3901,7 +3872,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       return {
         tone: "warn", badge: "Soft-Cap 절약 전환",
         before: "부서 예산이 절약 기준에 도달했습니다.",
-        after: "Soft-Cap 정책에 따라 경량 모델(sLLM)로 전환",
+        after: "비용을 줄이기 위해 경량 모델로 바꿨습니다.",
         artifact: "응답 서명 #" + shortId + " · 정책 라우팅 soft_budget_sllm · " + tokens + "토큰 · $" + fmtUsd(cost)
       };
     }
@@ -3909,8 +3880,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var okModel = (body && body.modelport && body.modelport.upstream) || ("mock-" + (model || "frontier"));
       return {
         tone: "ok", badge: "정산 완료",
-        before: cache === "MISS" ? "저장된 답변이 없어 AI를 호출했습니다." : "부서 인증과 개인정보 검사를 통과했습니다.",
-        after: cost != null ? "부서 사용액에 $" + fmtUsd(cost) + " 반영" : "처리 완료",
+        before: cache === "MISS" ? "저장된 답변이 없어 AI를 호출했습니다." : "부서와 개인정보를 확인했습니다.",
+        after: "답변을 받았고 팀 사용량에 반영했습니다.",
         artifact: shortId
           ? ("응답 서명 #" + shortId + " · 모델 " + okModel + " · " + tokens + "토큰 · " + elapsedMs + "ms")
           : "관리자 명령 정상 반영 완료"
@@ -3918,7 +3889,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     }
     return {
       tone: "bad", badge: "HTTP " + st,
-      before: "요청 실패", after: errMsg || "요청 처리 결과를 확인할 수 없습니다.",
+      before: "답변을 받지 못했습니다.",
+      after: st === "502" ? "AI 연결 상태를 확인한 뒤 다시 시도하세요." : "연결과 사용 내역을 먼저 확인하세요.",
       artifact: typeof body === "string" ? body : JSON.stringify(body)
     };
   }
@@ -3939,7 +3911,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       previous.classList.add("first-call-row");
     }
     log.prepend(card);
-    log.scrollTop = 0;
+    pageIndex = 0;
+    $("review-results").hidden = false;
     applyLogFilter();
     highlight(card, [
       { opacity: 0.74, transform: "translateY(5px)" },
@@ -3995,7 +3968,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (promptUsed) {
       var pBox = el("div", "fc-prompt");
       if (maskQuestion) {
-        pBox.textContent = "개인정보 보호를 위해 질문 전체를 숨겼습니다.";
+        pBox.textContent = "질문을 숨겼습니다. AI에 보내지 않아 비용은 없습니다.";
       } else {
         var visiblePrompt = (pair || title.indexOf("첫 번째 질문") === 0) ? promptUsed.replace(/ \(예시 문서 [a-z0-9]+\)$/, "") : promptUsed;
         pBox.textContent = (pair ? "예시 질문  ·  " : "") +
@@ -4007,21 +3980,21 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     var answerText = body && body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
     var upstreamModel = (body && body.modelport && body.modelport.upstream) || "";
     var usageObj = body && body.usage;
+    if (headers && headers.get("X-ModelPort-Output-Redacted") === "true") {
+      card.appendChild(el("div", "field-error", "답변에서 개인정보로 보이는 부분을 가렸습니다. 공유하기 전에 다시 확인하세요."));
+    }
     if (st === "200" && answerText) {
       var ansBox = el("div", "fc-answer");
       var ansHead = el("div", "fc-answer-head");
       var isMock = upstreamModel.indexOf("mock-") === 0 || /^\[mock-(frontier|sllm)\] synthetic answer /.test(answerText);
       ansHead.appendChild(el("span", "", isMock ? "모의 AI 처리 결과" : "AI 답변"));
-      if (usageObj) {
-        ansHead.appendChild(el("span", "mono muted", "입력 " + (usageObj.prompt_tokens || 0) + " · 출력 " + (usageObj.completion_tokens || 0) + " 토큰"));
-      }
       ansBox.appendChild(ansHead);
       var message = answerText;
       if (isMock) {
         if (headers.get("X-ModelPort-Idempotent-Replay") === "true") message = "이미 처리한 요청입니다. 추가 결제 없이 이전 결과를 돌려드렸습니다.";
         else if (cache === "HIT") message = "같은 부서에서 보낸 질문이라 저장된 답변을 사용했습니다. AI를 다시 호출하지 않았습니다.";
         else if (fb) message = "주력 모델이 응답하지 않아 경량 모델이 대신 처리했습니다.";
-        else message = "모의 모델이 요청을 처리했습니다. 이 모드에서는 답변 내용 대신 비용과 처리 시간을 확인할 수 있습니다.";
+        else message = "질문이 정상적으로 처리됐습니다. 이 실습에서는 문장을 생성하지 않고 시간과 비용만 측정합니다.";
       }
       ansBox.appendChild(el("div", "", message));
       if (!pair || !isMock) card.appendChild(ansBox);
@@ -4061,7 +4034,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         time.appendChild(bar);
         time.appendChild(el("b", "", ms + " ms"));
         row.appendChild(time);
-        var amount = el("span", "compare-cost", "$" + fmtUsd(index ? cost : pairedMiss.cost));
+        var amount = amountElement("span", "compare-cost", index ? cost : pairedMiss.cost);
         amount.setAttribute("role", "cell");
         row.appendChild(amount);
         comparison.appendChild(row);
@@ -4091,16 +4064,15 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (cache !== "HIT" && cost !== null && cost !== undefined) chips.appendChild(el("span", "pill mono " + (cache === "HIT" || replay ? "pill--sky" : ""), replay ? "$0 중복방지" : cache === "HIT" ? "$0 캐시" : ("$" + fmtUsd(cost))));
     chips.appendChild(el("span", "pill mono", "HTTP " + st));
     if (node) chips.appendChild(el("span", "pill mono", node));
-    if (!pair) card.appendChild(chips);
 
     if (isPii422) chips.appendChild(el("span", "pill mono", "pii_detected"));
 
     var foot = el("div", "fc-foot");
     var det = el("details", "json-toggle");
     det.appendChild(el("summary", "", "기술 정보와 원본 응답"));
-    if (pair) {
-      det.appendChild(chips);
-      if (usageObj) det.appendChild(el("div", "sec-sub", "입력 " + (usageObj.prompt_tokens || 0) +
+    det.appendChild(chips);
+    if (pair && usageObj) {
+      det.appendChild(el("div", "sec-sub", "입력 " + (usageObj.prompt_tokens || 0) +
         " · 출력 " + (usageObj.completion_tokens || 0) + " 토큰"));
     }
     det.appendChild(el("div", "sec-sub mono", info.artifact));
@@ -4122,6 +4094,12 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     det.appendChild(acts);
     det.appendChild(el("pre", "json-pre", jsonStr));
     foot.appendChild(det);
+    if (!pair && !isDryRun && st === "200") {
+      var fee = el("div","result-bill",cache === "HIT" || replay ?
+        "저장된 결과 사용 · 추가 비용 " : "새 답변 · 반영한 금액 ");
+      fee.appendChild(amountElement("b", "", cache === "HIT" || replay ? 0 : cost));
+      card.appendChild(fee);
+    }
     card.appendChild(foot);
 
     presentResult(card);
@@ -4138,7 +4116,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     card.setAttribute("data-cat", "all guard");
 
     var top = el("div", "fc-top");
-    top.appendChild(el("div", "fc-title", "04. 인사팀 동시 30건 · 예산 예약 결과"));
+    top.appendChild(el("div", "fc-title", "인사팀 예산 실습 · 동시 요청 30건"));
     var statusSpan = el("span", "fc-time mono", "30건 동시 전송 중…");
     top.appendChild(statusSpan);
     card.appendChild(top);
@@ -4158,10 +4136,10 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
     var lens = el("div", "compare-lens");
     var lb = el("div", "lens-col lens-col--before");
-    lb.appendChild(el("span", "lens-k", "예산 예약 기준"));
-    lb.appendChild(el("span", "lens-v", "지출액과 기존 예약액에 새 예약액을 더해 한도와 비교합니다."));
+    lb.appendChild(el("span", "lens-k", "왜 멈췄나요?"));
+    lb.appendChild(el("span", "lens-v", "이미 쓴 돈과 처리 중인 질문의 예상 비용을 합쳐 월 한도를 확인합니다."));
     var la = el("div", "lens-col lens-col--after");
-    la.appendChild(el("span", "lens-k", "게이트웨이 응답"));
+    la.appendChild(el("span", "lens-k", "처리 결과"));
     var laVal = el("span", "lens-v", "실시간 집계 중…");
     la.appendChild(laVal);
     lens.appendChild(lb); lens.appendChild(la);
@@ -4216,7 +4194,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (errCnt) setVerdict("warn", "예산 시험 중 기타 오류 또는 중지 " + errCnt + "건 · 각 셀의 응답 상태를 확인하세요.");
     laVal.textContent = "정상 " + okCnt + "건 · 예산 차단 " + blkCnt + "건 · 기타 오류 또는 중지 " + errCnt + "건";
     card.setAttribute("data-tone", errCnt ? "warn" : (blkCnt ? "bad" : "ok"));
-    proofText.textContent = "요청마다 예상 비용을 먼저 예약합니다. 동시에 한도를 넘으면 일부 요청이 거절되고, 정산 후에는 잔액이 남을 수 있습니다.";
+    proofText.textContent = "예상 비용을 먼저 잡아 두기 때문에 답변을 받은 후 잔액이 남을 수 있습니다.";
   }
 
   // ---- Core Fetch Wrappers ----
@@ -4292,6 +4270,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
   function setGlobalBusy(busy) {
     isRunning = busy;
+    $("ask-in-team").disabled = busy;
+    $("ops-try").disabled = busy;
     replayRoute.disabled = busy;
     $("log-clear").disabled = busy || !$("log").querySelector(".feed-card");
     deptSel.disabled = busy;
@@ -4329,14 +4309,13 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var cardTitle = $("stream-toggle").checked ? "스트리밍 응답" : (wfUsed ? ("질문 양식 · " + wfUsed) : "내 질문");
       addFeedCard(cardTitle, r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false, wfUsed);
       updatePipelineFromResponse(r, r.elapsedMs);
-      if (window.matchMedia("(max-width: 980px)").matches) document.querySelector(".response-pane").scrollIntoView();
+      if (window.matchMedia("(max-width: 980px)").matches) viewportFocus(document.querySelector(".response-pane"));
     } catch (error) {
       resetStages();
       setVerdict("warn", "응답을 받지 못해 처리 경로를 확인할 수 없습니다.");
       setPromptFieldError("응답을 받지 못했습니다. 연결과 사용액을 확인한 뒤 다시 보내세요.");
     } finally {
       setGlobalBusy(false);
-      fetchMyUsage();
       refreshSummary();
       refreshBriefing();
     }
@@ -4345,8 +4324,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   // ---- Dry-Run Simulation for Keyless Visitors ----
   function showDryRunPrompt(kind) {
     pendingDryRun = kind;
-    $("dryrun-msg").textContent = (kind === "fallback" ? "05. 업스트림 503 자동 전환" : "06. 유출 키 교체 · 즉시 거부") +
-      "은 관리자 키(X-Admin-Key)가 필요합니다. 키가 없을 경우 시뮬레이션 미리보기(Dry-Run)로 응답 구조를 확인할 수 있습니다.";
+    $("dryrun-msg").textContent = (kind === "fallback" ? "모델 전환 확인" : "접속 키 교체") +
+      " 기능은 관리자만 실행할 수 있습니다. 예시로 보면 실제 설정과 사용량은 바뀌지 않습니다.";
     $("dryrun-bar").hidden = false;
   }
   $("dryrun-close").addEventListener("click", function () { $("dryrun-bar").hidden = true; pendingDryRun = null; });
@@ -4361,7 +4340,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (kind === "fallback") {
       var hdr = new Headers({ "X-ModelPort-Cache": "MISS", "X-ModelPort-Fallback": "true", "X-ModelPort-Model": "sllm", "X-ModelPort-Cost-USD": "0.000021200", "X-ModelPort-Node": "dry-run" });
       var fake = { status: 200, headers: hdr, body: { id: "chatcmpl-dryrunfb", usage: { total_tokens: 53 }, modelport: { fallback: true, fallback_reason: "http_503", model_used: "sllm", mock_cost_usd: 0.0000212 } } };
-      addFeedCard("05. 업스트림 503 자동 전환 (sLLM 폴백)", 200, hdr, fake.body, deptSel.value, 31, "주력 모델 503 장애 발생 시 자동 폴백 시뮬레이션", true);
+      addFeedCard("모델 전환 확인 (sLLM 폴백)", 200, hdr, fake.body, deptSel.value, 31, "주력 모델 503 장애 발생 시 자동 폴백 시뮬레이션", true);
       updatePipelineFromResponse(fake, 31);
       setVerdict("warn", "미리보기 · 주력 모델이 중단되면 경량 모델로 전환합니다.");
     } else if (kind === "rotate") {
@@ -4377,7 +4356,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     normal: async function () {
       var p = "사내 AI 활용 가이드를 요약해 줘. (예시 문서 " + Date.now().toString(36) + ")";
       var r = await chat(p);
-      addFeedCard("01. 일반 질의 · 예산 정산", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
+      addFeedCard("예시 질문의 처리 결과", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
       updatePipelineFromResponse(r, r.elapsedMs);
     },
     cache: async function () {
@@ -4397,7 +4376,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     pii: async function () {
       var p = "고객 주민번호 " + "900101-" + "1234567 및 전각 연락처 \uff10\uff11\uff10-\uff19\uff18\uff17\uff16-\uff15\uff14\uff13\uff12 계약 안내";
       var r = await chat(p);
-      addFeedCard("03. 개인정보가 포함된 예시 질문", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
+      addFeedCard("개인정보가 포함된 예시 질문", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
       updatePipelineFromResponse(r, r.elapsedMs);
     },
     budget: async function () {
@@ -4416,7 +4395,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       try {
         var p = "주력 모델 장애 시 대체 모델 확인 #" + Date.now().toString(36);
         var r = await chat(p, { model: "frontier" });
-        addFeedCard("05. 업스트림 503 자동 전환 (sLLM 폴백)", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
+        addFeedCard("모델 전환 확인 (sLLM 폴백)", r.status, r.headers, r.body, r.dept, r.elapsedMs, p, false);
         updatePipelineFromResponse(r, r.elapsedMs);
       } finally {
         var restored = await admin("/admin/upstream-fault", { target: "frontier", force_503: false });
@@ -4457,8 +4436,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         addFeedCard("실행 오류", "ERR", null, String(e), deptSel.value, 0, "", false);
       }
       finally {
-        setGlobalBusy(false); fetchMyUsage(); refreshSummary(); refreshBriefing();
-        if ($("dryrun-bar").hidden && activeTab === "control") document.querySelector(".response-pane").scrollIntoView({block:"nearest"});
+        setGlobalBusy(false); refreshSummary(); refreshBriefing();
+        if ($("dryrun-bar").hidden && activeTab === "control") viewportFocus(document.querySelector(".response-pane"));
       }
     });
   });
@@ -4474,7 +4453,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (activeTab !== "control") switchTab("control", false);
     setPromptFieldError("");
     if ($("mode-info").dataset.mode !== "mock") {
-      setVerdict("warn", "자동 체험은 모의 AI 연결 상태에서만 사용할 수 있습니다.");
+      setVerdict("warn", "예시 실행은 모의 AI 연결 상태에서만 사용할 수 있습니다.");
       return;
     }
     var state = { aborted: false, controller: typeof AbortController !== "undefined" ? new AbortController() : null };
@@ -4498,19 +4477,20 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         if (i < steps.length - 1 && !state.aborted) await wait(1000);
       }
       if (!state.aborted) {
-        if (activeTab === "control") document.querySelector(".response-pane").scrollIntoView({block:"nearest"});
-        setVerdict("ok", "체험을 마쳤습니다. 운영 분석에서 비용과 차단 결과를 확인하세요.");
+        period = "session"; focusId = "";
+        if (activeTab === "control") viewportFocus(document.querySelector(".response-pane"));
+        setVerdict("ok", "체험을 마쳤습니다. 이 화면의 사용량과 비용을 확인해 보세요.");
       } else {
-        setVerdict("brand", "자동 체험을 중지했습니다.");
+        setVerdict("brand", "예시 실행을 중지했습니다.");
       }
     } catch (error) {
-      setVerdict("warn", state.aborted ? "자동 체험을 중지했습니다." : "연결 상태를 확인하고 체험을 다시 시작하세요.");
+      setVerdict("warn", state.aborted ? "예시 실행을 중지했습니다." : "연결 상태를 확인하고 체험을 다시 시작하세요.");
     } finally {
       tourAbort = null;
       $("tour-btn").setAttribute("data-active", "false");
-      $("tour-text").textContent = "자동 체험";
+      $("tour-text").textContent = "예시 실행";
       setGlobalBusy(false);
-      fetchMyUsage();
+      refreshSummary();
       refreshBriefing();
     }
   }
@@ -4526,7 +4506,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var res = await fetch("/readyz");
       var data = await res.json();
       var node = data.node || "edge";
-      $("h-gw-t").textContent = "GW " + node;
+      $("h-gw-t").textContent = "요청 서버 " + (res.ok ? "연결됨" : "점검 필요");
       var pgOk = data.checks && data.checks.postgres === "ok";
       var rdState = data.checks && data.checks.redis;
       var storeKind = (data.backends && data.backends.store) || "postgresql";
@@ -4534,16 +4514,16 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var storeTag = storeKind === "sqlite" ? "SQLite" : "PG";
       var cacheTag = cacheKind === "local_memory" ? "로컬캐시" : "Redis";
       activeStoreLabel = storeKind === "sqlite" ? "SQLite (로컬)" : "PostgreSQL";
-      activeCacheLabel = cacheKind === "local_memory" ? "로컬 TTL 캐시" : (cacheKind === "disabled" ? "캐시 꺼짐" : "Redis");
+      activeCacheLabel = cacheKind === "local_memory" ? "로컬 TTL 캐시" : (cacheKind === "disabled" ? "재사용 꺼짐" : "Redis");
       $("h-pg-t").textContent = pgOk ? (storeTag + " 정상") : (storeTag + " 장애");
       $("h-pg").setAttribute("data-h", pgOk ? "ok" : "down");
-      $("h-rd-t").textContent = rdState === "ok" ? (cacheTag + " 정상") : (rdState === "disabled" ? "캐시 꺼짐" : (cacheTag + " 우회"));
+      $("h-rd-t").textContent = rdState === "ok" ? (cacheTag + " 정상") : (rdState === "disabled" ? "재사용 꺼짐" : (cacheTag + " 우회"));
       $("h-rd").setAttribute("data-h", rdState === "ok" ? "ok" : "warn");
       var upMode = data.upstream_mode || "unknown";
       var modeChanged = $("mode-info").dataset.mode !== upMode;
       $("mode-info").dataset.mode = res.ok ? upMode : "down";
-      if (modeChanged) renderXRay();
-      $("mode-info").textContent = !res.ok ? "서비스 점검 필요" : upMode === "live" ? "외부 AI 연결 · 비용 발생 가능" : upMode === "mock" ? "모의 AI · 실제 결제 없음" : "모델 확인 필요";
+      if (modeChanged) { renderXRay(); renderAnalysis(); }
+      $("mode-info").textContent = !res.ok ? "서비스 점검 필요" : upMode === "live" ? "외부 AI 연결 · 비용 발생 가능" : upMode === "mock" ? "모의 AI · 개인 청구 없음" : "모델 확인 필요";
       $("h-gw").setAttribute("data-h", res.ok ? "ok" : "down");
       var prov = data.providers || {};
       if (upMode === "live") {
@@ -4554,7 +4534,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         if (optF && prov.frontier) optF.textContent = "고성능 · " + prov.frontier.replace(/^openai:/, "");
         if (optS && prov.sllm) optS.textContent = "경량 · " + prov.sllm.replace(/^anthropic:/, "");
       } else {
-        $("h-ai-t").textContent = "MOCK 실증 모드";
+        $("h-ai-t").textContent = "모의 AI";
         $("h-ai").setAttribute("data-h", "ok");
       }
     } catch (e) {
@@ -4587,29 +4567,139 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     copyText($("sdk-copy-btn"), $("sdk-snippet").textContent, "Python SDK 코드 복사");
   });
 
-  async function fetchMyUsage() {
+  // Discard pending reads/actions after a credential change, even when an old
+  // HTTP request succeeds later. A network response cannot establish a new role.
+  var accessVersion = 0;
+  function resetScope() {
+    accessVersion++;
+    pendingRefresh++;
+    ++briefRevision; ++brainRevision; ++workflowRevision;
+    $("signal-count").textContent = "";
+    $("briefing-meta").textContent = "확인 중";
+    $("brain-count-pill").textContent = "";
+    $("wf-dept-telemetry").textContent = "";
+    $("briefing-refresh-btn").disabled = false;
+    $("brain-search-btn").disabled = false;
+    $("wf-refresh-btn").disabled = false;
+    hasAdminSummary = false;
+    monthlyRows = [];
+    syncFailure = "";
+    focusId = "";
+    lastBriefingData = null;
+    $("ops-tab-badge").hidden = true;
+    $("agent-out").hidden = true;
+    $("agent-usage-pill").textContent = "진단 전";
+    $("agent-run-btn").disabled = false;
+    $("agent-run-btn").textContent = "운영 진단 실행";
+    $("hitl-approve-btn").disabled = false;
+    $("hitl-reject-btn").disabled = false;
+    $("brain-note-msg").textContent = "";
+    $("brain-note-msg").hidden = true;
+    $("brain-q").value = "";
+    $("agent-input").value = $("agent-input").defaultValue;
+    $("hitl-impact").textContent = "";
+    $("hitl-title").textContent = "관리자 승인을 기다립니다";
+    $("agent-trace").replaceChildren();
+    $("agent-diag").textContent = "";
+    $("hitl-args").textContent = "";
+    $("hitl-gate").hidden = true;
+    $("sync-btn").disabled = false;
+    $("refresh-usage").disabled = false;
+    $("refresh-usage").setAttribute("aria-busy","false");
+    activeAgentRunId = null; activePendingCalls = [];
+    ["briefing-list","brain-list","wf-list"].forEach(function(id) { $(id).replaceChildren(); });
+    renderAnalysis();
+    updateDeptRemainingBadge();
+    updateAdvState();
+  }
+  function disconnectAdmin() {
+    adminInput.value = "";
+    store.removeItem("mp.admin");
+    adminPollPaused = false;
+    $("sumstate").textContent = "부서만 조회";
+    resetScope();
+    refreshSummary();
+    refreshOpsHub();
+  }
+  $("open-access").addEventListener("click",function () {
+    if (hasAdminSummary) { disconnectAdmin(); return; }
+    $("adv-drawer").open = true;
+    adminInput.focus();
+  });
+  $("refresh-usage").addEventListener("click",function () { refreshSummary(); refreshBriefing(); });
+  $("usage-me-btn").addEventListener("click", refreshSummary);
+  keyInput.addEventListener("change", function () {
+    if (!hasAdminSummary) resetScope();
+    refreshSummary();
+    if (activeTab === "ops") refreshOpsHub();
+  });
+  adminInput.addEventListener("input", function () {
+    adminPollPaused = true;
+    store.removeItem("mp.admin");
+    resetScope();
+    $("sumstate").textContent = "연결을 눌러 확인하세요";
+    if (!adminInput.value.trim()) disconnectAdmin();
+  });
+
+  async function refreshSummary() {
+    if (document.hidden || adminPollPaused) return;
+    var serial = ++pendingRefresh;
     var dept = deptSel.value;
-    var key = ensureDeptKey(dept);
+    var adminKey = adminInput.value.trim();
+    var btn = $("refresh-usage");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy","true");
+    $("sync-btn").disabled = true;
     try {
-      var res = await fetch("/v1/usage/me", { headers: { "X-API-Key": key } });
-      if (!res.ok) throw new Error("usage");
-      var u = await res.json();
-      if (u.dept_id !== dept) throw new Error("department");
-      deptLedger[dept] = u;
-      ledgerFailed[dept] = false;
-      if (!hasAdminSummary) lastDeptsMap[dept] = u;
-      renderDepartmentTable();
-      updateDeptRemainingBadge();
-      if (dept === deptSel.value) $("soft-cap-note").hidden = !u.soft_downgrade_active;
-    } catch (e) {
-      delete deptLedger[dept];
-      ledgerFailed[dept] = true;
-      if (!hasAdminSummary) delete lastDeptsMap[dept];
-      updateDeptRemainingBadge();
-      renderDepartmentTable();
+      var response = await fetch("/v1/usage/month", { headers:buildReadAuthHeaders(), cache:"no-store" });
+      var data = await response.json();
+      if (serial !== pendingRefresh) return;
+      if (!response.ok || data.scope !== (adminKey ? "fleet" : dept) || !Array.isArray(data.departments) ||
+          !data.departments.length || !data.departments.some(function (r) { return r.dept_id === dept; }) ||
+          (!adminKey && data.departments.some(function (r) { return r.dept_id !== dept; }))) {
+        throw new Error(response.status === 401 || response.status === 403 || (response.ok && data.scope !== (adminKey ? "fleet" : dept)) ? "access" : "unavailable");
+      }
+      hasAdminSummary = !!adminKey;
+      if (hasAdminSummary) store.setItem("mp.admin",adminKey);
+      loadedMonth = data.month.split("-")[0] + "년 " + Number(data.month.split("-")[1]) + "월";
+      syncTime = formatNow();
+      syncFailure = "";
+      monthlyRows = data.departments.map(function (row) {
+        row.blocked = row.pii_blocked + row.budget_blocked;
+        row.soft_downgrade_active = data.soft_budget_downgrade && row.budget_used_ratio >= data.soft_budget_ratio;
+        return row;
+      });
+      $("wf-dept-sel").disabled = !hasAdminSummary;
+      $("sumstate").textContent = hasAdminSummary ? "연결됨 · " + syncTime : "부서만 조회";
+      $("access-message").hidden = true;
+    } catch (err) {
+      if (serial !== pendingRefresh) return;
+      hasAdminSummary = false;
+      monthlyRows = [];
+      var badAccess = err.message === "access";
+      if (badAccess) {
+        resetScope();
+        serial = pendingRefresh;
+        $("signal-count").textContent = "접속 확인 필요";
+        $("briefing-meta").textContent = "접속 확인 필요";
+      }
+      syncFailure = badAccess ? (adminKey ? "관리자 키를 확인하거나 입력란을 비워 부서 조회로 돌아가세요." :
+        "선택한 부서와 접속 키가 맞는지 확인하세요.") : "연결 상태를 확인한 뒤 새로고침을 눌러 주세요.";
+      $("sumstate").textContent = badAccess ? "접속 권한 확인 필요" : "조회 실패";
+      $("access-message").hidden = false;
+      $("access-message").textContent = syncFailure;
+      if (badAccess) store.removeItem("mp.admin");
+    } finally {
+      if (serial === pendingRefresh) {
+        btn.disabled = false;
+        btn.setAttribute("aria-busy","false");
+        $("sync-btn").disabled = false;
+        updateAdvState();
+        updateDeptRemainingBadge();
+        renderAnalysis();
+      }
     }
   }
-  $("usage-me-btn").addEventListener("click", fetchMyUsage);
 
   // ---- PydanticAI HITL AIOps SRE Agent ----
   var activeAgentRunId = null;
@@ -4668,6 +4758,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   }
 
   $("agent-run-btn").addEventListener("click", async function () {
+    var version = accessVersion;
     var q = ($("agent-input").value || "").trim();
     if (!q) return;
     $("agent-run-btn").disabled = true;
@@ -4685,11 +4776,13 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             { tool: "search_ops_second_brain", access: "read_only" }
           ],
           usage: { requests: 2, tool_calls: 4, total_tokens: 0, limits: { request_limit: 5, tool_calls_limit: 8 } },
-          diagnosis: "진단 예시입니다. 상단의 접속 권한 설정에서 관리자 키를 연결하면 실제 예산과 보안 상태를 조회할 수 있습니다. 변경이 필요한 경우 관리자에게 승인을 요청합니다."
+          diagnosis: "진단 예시입니다. 상단의 접속 설정에서 관리자 키를 연결하면 실제 예산과 보안 상태를 조회할 수 있습니다. 변경이 필요한 경우 관리자에게 승인을 요청합니다."
         });
         return;
       }
       var r = await admin("/admin/agent/diagnose", { question: q });
+      if (version !== accessVersion) return;
+      if (r.status === 401 || r.status === 403) { disconnectAdmin(); return; }
       if (r.status !== 200) {
         $("agent-out").hidden = false;
         $("hitl-gate").hidden = true;
@@ -4697,14 +4790,20 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         return;
       }
       renderAgentResult(r.body);
+    } catch (error) {
+      if (version !== accessVersion) return;
+      $("agent-out").hidden = false;
+      $("hitl-gate").hidden = true;
+      $("agent-diag").textContent = "응답을 확인하지 못했습니다. 기록을 다시 조회하고 조치 여부를 확인하세요.";
     } finally {
-      $("agent-run-btn").disabled = false;
+      if (version === accessVersion) $("agent-run-btn").disabled = false;
       $("agent-run-btn").textContent = "운영 진단 실행";
     }
   });
 
   async function submitAgentDecision(approved) {
-    if (!activeAgentRunId || !activePendingCalls.length) return;
+    if (!activeAgentRunId || !activePendingCalls.length || !hasAdminSummary) return;
+    var version = accessVersion;
     var map = {};
     activePendingCalls.forEach(function (c) { map[c.tool_call_id] = approved; });
     $("agent-run-btn").disabled = true;
@@ -4712,17 +4811,23 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     $("hitl-reject-btn").disabled = true;
     try {
       var r = await admin("/admin/agent/runs/" + encodeURIComponent(activeAgentRunId) + "/decide", { approvals: map });
+      if (version !== accessVersion) return;
+      if (r.status === 401 || r.status === 403) { disconnectAdmin(); return; }
       if (r.status === 200) {
         renderAgentResult(r.body);
         refreshSummary();
-        fetchMyUsage();
         refreshBriefing();
         if (activeTab === "ops") refreshBrain();
       } else {
         $("agent-diag").textContent = "승인 처리 실패 (HTTP " + r.status + "): " + JSON.stringify(r.body);
       }
+    } catch (error) {
+      if (version !== accessVersion) return;
+      $("agent-out").hidden = false;
+      $("hitl-gate").hidden = true;
+      $("agent-diag").textContent = "응답을 확인하지 못했습니다. 기록을 다시 조회하고 조치 여부를 확인하세요.";
     } finally {
-      $("agent-run-btn").disabled = false;
+      if (version === accessVersion) $("agent-run-btn").disabled = false;
       $("hitl-approve-btn").disabled = false;
       $("hitl-reject-btn").disabled = false;
     }
@@ -4734,15 +4839,41 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   // OPERATIONAL INTELLIGENCE HUB (3 PILLARS)
   // ====================================================================
   var SEV_KO = { critical: "위험", warning: "주의", info: "참고" };
-  var CAT_KO = { adr: "ADR 설계결정", postmortem: "포스트모템", finops: "FinOps", design: "디자인 시스템", runbook: "운영 런북", hitl_decision: "HITL 승인기록" };
+  var CAT_KO = { adr: "설계 근거", postmortem: "장애 회고", finops: "FinOps", design: "디자인 시스템", runbook: "대응 절차", hitl_decision: "승인 기록" };
 
+  var noticeCopy = {
+    "OPS-UPSTREAM-503-ACTIVE":["기본 모델이 응답하지 않습니다","대체 모델이 답할 수 있는지 확인하고 기본 모델의 연결을 점검하세요."],
+    "OPS-ORPHAN-RESERVATION":["처리가 끝나지 않은 비용이 있습니다","요청이 끝났는지 확인하고 관리자가 남은 금액을 풀어 주세요."],
+    "OPS-BUDGET-CRITICAL":["예산을 확인하세요","사용한 금액과 처리 중인 질문을 함께 확인하세요. 한도에 걸린 질문은 AI로 넘어가지 않습니다."],
+    "OPS-BUDGET-SOFTCAP":["남은 예산이 적습니다","간단한 질문은 경량 모델로 처리하고 남은 업무량을 확인하세요."],
+    "OPS-PII-SPIKE":["개인정보 차단이 잦습니다","팀에 공유한 질문 양식에 연락처나 실제 이름 같은 정보가 필요한지 확인하세요."],
+    "OPS-CACHE-DISABLED":["답변 재사용이 꺼져 있습니다","같은 질문을 다시 보내도 매번 새로 처리합니다."],
+    "OPS-CACHE-BYPASS":["저장된 답변을 불러오지 못했습니다","새 답변을 받으면 비용이 듭니다. 관리자가 저장소 연결을 점검하세요."],
+    "OPS-CACHE-SAMPLE-LOW":["아직 비교할 답변이 적습니다","반복되는 질문이 얼마나 되는지 더 지켜본 뒤 효과를 판단하세요."],
+    "OPS-CACHE-LOW-HIT":["저장된 답변을 쓴 비율이 낮습니다","반복되는 질문이 있는지 먼저 확인하세요. 답변 재사용률만으로 도입 효과를 판단할 수 없습니다."],
+    "OPS-DEMO-KEY-HYGIENE":["실습용 접속 키를 사용 중입니다","실제 업무에 도입하기 전에는 회사 계정과 부서 권한을 연결해야 합니다."]
+  };
+  function plainDetails(label,text) {
+    var d = el("details","explain-raw");
+    d.appendChild(el("summary","",label));
+    d.appendChild(el("p","simple-note",text));
+    return d;
+  }
+  var briefRevision = 0, brainRevision = 0, workflowRevision = 0;
+  function failBriefing() {
+    lastBriefingData = null;
+    $("ops-tab-badge").hidden = true;
+    $("signal-count").textContent = "조회 실패";
+    $("briefing-meta").textContent = "조회 실패";
+    renderBriefingList();
+  }
   function renderBriefingList() {
     var list = $("briefing-list");
     list.textContent = "";
     if (!lastBriefingData) {
       var emp = el("div", "empty-state");
-      emp.appendChild(el("strong", "", "운영 브리핑 데이터가 없습니다"));
-      emp.appendChild(el("p", "", "[새로고침] 버튼을 눌러 실시간 상태를 조회하세요."));
+      emp.appendChild(el("strong", "", "운영 알림을 불러오지 못했습니다"));
+      emp.appendChild(el("p", "", "접속 권한을 확인하고 새로고침을 눌러 주세요."));
       list.appendChild(emp);
       return;
     }
@@ -4751,8 +4882,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     });
     if (!items.length) {
       var clean = el("div", "empty-state");
-      clean.appendChild(el("strong", "", activeBriefingSev === "all" ? "감지된 운영 병목·누락 위험 신호가 없습니다" : (SEV_KO[activeBriefingSev] + " 등급 항목이 없습니다")));
-      clean.appendChild(el("p", "", "확정 지출·미정산 예약·PII 차단율·업스트림 503 상태를 점검한 결과 해당 조건에 걸린 항목이 0건입니다."));
+      clean.appendChild(el("strong", "", activeBriefingSev === "all" ? "지금 확인이 필요한 알림이 없습니다" : (SEV_KO[activeBriefingSev] + " 등급 항목이 없습니다")));
+      clean.appendChild(el("p", "", "설정한 알림 기준에 도달한 항목이 없습니다. 처리 내역은 부서별 표에서 확인하세요."));
       list.appendChild(clean);
       return;
     }
@@ -4763,44 +4894,51 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       var tRow = el("div", "brief-title-row");
       var pCls = it.severity === "critical" ? "pill pill--bad" : (it.severity === "warning" ? "pill pill--warn" : "pill pill--sky");
       tRow.appendChild(el("span", pCls, SEV_KO[it.severity] || it.severity));
-      tRow.appendChild(el("span", "pill mono", it.rule_id));
-      tRow.appendChild(el("span", "brief-title", it.title));
+      var copy = noticeCopy[it.rule_id] || [it.title, ""];
+      var target = DEPT_META[it.target];
+      tRow.appendChild(el("span", "brief-title", (target ? target.name+" · " : "") + copy[0]));
       card.appendChild(tRow);
 
-      card.appendChild(el("div", "brief-evidence mono", "[" + String(it.target || "fleet").toUpperCase() + "] " + (it.metric_evidence || "")));
+      card.appendChild(el("p", "simple-note", copy[1]));
+      card.appendChild(plainDetails("판단 근거", it.title + " · " + (it.metric_evidence || "") + " · " + it.rule_id));
 
       var foot = el("div", "brief-foot");
       var docRef = it.doc_ref || {};
-      var docBtn = el("button", "btn-xs mono", "근거 · " + (docRef.doc_id || "ADR"));
+      var docBtn = el("button","btn-xs","관련 기록 보기");
       docBtn.type = "button";
       docBtn.addEventListener("click", function () {
         $("brain-q").value = docRef.doc_id || "";
         activeBrainCat = "all";
         document.querySelectorAll("[data-bcat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-bcat") === "all")); });
         refreshBrain();
-        $("brain-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+        $("team-tools").open = true;
+          $("brain-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
       });
       foot.appendChild(docBtn);
 
       if (it.action && it.action.label) {
-        var actBtn = el("button", "btn-xs btn-xs--brand", it.action.label);
+        var actBtn = el("button","btn-xs btn-xs--brand",it.action.type === "hitl_prompt" ?
+          "관리자 점검 열기" : it.action.type === "open_brain" ? "설계 근거 찾기" : "질문 양식 보기");
         actBtn.type = "button";
         actBtn.addEventListener("click", function () {
           if (it.action.type === "hitl_prompt") {
             $("agent-input").value = it.action.payload || "";
-            $("agent-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
-            $("agent-run-btn").click();
+            $("admin-tools").open = true;
+          $("agent-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+            $("agent-input").focus();
           } else if (it.action.type === "open_brain") {
             $("brain-q").value = it.action.payload || "";
             refreshBrain();
-            $("brain-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+            $("team-tools").open = true;
+          $("brain-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
           } else if (it.action.type === "open_workflows") {
             var targetDept = it.action.payload || deptSel.value;
             if (adminInput.value.trim() || targetDept === deptSel.value) {
               $("wf-dept-sel").value = targetDept;
             }
             refreshWorkflows();
-            $("workflow-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+            $("team-tools").open = true;
+          $("workflow-section").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
           }
         });
         foot.appendChild(actBtn);
@@ -4811,28 +4949,33 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   }
 
   async function refreshBriefing() {
+    var revision = ++briefRevision;
     var btn = $("briefing-refresh-btn");
     btn.disabled = true;
     try {
       var res = await fetch("/v1/ops/briefing", { headers: buildReadAuthHeaders() });
-      if (!res.ok && adminInput.value.trim()) {
-        res = await fetch("/v1/ops/briefing", { headers: { "X-API-Key": ensureDeptKey(deptSel.value) } });
-      }
+      if (revision !== briefRevision) return;
       if (!res.ok) {
-        $("briefing-meta").textContent = "조회 실패 (HTTP " + res.status + ")";
+        if ((res.status === 401 || res.status === 403) && hasAdminSummary) {
+          disconnectAdmin();
+          return;
+        }
+        failBriefing();
         return;
       }
       var data = await res.json();
+      if (revision !== briefRevision) return;
       lastBriefingData = data;
       var cnt = data.summary_counts || { critical: 0, warning: 0, info: 0 };
-      $("brief-cnt-crit").textContent = String(cnt.critical || 0);
-      $("brief-cnt-warn").textContent = String(cnt.warning || 0);
-      $("brief-cnt-info").textContent = String(cnt.info || 0);
-      var scopeLabel = data.scope === "fleet" ? "전사(fleet)" : ("부서(" + String(data.scope).toUpperCase() + ")");
-      $("briefing-meta").textContent = scopeLabel + " · " + (data.node || "edge") + " · " + formatNow();
+      $("signal-count").textContent = "위험 " + cnt.critical + " · 주의 " + cnt.warning;
+
+
+      var scopeLabel = data.scope === "fleet" ? "전체 부서" : (DEPT_META[data.scope] || {}).name || "현재 부서";
+      $("briefing-meta").textContent = scopeLabel + " · " + formatNow();
 
       var badge = $("ops-tab-badge");
       var urgent = Number(cnt.critical || 0) + Number(cnt.warning || 0);
+      badge.hidden = !urgent;
       if (Number(cnt.critical || 0) > 0) {
         badge.textContent = "위험 " + cnt.critical;
         badge.setAttribute("data-sev", "critical");
@@ -4845,7 +4988,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       }
       renderBriefingList();
     } catch (e) {
-      $("briefing-meta").textContent = "네트워크 오류";
+      if (revision === briefRevision) failBriefing();
     } finally {
       btn.disabled = false;
     }
@@ -4862,6 +5005,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
   // ---- Pillar 2: Engineering Second Brain ----
   async function refreshBrain() {
+    var revision = ++brainRevision;
     var list = $("brain-list");
     var q = ($("brain-q").value || "").trim();
     var params = new URLSearchParams();
@@ -4871,9 +5015,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     $("brain-search-btn").disabled = true;
     try {
       var res = await fetch("/v1/brain/entries?" + params.toString(), { headers: buildReadAuthHeaders() });
-      if (!res.ok && adminInput.value.trim()) {
-        res = await fetch("/v1/brain/entries?" + params.toString(), { headers: { "X-API-Key": ensureDeptKey(deptSel.value) } });
-      }
+      if (revision !== brainRevision) return;
       list.textContent = "";
       if (!res.ok) {
         var err = el("div", "empty-state");
@@ -4882,6 +5024,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         return;
       }
       var data = await res.json();
+      if (revision !== brainRevision) return;
       var entries = data.entries || [];
       $("brain-count-pill").textContent = "문서 " + entries.length + " / " + (data.total_available || entries.length) + "건";
       if (!entries.length) {
@@ -4894,16 +5037,15 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         var card = el("article", "brain-card");
         var top = el("div", "brief-top");
         var left = el("div", "fc-chips");
-        left.appendChild(el("span", "pill pill--sky mono", e.doc_id));
+
         left.appendChild(el("span", "pill", CAT_KO[e.category] || e.category));
         if (e.scope && e.scope !== "fleet") left.appendChild(el("span", "pill mono", String(e.scope).toUpperCase()));
         top.appendChild(left);
-        top.appendChild(el("span", "pill mono", e.source_path));
+
         card.appendChild(top);
 
         card.appendChild(el("h4", "", e.title));
-        card.appendChild(el("div", "brain-body", e.decision));
-        card.appendChild(el("div", "brain-meta", "한계 · 되돌림 기준: " + (e.constraints || "-") + " · 참조 전용(명령 실행 권한 없음)"));
+        card.appendChild(plainDetails("기록 읽기", e.decision + " · " + (e.constraints || "") + " · " + e.doc_id + " · " + e.source_path));
         list.appendChild(card);
       });
     } catch (e) {
@@ -4943,12 +5085,14 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     }
     $("note-save-btn").disabled = true;
     try {
+      var version = accessVersion;
       var r = await admin("/admin/brain/notes", {
         title: title,
         category: $("note-cat").value,
         scope: $("note-scope").value,
         decision: decision
       });
+      if (version !== accessVersion) return;
       if (r.status === 201) {
         msgBox.textContent = "기록 완료 (" + (r.body.entry && r.body.entry.doc_id) + ") — PII 미감지 확인 후 세컨드 브레인에 색인되었습니다.";
         msgBox.setAttribute("data-tone", "ok");
@@ -4973,60 +5117,48 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
   // ---- Pillar 3: Standardized Workflows ----
   async function refreshWorkflows() {
+    var revision = ++workflowRevision;
     var list = $("wf-list");
     var tel = $("wf-dept-telemetry");
     var targetDept = $("wf-dept-sel").value || deptSel.value;
-    if (!adminInput.value.trim() && targetDept !== deptSel.value) {
-      deptSel.value = targetDept;
-      keyInput.value = store.getItem("mp.key." + deptSel.value) || "";
-      updateDeptRemainingBadge();
-      updateSdkSnippet();
+    if (!hasAdminSummary && targetDept !== deptSel.value) {
+      targetDept = deptSel.value;
+      $("wf-dept-sel").value = targetDept;
     }
+    $("wf-dept-sel").disabled = !hasAdminSummary;
     $("wf-refresh-btn").disabled = true;
     try {
       var res = await fetch("/v1/recommendations/workflows?dept_id=" + encodeURIComponent(targetDept), {
         headers: buildReadAuthHeaders()
       });
-      if (!res.ok && adminInput.value.trim()) {
-        targetDept = deptSel.value;
-        $("wf-dept-sel").value = targetDept;
-        res = await fetch("/v1/recommendations/workflows?dept_id=" + encodeURIComponent(targetDept), {
-          headers: { "X-API-Key": ensureDeptKey(targetDept) }
-        });
-      }
+      if (revision !== workflowRevision) return;
       list.textContent = "";
       if (!res.ok) {
-        tel.textContent = "워크플로우 추천 조회 실패 (HTTP " + res.status + ")";
+        tel.textContent = "부서 양식을 불러오지 못했습니다. 권한을 확인하세요. (HTTP " + res.status + ")";
         return;
       }
       var data = await res.json();
-      var dt = data.department_telemetry || {};
+      if (revision !== workflowRevision) return;
       var dName = (DEPT_META[data.dept_id] && DEPT_META[data.dept_id].name) || data.dept_id;
       tel.textContent = "";
-      tel.appendChild(el("strong", "mono", dName + " (" + data.dept_id + ") 실측: 정상 응답 " + Number(dt.requests_served || 0) + "건 · 캐시 적중 " + Number(dt.cache_hits || 0) + "건 (" + (Number(dt.cache_hit_rate || 0) * 100).toFixed(1) + "%) · 확정 지출 $" + fmtUsd(dt.observed_cost_usd) + " · 관측 절감 $" + fmtUsd(dt.observed_gross_saved_usd)));
-      tel.appendChild(el("span", "", dt.estimation_note || ""));
+      tel.textContent = dName + "의 예시입니다. 질문에 넣은 뒤 수정할 수 있습니다.";
 
       (data.workflows || []).forEach(function (wf) {
         var card = el("article", "wf-card");
         var top = el("div", "brief-top");
         var chips = el("div", "fc-chips");
-        chips.appendChild(el("span", "pill mono", wf.workflow_id));
-        chips.appendChild(el("span", "pill " + (wf.recommended_model === "sllm" ? "pill--ok" : "pill--sky"), wf.recommended_model === "sllm" ? "권장: 경량 sLLM ($0.40/1M)" : "권장: 고성능 ($3.00/1M)"));
+        chips.appendChild(el("span","pill",wf.recommended_model === "sllm" ? "경량 모델" : "고성능 모델"));
         top.appendChild(chips);
-        var evCls = wf.evidence_status === "measured" ? "pill pill--ok mono" : "pill mono";
-        top.appendChild(el("span", evCls, wf.evidence_label));
+
         card.appendChild(top);
 
         card.appendChild(el("h4", "", wf.title));
-        card.appendChild(el("div", "wf-reason", wf.standardization_reason));
-        if (wf.readonly_context_preview) {
-          card.appendChild(el("div", "wf-ro-box mono", wf.readonly_context_preview));
-        }
+
         card.appendChild(el("div", "wf-tpl-box", wf.prompt_template));
 
         var foot = el("div", "brief-foot");
-        foot.appendChild(el("span", "wf-guard", wf.guardrail_note));
-        var applyBtn = el("button", "btn-xs btn-xs--brand", "템플릿 입력창에 적용");
+        foot.appendChild(plainDetails("추천 이유", wf.standardization_reason + " " + (wf.readonly_context_preview || "") + " · " + wf.evidence_label));
+        var applyBtn = el("button", "btn-xs btn-xs--brand", "질문에 넣기");
         applyBtn.type = "button";
         applyBtn.setAttribute("data-apply-wf", wf.workflow_id);
         applyBtn.addEventListener("click", function () {
@@ -5044,7 +5176,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         list.appendChild(card);
       });
     } catch (e) {
-      tel.textContent = "워크플로우 추천 연결 오류";
+      tel.textContent = "부서 양식을 불러오지 못했습니다. 다시 시도하세요.";
     } finally {
       $("wf-refresh-btn").disabled = false;
     }
@@ -5058,46 +5190,24 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     refreshWorkflows();
   }
 
-  async function refreshSummary() {
-    if (document.hidden || adminPollPaused) return;
-    if (!adminInput.value.trim()) {
-      hasAdminSummary = false;
-      $("sumstate").textContent = "체험 모드";
-      renderDepartmentTable();
-      updateDeptRemainingBadge();
-      updateAdvState();
-      return;
-    }
-    var r;
-    try { r = await admin("/admin/summary"); } catch (e) { return; }
-    if (r.status === 401 || r.status === 403) {
-      hasAdminSummary = false;
-      adminPollPaused = true;
-      $("sumstate").textContent = "인증 실패 (" + r.status + ")";
-      renderDepartmentTable();
-      updateDeptRemainingBadge();
-      updateAdvState();
-      return;
-    }
-    if (r.status !== 200) return;
-
-    hasAdminSummary = true;
-    $("sumstate").textContent = "연결됨 · " + formatNow();
-    updateAdvState();
-    renderVisualAnalytics(r.body.totals || {}, r.body.departments || [], true);
-  }
-
-  // Initial render
-  renderCpgChart("cocoa");
-  renderVisualAnalytics(lastTotals, [], false);
+  // Start with real data or an explicit pending state.
+  updateDeptRemainingBadge();
+  renderAnalysis();
   renderXRay();
   updateSdkSnippet();
   probeReadyz();
-  fetchMyUsage();
+  refreshSummary();
   refreshBriefing();
-  if (adminInput.value.trim()) refreshSummary();
-
-  setInterval(refreshSummary, 4000);
+  setInterval(function () {
+    if (!document.hidden && !isRunning && !adminPollPaused && !syncFailure &&
+        !$("refresh-usage").disabled) {
+      refreshSummary();
+      if (activeTab === "ops" && !$("briefing-refresh-btn").disabled) refreshBriefing();
+    }
+  }, 15000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !isRunning) refreshSummary();
+  });
   setInterval(probeReadyz, 10000);
 })();
 </script>

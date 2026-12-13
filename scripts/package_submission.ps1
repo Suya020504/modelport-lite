@@ -2,14 +2,15 @@
 .SYNOPSIS
   Package tracked ModelPort Lite files for Canvas, under a single student-ID folder.
 .EXAMPLE
-  .\scripts\package_submission.ps1 -StudentId 32227609 -StudentName "이연수" -OutputDirectory .\dist\final
+  .\scripts\package_submission.ps1 -StudentId 00000000 -StudentName "홍길동" -OutputDirectory .\dist\final
 .NOTES
   With no name, the legacy ID-only archive name remains available.
   The original -FolderMode argument is accepted for existing callers.
 #>
 param(
+  [Parameter(Mandatory = $true)]
   [ValidatePattern('^[0-9]+$')]
-  [string]$StudentId = "32227609",
+  [string]$StudentId,
   [string]$StudentName = "",
   [ValidateSet("student_name", "student_id_only")]
   [string]$FolderMode = "student_id_only",

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="460" viewBox="0 0 1200 460" role="img" aria-labelledby="title desc">
+<title id="title">회사 앱이 보낸 질문만 부서별로 집계합니다</title>
+<desc id="desc">첫 요청에 AI를 호출합니다. 같은 팀이 곧바로 보낸 같은 질문에는 저장한 답변을 씁니다. 개인정보가 든 질문은 전송 전에 멈춥니다. 다른 부서에는 앞선 답변을 주지 않습니다.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#637897"/></marker></defs>
+<rect width="1200" height="460" fill="#ffffff" rx="18"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif" fill="#162846">
+<text x="36" y="50" font-size="27" font-weight="700">직원이 보낸 질문은 어디까지 갈까요?</text>
+<text x="1164" y="47" font-size="16" fill="#52667f" text-anchor="end">로컬 검증 · 별도 프로그램에서 요청 5건 전송</text>
+<path d="M36 76H1164" stroke="#ced7e4"/>
+<g font-weight="700" font-size="18" fill="#135fcd">
+<text x="48" y="112">회사 앱</text><text x="408" y="112">Suya AI Desk에서 확인한 내용</text><text x="885" y="112">처리 결과</text>
+</g>
+<g stroke="#637897" stroke-width="2" marker-end="url(#arrow)">
+<path d="M337 157H382"/><path d="M337 210H382"/><path d="M337 263H382"/><path d="M337 316H382"/><path d="M337 369H382"/>
+<path d="M794 157H855"/><path d="M794 210H855"/><path d="M794 263H855"/><path d="M794 316H855"/><path d="M794 369H855"/>
+</g>
+<g fill="#f3f6fa"><rect x="392" y="135" width="394" height="44" rx="8"/><rect x="392" y="188" width="394" height="44" rx="8"/><rect x="392" y="241" width="394" height="44" rx="8"/><rect x="392" y="294" width="394" height="44" rx="8"/><rect x="392" y="347" width="394" height="44" rx="8"/></g>
+<g font-size="18">
+<text x="48" y="164">마케팅팀 · 회의 안내문 요약</text><text x="408" y="164">처음 묻는 질문이고 예산이 충분합니다.</text>
+<text x="48" y="217">마케팅팀 · 같은 질문</text><text x="408" y="217">같은 팀에 이전 답변이 있습니다.</text>
+<text x="48" y="270">마케팅팀 · 이메일 포함</text><text x="408" y="270">개인정보 형식을 발견했습니다.</text>
+<text x="48" y="323">개발팀 · 첫 줄과 같은 질문</text><text x="408" y="323">이전 답변은 다른 팀에 속합니다.</text>
+<text x="48" y="376">인사팀 · 첫 줄과 같은 질문</text><text x="408" y="376">예상 비용이 시험용 한도를 넘습니다.</text>
+<g font-weight="700"><text x="885" y="164" fill="#135fcd">AI 호출 1회 · 새 답변</text><text x="885" y="217" fill="#00745f">AI 호출 0회 · 재사용</text><text x="885" y="270" fill="#9b441f">AI 호출 0회 · 개인정보 차단</text><text x="885" y="323" fill="#135fcd">AI 호출 1회 · 새 답변</text><text x="885" y="376" fill="#9b441f">AI 호출 0회 · 예산 차단</text></g>
+</g>
+<path d="M36 402H1164" stroke="#ced7e4"/>
+<text x="48" y="436" font-size="17" fill="#52667f">관리자에게는 부서별 집계가 보입니다. 개인 계정의 대화와 첨부 파일은 이 실습의 검사 범위에 들어가지 않습니다.</text>
+</g></svg>

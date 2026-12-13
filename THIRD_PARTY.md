@@ -69,7 +69,7 @@ The video uses a local mock session and graphics drawn for this project. Its two
 
 > **Reference & Architecture Benchmarking Notice**:
 > 1. Solid Cloud CloudStack provider compatibility patterns (`cloudstack/cloudstack ~> 0.5.0`, `is_source_nat` data source workaround) and W14 postmortem structure were verified against the Dankook University course reference repository (`https://github.com/dku-infra-course/lab1`).
-> 2. The two-tier separation between deterministic quantitative ML forecasting (`SELECT`-only forecast/MAPE/feature-attribution views) and governed natural-language LLM analyst reporting (`ADR-007`, `docs/diagrams/cpg-mlops-llm-governance.svg`) benchmarks the public enterprise architecture presented at **AWS AI x Industry Week 2025** (*"AI로 읽는 미래: 원자재 가격 예측과 데이터 기반 구매 혁신의 시작"*, AWS Korea public session & slide deck). No third-party trademarks, proprietary datasets, or company logos are used in the Suya AI Desk service name, UI, or synthetic test fixtures.
+> 2. The department usage illustration (`docs/diagrams/team-usage.svg`) is original and uses only synthetic test results. [Operational and product references](docs/ADOPTION.md) informed the evaluation. The dashboard does not embed any of the referenced services or import employee data.
 > 3. **Non-Affiliation Notice**: Suya AI Desk is an independent university final-project artifact and is not affiliated with, endorsed by, or sponsored by Daangn Inc. (Karrot), Lucide Contributors, Amazon Web Services, or any referenced enterprise.
 
 ### Tool and image scope

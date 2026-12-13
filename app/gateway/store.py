@@ -187,6 +187,70 @@ def _summary_rows(rows) -> list[dict]:
     return out
 
 
+# Single aggregate per refresh. Keep the original lifetime API intact for existing clients.
+# Boundaries are UTC calendar months, matching the reservation ledger. Reading a
+# dormant department at rollover must neither show last month's spend nor write it.
+_MONTHLY_USAGE_SQL = """
+SELECT d.dept_id, d.display_name, d.monthly_budget_usd, d.spent_usd,
+       d.reserved_usd, d.budget_month,
+       COUNT(CASE WHEN a.event_type IN ('completion', 'cache_hit') THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'cache_hit' THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'pii_blocked' THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'budget_blocked' THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'completion' AND a.fallback THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'upstream_failed' THEN 1 END),
+       SUM(CASE WHEN a.event_type = 'cache_hit' THEN a.saved_usd END),
+       SUM(CASE WHEN a.event_type = 'completion' THEN a.saved_usd END),
+       AVG(CASE WHEN a.event_type IN ('completion', 'cache_hit') THEN a.latency_ms END)
+FROM departments d
+LEFT JOIN audit_logs a ON a.dept_id = d.dept_id AND a.ts >= ? AND a.ts < ?
+{scope}
+GROUP BY d.dept_id, d.display_name, d.monthly_budget_usd, d.spent_usd, d.reserved_usd, d.budget_month
+ORDER BY d.dept_id
+"""
+
+
+def _monthly_usage(conn, now: datetime, dept_id: str | None, *, sqlite: bool) -> dict:
+    start = now.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    end = (start + timedelta(days=32)).replace(day=1)
+    month = start.strftime("%Y-%m")
+    sql = _MONTHLY_USAGE_SQL.format(scope="WHERE d.dept_id = ?" if dept_id is not None else "")
+    # SQLite CURRENT_TIMESTAMP is a UTC string. PostgreSQL stores TIMESTAMPTZ.
+    if sqlite:
+        params = [dt.strftime("%Y-%m-%d %H:%M:%S") for dt in (start, end)]
+    else:
+        sql = sql.replace("?", "%s")
+        params = [start, end]
+    if dept_id is not None:
+        params.append(dept_id)
+    output = []
+    for row in conn.execute(sql, tuple(params)).fetchall():
+        (key, name, budget, spent, held, billed_month, served, hits, pii, blocked,
+         fallbacks, failed, reuse_amount, model_amount, average) = row
+        if billed_month and billed_month != month:
+            spent, held = 0, 0
+        budget, spent, held = money(budget), money(spent), money(held)
+        output.append({
+            "dept_id": key,
+            "display_name": name,
+            "monthly_budget_usd": float(budget),
+            "spent_usd": float(spent),
+            "reserved_usd": float(held),
+            "remaining_usd": float(max(Decimal(0), budget - spent - held)),
+            "budget_used_ratio": float((spent + held) / budget) if budget > 0 else 1.0,
+            "requests_served": int(served),
+            "cache_hits": int(hits),
+            "pii_blocked": int(pii),
+            "budget_blocked": int(blocked),
+            "fallbacks": int(fallbacks),
+            "upstream_failed": int(failed),
+            "reuse_estimate_usd": float(money(reuse_amount or 0)),
+            "model_estimate_usd": float(money(model_amount or 0)),
+            "average_response_ms": round(float(average), 1) if average is not None else None,
+        })
+    return {"month": month, "timezone": "UTC", "departments": output}
+
+
 class Store(Protocol):
     def authenticate(self, key_hash: str) -> str | None: ...
     def reserve(self, dept_id: str, amount: Decimal, *, request_id: str | None = None, ttl_s: int = 30) -> DeptBudget: ...
@@ -200,6 +264,7 @@ class Store(Protocol):
     def get_budget(self, dept_id: str) -> DeptBudget: ...
     def budgets(self) -> list[DeptBudget]: ...
     def summary(self) -> list[dict]: ...
+    def monthly_usage(self, dept_id: str | None) -> dict: ...
     def dept_usage(self, dept_id: str, recent_limit: int = 10) -> dict: ...
     def security_snapshot(self) -> dict: ...
     def ping(self) -> bool: ...
@@ -593,6 +658,10 @@ class PostgresStore:
                 "FROM departments ORDER BY dept_id"
             ).fetchall()
         return [self._budget(r[0], r[1:]) for r in rows]
+
+    def monthly_usage(self, dept_id: str | None) -> dict:
+        with self._tx() as conn:
+            return _monthly_usage(conn, self._clock(), dept_id, sqlite=False)
 
     def summary(self) -> list[dict]:
         with self._tx() as conn:
@@ -1134,6 +1203,10 @@ class SQLiteStore:
                 "FROM departments ORDER BY dept_id"
             ).fetchall()
         return [DeptBudget(r[0], money(r[1]), money(r[2]), money(r[3]), r[4] or "") for r in rows]
+
+    def monthly_usage(self, dept_id: str | None) -> dict:
+        with self._tx(write=False) as conn:
+            return _monthly_usage(conn, self._clock(), dept_id, sqlite=True)
 
     def summary(self) -> list[dict]:
         with self._tx(write=False) as conn:

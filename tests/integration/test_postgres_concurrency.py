@@ -121,6 +121,12 @@ def test_real_postgres_20_thread_for_update_budget_invariant_as_app_role():
         assert b.reserved_usd == Decimal("0")
         assert b.spent_usd + b.reserved_usd <= b.monthly_budget_usd
 
+        # Read-only dashboard must agree with the locked budget and filter by team.
+        row, = store.monthly_usage("hr")["departments"]
+        assert row["dept_id"] == "hr" and row["requests_served"] == 4
+        assert row["spent_usd"] == 0.0088 and row["remaining_usd"] == 0.0012
+        assert len(store.monthly_usage(None)["departments"]) == 4
+
         # Least-privilege verification: modelport_app MUST NOT be allowed to DELETE audit_logs
         if os.getenv("TEST_PG_USER", "modelport_app") == "modelport_app":
             with pytest.raises(StoreUnavailable):

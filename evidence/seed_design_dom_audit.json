@@ -24,6 +24,52 @@
       1440
     ]
   },
+  "usage_checks": {
+    "widths": [
+      320,
+      360,
+      390,
+      600,
+      768,
+      980,
+      981,
+      1024,
+      1100,
+      1280,
+      1366,
+      1440
+    ],
+    "control": [
+      "empty",
+      "two calls",
+      "four cards with both input drawers open",
+      "oldest result and details"
+    ],
+    "operations": [
+      "all panels open",
+      "team drilldown",
+      "two cost scenarios",
+      "invalid ratio"
+    ],
+    "clipped_content": 0,
+    "late_diagnosis_after_disconnect": "discarded",
+    "scenarios": [
+      "normal",
+      "repeat",
+      "privacy",
+      "budget",
+      "fallback",
+      "rotate",
+      "after_rotation"
+    ],
+    "captured_hr": {
+      "served": 12,
+      "budget_blocked": 18,
+      "spent": "11.68원",
+      "remaining": "2.32원"
+    },
+    "nested_result_scroll": false
+  },
   "console_errors": 0,
   "page_errors": 0,
   "external_requests": 0,
@@ -139,10 +185,8 @@
       "inline_style_attrs": 0
     },
     "tab2_ops_insights_light": {
-      "unique_colors_count": 12,
+      "unique_colors_count": 10,
       "unique_colors": [
-        "rgb(0, 116, 95)",
-        "rgb(120, 88, 6)",
         "rgb(19, 95, 205)",
         "rgb(202, 29, 19)",
         "rgb(220, 222, 227)",
@@ -178,11 +222,10 @@
       "inline_style_attrs": 0
     },
     "tab2_ops_insights_dark": {
-      "unique_colors_count": 12,
+      "unique_colors_count": 10,
       "unique_colors": [
         "rgb(14, 16, 20)",
         "rgb(176, 179, 186)",
-        "rgb(218, 177, 86)",
         "rgb(22, 23, 27)",
         "rgb(243, 244, 245)",
         "rgb(255, 110, 96)",
@@ -190,7 +233,6 @@
         "rgb(30, 51, 82)",
         "rgb(43, 46, 53)",
         "rgb(50, 35, 35)",
-        "rgb(53, 206, 154)",
         "rgb(65, 162, 249)"
       ],
       "unique_font_sizes_count": 7,

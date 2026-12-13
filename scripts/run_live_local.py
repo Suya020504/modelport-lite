@@ -82,6 +82,13 @@ def _demo_model(state, fault_token: str):
     from app.mock_llm.main import create_app
 
     app = create_app(state=state, fault_token=fault_token)
+    with _loopback_server(app, state.model_name) as url:
+        yield url
+
+
+@contextmanager
+def _loopback_server(app, name: str):
+    """Serve one app on an ephemeral loopback port for a local exercise."""
     with socket.create_server(("127.0.0.1", 0)) as listener:
         server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
         worker = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
@@ -90,7 +97,7 @@ def _demo_model(state, fault_token: str):
             deadline = time.monotonic() + 10
             while not server.started:
                 if not worker.is_alive() or time.monotonic() >= deadline:
-                    raise RuntimeError(f"Could not start {state.model_name}")
+                    raise RuntimeError(f"Could not start {name}")
                 time.sleep(0.02)
             yield f"http://127.0.0.1:{listener.getsockname()[1]}"
         finally:

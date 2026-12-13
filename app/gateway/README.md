@@ -24,6 +24,7 @@ Synthetic pricing: `frontier` $3.00 / 1M tokens · `sllm` $0.40 / 1M tokens.
 | `GET /healthz` | liveness only — **no DB/Redis calls** (Nginx/Keepalived never cascade on a data-tier outage) |
 | `GET /readyz` | PostgreSQL + Redis checks → `200` / `503` |
 | `GET /metrics` | `http_requests_total{method,path,status}`, `http_request_duration_seconds_bucket`, `modelport_*` |
+| `GET /v1/usage/month` | 부서 키로 자기 부서만, 관리자 키로 전체 부서의 UTC 기준 이번 달 사용량과 예산을 조회 |
 | `GET /admin/summary` | `X-Admin-Key` — per-dept budget/spent/reserved, cache hit rate, PII, 429, fallbacks, saved $ |
 | `POST /admin/keys/{dept_id}/rotate` | `X-Admin-Key` — revokes every active key of the dept, returns a new one **once** (S4) |
 | `POST /admin/upstream-fault` | `X-Admin-Key` — proxies `{"target","force_503","latency_ms"}` to the mock (console fallback demo) |
@@ -79,3 +80,12 @@ docker compose up -d --build                   # https://localhost:8443/
 * `unit/test_pii.py`, `unit/test_cache.py`, `unit/test_mock_llm.py`
 * `prometheus/alerts_test.yml` — `promtool test rules` for burn-rate / p95 / PII alerts
 * `load/k6_load.js` (10→30→60 VU, 35 % repeated prompts, cache OFF/ON) · `load/s4_attack.js` (S4 drill)
+
+
+## 대시보드 월별 통계
+
+대시보드는 `/v1/usage/month`를 사용합니다. 요청을 마치거나 탭을 바꿀 때, 화면이 활성 상태이면 15초마다 다시 조회합니다. 서버는 요청에 사용한 인증 정보로 조회 범위를 정합니다. 이전부터 제공하던 `/v1/usage/me`와 `/admin/summary`의 누적 건수는 별도입니다.
+
+- 답변 수는 새 답변과 재사용을 합산합니다. 개인정보 차단, 예산 차단, 두 모델이 모두 응답하지 못한 경우는 분리합니다. 인증 전에 거절된 질문은 특정 부서의 사용량으로 집계하지 않습니다.
+- 월 사용액은 해당 월에 확정한 금액입니다. 잔액은 월 한도에서 확정액과 아직 처리 중인 예상 비용을 빼서 계산합니다. 재사용 절감액은 기존 답변을 만드는 데 들었던 모의 비용입니다.
+- [호출 경로 확인](../../scripts/verify_request_path.py)은 별도 HTTP 클라이언트로 질문을 보내고 모의 서버 두 대의 호출 횟수를 직접 셉니다. 실제 회사 계정, 외부 유료 AI, 파일 업로드 기능은 사용하지 않습니다.

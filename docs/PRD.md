@@ -75,7 +75,7 @@
 | **FR-04** | 동시성 안전 예산 예약·정산 | `SELECT ... FOR UPDATE`(SQLite 테스트는 `BEGIN IMMEDIATE`)로 모델 호출 전 최대 토큰 비용 선점. 초과 시 `429` 차단. 동시 20스레드 요청에서도 불변식 `spent + reserved <= monthly_budget_usd` 100% 보장. `budget_never_overspent` DB CHECK 제약 병행. | `app/gateway/store.py`, `sql/init.sql`, `test_5b_store_reservation_is_atomic_under_20_threads` |
 | **FR-05** | 모의 AI 호출 & 자동 폴백 | 기본 `mock-frontier`(1.5s 타임아웃) 호출. `503`/5xx/타임아웃 시 `mock-sllm`으로 1회 자동 폴백(`fallback=true`, 폴백 응답은 캐시 저장 금지). 양쪽 실패 시 예약금 즉시 해제 후 `502`. | `app/gateway/upstream.py`, `app/mock_llm/main.py`, `test_6*_fallback*` |
 | **FR-06** | 관리자 운영·키 로테이션 API | `X-Admin-Key` 인증 필수. `GET /admin/summary`(부서별 예산·캐시·PII·폴백 요약), `POST /admin/keys/{dept}/rotate`(유출 키 즉시 폐기·신규 키 발급 — S4 대응), `POST /admin/upstream-fault`(런타임 장애 주입). | `app/gateway/main.py`, `test_8_key_rotation_old_401_new_200` |
-| **FR-07** | 경량 테스트 콘솔 & AX 운영 포털 | `GET /` 단일 HTML 콘솔(해시 CSP, AI 요청·운영 분석 두 탭과 6가지 시나리오) + **Grafana 5섹션 29패널(34블록) AX 운영 포털**(`config/grafana/dashboards/modelport-ax-portal.json`). | `console.html`, `modelport-ax-portal.json` |
+| **FR-07** | 경량 테스트 콘솔 & AX 운영 포털 | `GET /` 단일 HTML 콘솔(해시 CSP, 우리 팀·운영 분석 두 탭과 6가지 시나리오) + **Grafana 5섹션 29패널(34블록) AX 운영 포털**(`config/grafana/dashboards/modelport-ax-portal.json`). | `console.html`, `modelport-ax-portal.json` |
 | **FR-08** | 백업·복원 자동화 (W14 표준) | `scripts/backup.sh`(`pg_dump`→`.sql.gz`/`.sha256`/`.meta` + 테이블별 행 수·내용 해시) & `scripts/restore.sh`(체크섬 선검증→복원→정합성 대조→`T0/T1/RPO/RTO` 출력, 변조 시 `exit 2`). | `scripts/backup.sh`, `scripts/restore.sh` |
 
 ---
@@ -167,3 +167,7 @@
 | 시나리오 대응 | 20 | [S1](../scenarios/S1_failover_postmortem.md) · [S4](../scenarios/S4_security_postmortem.md) |
 
 제출본의 공개 저장소 주소는 [README](../README.md)에서 확인할 수 있다.
+
+## 실습 화면과 실제 도입의 구분
+
+직원은 [우리 팀 화면](../evidence/console_start.png)에서 부서를 선택하고 질문합니다. 운영자는 부서별 사용 금액과 차단 사유를 확인합니다. [운영 분석](../evidence/console_team_detail.png)은 월 단위로 계산하며, 이번 체험에서 보낸 질문은 별도로 구분합니다. 회사 로그인, 파일 검사, 실제 공급사 청구 내역과 대조하는 절차는 후속 도입 과제입니다. [비용 가정과 도입 기준](ADOPTION.md)을 참고하세요.

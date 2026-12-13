@@ -139,7 +139,7 @@ def _check_response_motion(page: Page) -> dict:
         next.observe(send, {attributeFilter: ["disabled"]});
         send.click();
     }""")
-    page.wait_for_selector("#log .feed-card:first-child .pill:text('pii_detected')")
+    page.wait_for_selector("#log .feed-card:first-child .pill:text('pii_detected')", state="attached")
     page.wait_for_timeout(700)
     route = page.locator("#request-route")
     states = "el => Array.from(el.querySelectorAll('.step-btn'), b => b.dataset.s)"
@@ -178,6 +178,108 @@ def _check_response_motion(page: Page) -> dict:
         "reduced_motion": "no running or new request highlights",
         "route_fits_width_px": [320, 390, 768, 1024, 1440],
     }
+
+
+LAYOUT_WIDTHS = (320, 360, 390, 600, 768, 980, 981, 1024, 1100, 1280, 1366, 1440)
+
+
+def _assert_dashboard_fits(page: Page, state: str) -> None:
+    """Check full content, not just document width (the page also clips X)."""
+    for width in LAYOUT_WIDTHS:
+        page.set_viewport_size({"width": width, "height": 768})
+        failures = page.evaluate("""() => {
+          const failed = [];
+          const root = document.documentElement;
+          if (root.scrollWidth > innerWidth + 1) failed.push("page-width");
+          for (const el of document.querySelectorAll('body *:not(svg *)')) {
+            const r = el.getBoundingClientRect();
+            if (!r.height || !r.width || el.closest('.sr-only') || el.closest('svg')) continue;
+            if (el.matches('.team-data thead') && innerWidth <= 700) continue; // visually hidden; mobile row labels
+            const cs = getComputedStyle(el);
+            if (cs.visibility === "hidden") continue;
+            const label = el.id || el.classList[0] || el.tagName;
+            if (r.right > innerWidth + 1 || r.left < -1) failed.push(label + " outside");
+            if (el.matches('input,textarea,select,option')) continue;
+            if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) failed.push(label + " width");
+            if (el.clientHeight && el.scrollHeight > el.clientHeight + 2 &&
+                ['auto','scroll','hidden','clip'].includes(cs.overflowY)) failed.push(label + " height");
+          }
+          const results = document.querySelector('#log');
+          if (results.clientHeight) {
+            const wrap = results.closest('.response-pane').getBoundingClientRect();
+            if (results.scrollHeight > results.clientHeight + 1) failed.push("scroll trapped");
+            if (getComputedStyle(results).overflowY !== 'visible') failed.push("inner scrolling");
+            for (const card of results.querySelectorAll('.feed-card:not([hidden])')) {
+              if (card.getBoundingClientRect().bottom > wrap.bottom + 1) failed.push("card cropped");
+            }
+            if (wrap.bottom - document.getElementById("review-results").getBoundingClientRect().bottom > 44 &&
+                !document.getElementById("review-results").hidden) failed.push("panel whitespace");
+          }
+          return [...new Set(failed)];
+        }""")
+        assert not failures, (state, width, failures[:16])
+    page.set_viewport_size({"width": 1440, "height": 960})
+
+
+def _check_usage_comparison(page: Page) -> None:
+    page.click("#cost-check > summary")
+    assert "2,126,068원" in page.inner_text("#cost-title")
+    page.select_option("#currency", "usd")
+    assert "$1,518.62" in page.inner_text("#cost-title")
+    page.click("#cost-small-use")
+    assert "$186.36" in page.inner_text("#cost-title") and "추가 부담" in page.inner_text("#cost-title")
+    page.fill("#cost-reuse", "105")
+    assert page.is_visible("#calc-problem") and page.is_hidden("#cost-output")
+    page.click("#cost-reset")
+    page.select_option("#currency", "krw")
+    page.click("#cost-check > summary")
+
+
+def _check_mock_admin_actions(page: Page) -> None:
+    """Only the throwaway mock servers and database created by this audit are used."""
+    assert page.locator("#mode-info").get_attribute("data-mode") == "mock"
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.click("#tab-control")
+    for scenario, expected in (
+        ("normal", "HTTP 200"),
+        ("fallback", "mock-sllm"),
+        ("rotate", "HTTP 401"),
+    ):
+        page.click(f'button.sbtn[data-s="{scenario}"]')
+        page.wait_for_selector("#send:enabled")
+        card = page.locator("#log .feed-card").first
+        assert "실행 오류" not in card.inner_text(), scenario
+        assert expected in card.text_content(), scenario
+        if scenario == "fallback":
+            assert "대체 모델" in card.inner_text()
+            assert "HTTP 200" in card.text_content()
+    page.fill("#prompt", "교체한 키로 회의 시간 안내문을 작성해 주세요.")
+    page.click("#send")
+    page.wait_for_selector("#send:enabled")
+    assert "HTTP 200" in page.locator("#log .feed-card").first.text_content()
+
+
+def _check_late_diagnosis(page: Page) -> None:
+    """Hold an otherwise successful diagnosis until the operator has disconnected."""
+    page.click("#tab-ops")
+    page.wait_for_selector("#dept-grid tr:nth-child(4)")
+    page.click("#admin-tools > summary")
+    held = []
+    page.route("**/admin/agent/diagnose", lambda route: held.append(route))
+    with page.expect_request("**/admin/agent/diagnose"):
+        page.click("#agent-run-btn")
+    page.click("#open-access")
+    assert len(held) == 1
+    held[0].fulfill(
+        status=200,
+        json={"status": "completed", "diagnosis": "DELAYED_SAMPLE", "usage": {}, "tools_called": []},
+    )
+    page.wait_for_selector("#dept-grid tr:first-child [data-drill]")
+    page.wait_for_timeout(150)
+    assert page.locator("#dept-grid tr").count() == 1
+    assert page.is_hidden("#agent-out") and "DELAYED_SAMPLE" not in page.text_content("#agent-diag")
+    assert page.is_hidden("#hitl-gate")
+    page.unroute("**/admin/agent/diagnose")
 
 
 def main() -> None:
@@ -277,16 +379,23 @@ def main() -> None:
                     assert page.is_visible("#stage-spec")
                     step.click()
                 assert not page.locator("#log .feed-card").count()
+                _assert_dashboard_fits(page, "empty")
+                page.evaluate("window.scrollTo(0,0)")
+                page.screenshot(caret="initial", path=str(REPO_ROOT / "evidence" / "console_start.png"))
                 page.click("#empty-tour-btn")
                 page.wait_for_selector("#log .compare-time")
                 feed_after_cache = page.locator("#log").inner_text()
                 assert "저장된 답변을 다시 사용했습니다" in feed_after_cache
+                assert page.locator(".pair-card .compare-cost").last.inner_text() == "0원"
+                page.select_option("#currency", "usd")
                 assert page.locator(".pair-card .compare-cost").last.inner_text() == "$0"
+                page.select_option("#currency", "krw")
                 assert page.locator(".pair-card .compare-row").count() == 3
                 assert page.locator(".first-call").count() == 1
                 assert page.locator("#log .compare-time svg").count() == 2
                 assert "synthetic answer" not in feed_after_cache
                 page.wait_for_timeout(700)
+                _assert_dashboard_fits(page, "paired")
                 evidence_dir = REPO_ROOT / "evidence"
                 page.evaluate("window.scrollTo(0, 0)")
                 # Avoid Playwright changing the inline caret style of every form field.
@@ -300,23 +409,37 @@ def main() -> None:
                 page.click('.pair-card .json-toggle > summary')
                 page.click('[data-filter="guard"]')
                 page.click("#filter-empty button")
-                assert page.locator("#log-count").inner_text() == "2건"
+                assert page.locator("#log .feed-card").count() == 2 and page.is_hidden("#result-nav")
                 assert page.input_value("#prompt") == "분기 보고서의 핵심 내용을 요약해 줘."
 
+                # Repeat the reported sequence. Four response cards form three result groups.
+                page.click('[data-s="pii"]')
+                page.wait_for_selector("#log .feed-card:first-child .pill:text('pii_detected')", state="attached")
+                page.wait_for_selector("#send:enabled")
+                assert "개인정보" in page.locator("#log").inner_text()
                 page.click('[data-s="budget"]')
                 page.wait_for_selector("#send:enabled")
                 ok_cells = page.locator('#log .race-cell[data-st="ok"]').count()
                 blk_cells = page.locator('#log .race-cell[data-st="blk"]').count()
                 assert ok_cells + blk_cells == 30 and ok_cells >= 1 and blk_cells >= 1
-
-                page.click('[data-s="pii"]')
-                page.wait_for_selector("#log .feed-card:first-child .pill:text('pii_detected')")
-                page.wait_for_timeout(350)
+                assert page.locator("#log .feed-card").count() == 4
+                assert page.inner_text("#result-index") == "3묶음 중 1번째"
+                page.evaluate("document.querySelectorAll('.composer details').forEach(e=>e.open=true)")
+                _assert_dashboard_fits(page, "four-open")
+                page.evaluate("document.querySelectorAll('.composer details').forEach(e=>e.open=false)")
+                page.click("#result-prev")
+                page.click("#log .feed-card:visible .json-toggle > summary")
                 feed_after_pii = page.locator("#log").inner_text()
                 assert "pii_detected" in feed_after_pii and "HTTP 422" in feed_after_pii
-
                 assert "900101" not in feed_after_pii and "900101" not in page.input_value("#prompt")
-                # Audit both themes after the three functional checks.
+                page.click("#result-prev")
+                assert page.locator(".compare-time").is_visible()
+                page.click(".first-call > summary")
+                _assert_dashboard_fits(page, "oldest-details")
+                page.click("#result-next")
+                page.click("#result-next")
+                assert page.locator(".race-grid").is_visible()
+                page.wait_for_timeout(400)
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(100)
                 tab1_light = page.evaluate(AUDIT_JS)
@@ -338,6 +461,7 @@ def main() -> None:
                 assert page.locator("#brain-list .brain-card").count() >= 4
                 assert page.locator("#wf-list .wf-card").count() >= 1
 
+                page.click("#team-tools > summary")
                 # Apply workflow template -> switches to Tab 1 -> execute with X-Workflow-ID -> return to Tab 2
                 page.click('[data-apply-wf="mkt-campaign-brief-v1"]')
                 page.wait_for_timeout(200)
@@ -346,9 +470,26 @@ def main() -> None:
                 page.wait_for_selector("#send:enabled")
                 page.click("#tab-ops")
                 page.wait_for_timeout(500)
-                wf_text = page.locator("#wf-list").inner_text()
+                wf_text = page.locator("#wf-list").text_content()
                 assert "ID 태그 요청 1건" in wf_text
 
+                page.evaluate("""() => document.querySelectorAll('#view-ops details').forEach(e=>e.open=true)""")
+                _assert_dashboard_fits(page, "ops-all")
+                page.evaluate("""() => document.querySelectorAll('#view-ops details').forEach(e=>e.open=false)""")
+                page.click('#dept-grid [data-drill="hr"]')
+                assert "인사팀" in page.inner_text("#focus-team")
+                assert page.locator("#dept-grid tr").count() == 4
+                captured_hr = {
+                    "served": ok_cells, "budget_blocked": blk_cells,
+                    "spent": page.locator('#dept-grid tr').filter(has_text="인사팀").locator("td").last.inner_text(),
+                    "remaining": page.locator('#focus-budget strong').inner_text(),
+                }
+                _check_usage_comparison(page)
+                page.locator("#analysis-layout").evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+                assert page.locator("#analysis-layout").evaluate(
+                    "el => el.getBoundingClientRect().top > document.querySelector('header').getBoundingClientRect().bottom"
+                )
+                page.locator("#analysis-layout").screenshot(caret="initial", path=str(evidence_dir / "console_team_detail.png"))
                 page.evaluate("window.scrollTo(0, 0); document.documentElement.setAttribute('data-capture', 'full')")
                 page.wait_for_timeout(100)
                 tab2_light = page.evaluate(AUDIT_JS)
@@ -360,6 +501,8 @@ def main() -> None:
                 tab2_dark = page.evaluate(AUDIT_JS)
 
                 motion_checks = _check_response_motion(page)
+                _check_mock_admin_actions(page)
+                _check_late_diagnosis(page)
                 browser.close()
         finally:
             srv_gw.should_exit = True
@@ -393,6 +536,16 @@ def main() -> None:
         "viewport": "1440x960 @ 2x DPR",
         "csp_header_verified": "default-src 'none' (SHA-256 hash CSP, 0 unsafe-inline, 0 external requests)",
         "motion_checks": motion_checks,
+        "usage_checks": {
+            "widths": list(LAYOUT_WIDTHS),
+            "control": ["empty", "two calls", "four cards with both input drawers open", "oldest result and details"],
+            "operations": ["all panels open", "team drilldown", "two cost scenarios", "invalid ratio"],
+            "clipped_content": 0,
+            "late_diagnosis_after_disconnect": "discarded",
+            "scenarios": ["normal", "repeat", "privacy", "budget", "fallback", "rotate", "after_rotation"],
+            "captured_hr": captured_hr,
+            "nested_result_scroll": False,
+        },
         "console_errors": 0,
         "page_errors": 0,
         "external_requests": 0,

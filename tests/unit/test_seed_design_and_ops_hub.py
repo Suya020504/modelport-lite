@@ -471,11 +471,14 @@ async def test_workflow_recommender_bounded_allowlist_guardrails_and_fault_isola
     assert wf0["evidence_status"] == "curated_no_samples_yet"
     assert "ID 태그 요청 수집 전" in wf0["evidence_label"]
 
-    wf_cpg_mkt = next(w for w in r0.json()["workflows"] if w["workflow_id"] == "mkt-cpg-cost-margin-brief-v1")
-    assert "SELECT" in wf_cpg_mkt["readonly_context_preview"] and "MAPE" in wf_cpg_mkt["readonly_context_preview"]
+    wf_reuse = next(w for w in r0.json()["workflows"] if w["workflow_id"] == "mkt-team-reuse-guide-v1")
+    assert "같은 팀" in wf_reuse["readonly_context_preview"]
     r_fin = await gw.client.get("/v1/recommendations/workflows", headers={"X-API-Key": gw.key("fin")})
-    wf_cpg_fin = next(w for w in r_fin.json()["workflows"] if w["workflow_id"] == "fin-cpg-commodity-hedge-v1")
-    assert "SELECT" in wf_cpg_fin["readonly_context_preview"] and "피처 가중치 변동" in wf_cpg_fin["readonly_context_preview"]
+    assert r_fin.status_code == 200
+    wf_budget = next(w for w in r_fin.json()["workflows"] if w["workflow_id"] == "fin-team-budget-guide-v1")
+    assert "예상 비용" in wf_budget["readonly_context_preview"]
+    assert not any(w["workflow_id"] == wf_budget["workflow_id"] for w in r0.json()["workflows"])
+    assert not any(w["workflow_id"] == wf_reuse["workflow_id"] for w in r_fin.json()["workflows"])
 
     # 4. Execute registered template twice (MISS then HIT) -> transitions to "measured"
     tpl_prompt = wf0["prompt_template"]

@@ -890,6 +890,22 @@ def create_app(
             return None, _error(401, "invalid_api_key", "Invalid or revoked department API key.", rid)
         return dept_id, None
 
+    @app.get("/v1/usage/month")
+    async def monthly_usage(request: Request):
+        """This month's dashboard. Only a verified administrator can read all teams."""
+        scope, denied = await resolve_read_scope(request)
+        if denied is not None or scope is None:
+            return denied
+        try:
+            data = await run_in_threadpool(store.monthly_usage, None if scope == "fleet" else scope)
+        except StoreUnavailable:
+            metrics.db_errors.labels(stage="usage").inc()
+            return _error(503, "store_unavailable", "Usage store unavailable.", request.state.request_id)
+        data["scope"] = scope
+        data["soft_budget_downgrade"] = settings.soft_budget_downgrade
+        data["soft_budget_ratio"] = settings.soft_budget_ratio
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
     @app.get("/v1/ops/briefing")
     async def ops_briefing(request: Request):
         """Read-only deterministic operational triage briefing (zero mutations)."""
@@ -898,8 +914,12 @@ def create_app(
             return denied
         rid = request.state.request_id
         try:
-            depts = await run_in_threadpool(store.summary)
+            month = await run_in_threadpool(store.monthly_usage, None if scope == "fleet" else scope)
+            depts = month["departments"]
             sec = await run_in_threadpool(store.security_snapshot)
+            # Key rotation and expired holds have their own lifetimes. All usage
+            # counters, including privacy rates, must use the same UTC month.
+            sec["pii_blocked_by_dept"] = {d["dept_id"]: d["pii_blocked"] for d in depts}
             redis_ok = True if (cache is None or not settings.cache_enabled) else await run_in_threadpool(cache.ping)
         except StoreUnavailable:
             metrics.db_errors.labels(stage="ops_briefing").inc()

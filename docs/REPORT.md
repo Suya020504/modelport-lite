@@ -1,33 +1,33 @@
-# Suya AI Desk · 사내 AI 요청의 보안과 비용 관리
+# Suya AI Desk · 부서별 AI 사용량과 비용 관리
 
 단국대학교 2026학년도 2학기 · 인프라 설계 및 구축 · 기말 개인 과제
 
-### 답변을 다시 쓰기 전에 소속 부서부터 확인합니다
+### 우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?
 
-구매팀 직원들이 같은 원재료 시황 보고서를 요약하는 상황을 가정했습니다. 이미 만든 답변을 다시 쓰면 비용이 줄지만, 다른 부서에도 보여 주면 내부 정보가 넘어갈 수 있습니다. 그래서 직원과 AI 사이에 요청을 관리하는 게이트웨이를 두었습니다. 부서와 개인정보를 먼저 확인한 뒤에만 답변을 재사용합니다.
+마케팅팀 두 사람이 같은 분기 보고서를 요약하면 AI 요금도 두 번 내야 할까요? 같은 팀에서 같은 모델로 곧바로 다시 물으면 이전 답변을 돌려줍니다. 다른 팀에는 새 답변을 줍니다. 이 규칙을 지키기 위해 회사 앱과 AI 사이에 부서 권한과 개인정보, 예산을 확인하는 창구를 만들었습니다.
 
 ![같은 질문을 다시 보냈을 때의 응답 시간과 모의 비용](../evidence/console_repeat_result.png)
 
 그림 1. 같은 질문을 다시 보냈을 때의 응답 시간과 모의 비용
 
-출처 · 로컬 시연 중 마케팅팀의 결과 화면  /  [전체 대시보드 보기](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_paper_report.png)
+출처 · 마케팅팀 로컬 시연 · 환산 예시 1달러당 1,400원  /  [전체 대시보드](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_paper_report.png)
 
-### 가상머신 5대로 확인한 결과
+### 가상머신 5대의 실험 결과와 도입 비용 추정
 
 - **답변 재사용** 개발팀이 같은 질문을 다시 보내자 **369.25ms에서 26.88ms**로 줄었습니다. 재무팀이 같은 질문을 보냈을 때는 새 답변을 받았습니다.
 - **정보 보호** 합성 개인정보를 넣은 330건 중 정상 응답은 0건이었습니다. 교체 예정 시각 3초 뒤부터 집계한 이전 키 요청 990건도 모두 거부됐습니다.
 - **장애 대응** 상태 점검은 55회 모두 성공했지만 채팅은 905건 중 24건이 실패했습니다. **성공률 97.35%**로 목표 99%에 미달했습니다.
-- **비용 추정** 직원 5,000명, 월 110만 건, 캐시 적중률 35%를 가정하면 월 총비용은 2,441.38달러입니다. 실제 청구 금액은 측정하지 않았습니다.
+- **비용 추정** 월 110만 건이면 운영비를 포함해 1,518.62달러를 아끼지만, 1만 건이면 186.36달러가 더 듭니다. 같은 단가와 재사용률을 적용한 가정입니다.
 
 ※ 2026년 12월 9일 Solid Cloud 2.0에서 모의 AI와 합성 자료로 시험했습니다. 그림 1과 영상은 각각 로컬에서 실행해 수치가 다릅니다. 30일 가용성 목표 99.5%는 장기 관측 자료가 없어 미측정입니다.
 
-[55초 시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · ZIP의 `docs/demo.mp4`에서 43초부터 클라우드 실험을 확인할 수 있습니다.
+[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 부서별 운영 화면은 18쪽, 도입 비용 비교는 19쪽에 있습니다.
 
 ## 1. 부서별 정보 보호를 비용 절감보다 앞에 둔 이유
 
 ### 직원과 관리자가 확인해야 할 내용
 
-직원은 답변을 받거나 차단 이유를 알아야 합니다. 부서 관리자는 여러 사람이 동시에 써도 월 예산을 지켜야 하고, 운영자는 요청이 멈춘 단계를 확인해야 합니다.
+여러 부서가 AI 사용료를 나눠 내는 회사를 가정했습니다. 직원은 질문이 왜 거절됐는지, 팀장은 이번 달 예산이 얼마나 남았는지 확인합니다. 운영자는 AI가 답하지 못한 경우와 개인정보·예산 때문에 요청을 멈춘 경우를 구분합니다. 회사가 이 창구에 연결한 앱에서 보낸 질문만 집계합니다.
 
 표 1. 우선순위와 확인 기준
 
@@ -53,7 +53,7 @@
 
 실습은 개발·마케팅·재무·인사 네 부서로 나누고 답변을 서로 공유하지 않는지 확인했습니다. 인사팀 월 한도는 짧은 시험에서도 한도 초과를 관찰하도록 0.01달러로 정했습니다.
 
-초당 1.74건은 업무 시간 8시간의 평균입니다. 마감 직전처럼 요청이 몰리는 상황은 가상 사용자를 60명까지 늘려 따로 시험했고, 요청 도착률을 지정한 실험은 초당 55건까지 설정했습니다. 두 수치는 실습을 위해 정한 조건입니다.
+초당 1.74건은 업무 시간 평균입니다. 5주차 수업의 안전율 1.2~1.5배를 적용하면 초당 2.08~2.60건입니다. 실제로 몰리는 정도는 알 수 없어 가상 사용자 60명과 초당 최대 55건을 별도 조건으로 시험했습니다.
 
 ## 2. 서버 5대 중 2대를 데이터베이스에 배정했습니다
 
@@ -79,7 +79,7 @@
 
 실습망 밖에서는 443번 포트를 첫 서버에, 8443번을 두 번째 서버에 고정했습니다. 첫 서버가 멈춰도 외부 443번은 두 번째 서버로 자동으로 넘어가지 않습니다. Redis 한 대가 멈추면 새 답변은 받을 수 있지만, 모델을 함께 둔 서버가 멈추면 두 모델 모두 쓸 수 없습니다.
 
-확인 자료 · 3주차 이론 5쪽, 4주차 실습 5~6쪽  /  [서버 구성](https://github.com/Suya020504/modelport-lite/blob/main/terraform/main.tf)  /  [네트워크](https://github.com/Suya020504/modelport-lite/blob/main/terraform/network.tf)  /  [Nginx](https://github.com/Suya020504/modelport-lite/blob/main/config/nginx/nginx.conf)  /  [Keepalived](https://github.com/Suya020504/modelport-lite/blob/main/config/keepalived/keepalived.conf.tmpl)
+확인 자료 · 3주차 이론 5쪽, 4주차 이론 5~6쪽  /  [서버 구성](https://github.com/Suya020504/modelport-lite/blob/main/terraform/main.tf)  /  [네트워크](https://github.com/Suya020504/modelport-lite/blob/main/terraform/network.tf)  /  [Nginx](https://github.com/Suya020504/modelport-lite/blob/main/config/nginx/nginx.conf)  /  [Keepalived](https://github.com/Suya020504/modelport-lite/blob/main/config/keepalived/keepalived.conf.tmpl)
 
 ## 3. 개인정보 검사를 통과한 뒤에만 캐시를 씁니다
 
@@ -113,7 +113,7 @@
 
 재전송을 구별하는 요청 키를 쓸 수 있습니다. 이 키는 개인정보 검사 직후, 캐시 조회 전에 확인합니다. 같은 키로 다른 질문이 오면 422로 거절하고, 기존 요청이 처리 중이면 409를 돌려줍니다. 개인정보 검출도 422이므로 화면에서는 오류 유형을 한 번 더 확인합니다.
 
-확인 자료 · 5주차 실습 4·7쪽, 이론 14쪽  /  [요청 처리](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/main.py)  /  [캐시 구현](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/cache.py)  /  [세 요청의 기록](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w05_cache_miss_vs_hit.log)
+확인 자료 · 5주차 실습 4·20쪽, 이론 14쪽  /  [요청 처리](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/main.py)  /  [캐시 구현](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/cache.py)  /  [세 요청의 기록](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w05_cache_miss_vs_hit.log)
 
 ## 4. 같은 설정으로 다시 계획했을 때 변경은 0건이었습니다
 
@@ -150,7 +150,7 @@
 
 ### 네 단계로 접속 경로를 점검했습니다
 
-2주차 실습 순서대로 점검했습니다. 서버에서 프로그램 실행과 포트 열림을 확인하고, 서버 안에서 직접 요청한 뒤, 학교 실습망 접속 경로인 VPN에 연결한 PC에서 요청했습니다. 마지막 두 경로의 상태 확인 요청은 모두 200을 반환했습니다.
+2주차 실습 46쪽의 순서대로 점검했습니다. 서버에서 프로그램 실행과 포트 열림을 확인하고, 서버 안에서 직접 요청한 뒤, 학교 실습망 접속 경로인 VPN에 연결한 PC에서 요청했습니다. 마지막 두 경로의 상태 확인 요청은 모두 200을 반환했습니다.
 
 표 6. 구간별 접속 통제
 
@@ -173,9 +173,9 @@ PostgreSQL 시험에서는 부서 한도를 0.01달러로 정하고, 0.0022달�
 
 ### 앱 계정은 감사 기록을 지울 수 없습니다
 
-앱은 비용을 정산하고 감사 기록을 추가해야 하지만 과거 기록을 지울 필요는 없습니다. 앱 계정으로 감사 기록 삭제를 시도하자 DB가 거부했습니다. 관리자 권한 유출에는 별도 대비가 필요합니다.
+앱은 비용을 정산하고 감사 기록을 추가해야 하지만 과거 기록을 지울 필요는 없습니다. 앱 계정으로 감사 기록 삭제를 시도하자 DB가 거부했습니다. 14주차 이론 24쪽에 따라 조회와 조치를 구분했습니다. 부서 키로는 해당 부서의 월별 집계만 봅니다. 진단 도구가 키 교체를 제안해도 관리자가 승인해야 실행합니다. 전용 계정으로 완전히 분리하는 일은 남았습니다.
 
-확인 자료 · 2주차 실습 11쪽, 7주차 실습 4~5쪽  /  [접속 진단](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w02_4step_diag.log)  /  [방화벽](https://github.com/Suya020504/modelport-lite/blob/main/evidence/vm_hardening_ufw_sshd.log)  /  [예약 처리](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/store.py)  /  [동시성 시험](https://github.com/Suya020504/modelport-lite/blob/main/tests/integration/test_postgres_concurrency.py)
+확인 자료 · 2주차 실습 43~46쪽, 7주차 실습 4~5쪽  /  [접속 진단](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w02_4step_diag.log)  /  [방화벽](https://github.com/Suya020504/modelport-lite/blob/main/evidence/vm_hardening_ufw_sshd.log)  /  [예약 처리](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/store.py)  /  [동시성 시험](https://github.com/Suya020504/modelport-lite/blob/main/tests/integration/test_postgres_concurrency.py)
 
 ## 6. 검사 대상이 없으면 실패하도록 바꿨습니다
 
@@ -245,7 +245,7 @@ k6로 내부 가상 IP에 채팅을 요청했습니다. 가상 사용자를 10�
 
 앱 1대에서 캐시를 켜자 평균은 약 121ms 줄었지만 p95는 5.11ms만 줄었습니다. 앱만 늘렸을 때 p95는 캐시를 끄면 8.03ms, 켜면 10.05ms 줄었습니다. 앱 두 대는 장애 때 요청을 이어받기 위해 유지했습니다.
 
-> 앱 한 대에서 캐시만 켜면 요청당 모의 비용이 29.8%, 캐시를 끄고 앱만 늘리면 0.2% 줄었습니다.
+> 앱 한 대에서 재사용을 켜자 요청당 모의 비용이 29.8% 줄었습니다. 재사용을 끄고 앱만 늘린 두 조건은 [1대](https://github.com/Suya020504/modelport-lite/blob/main/evidence/k6_fac_1app_off.json) 0.000242469달러, [2대](https://github.com/Suya020504/modelport-lite/blob/main/evidence/k6_fac_2app_off.json) 0.000241945달러였습니다. 약 0.2% 차이라 증설의 절감 효과로 해석하지 않았습니다.
 
 ※ 조건별로 한 번 측정했습니다. 실험 로그의 부서 목록은 마케팅·개발·재무팀, 재실행 스크립트는 개발·재무팀입니다. 당시와 같은 부서 구성과 요청 순서로 재현된다고 단정하기 어렵습니다.
 
@@ -281,7 +281,9 @@ CPU 한도를 높이자 p95가 목표인 500ms 이내로 내려왔습니다. 마
 
 SLI는 측정한 서비스 지표, SLO는 달성하려는 목표입니다. Prometheus는 게이트웨이가 기록한 `/v1/*` 요청 중 서버 오류인 5xx의 비율을 구하고, 가용성 지표는 1에서 이 비율을 뺀 값입니다. 개인정보 차단과 예산 초과는 5xx에 넣지 않습니다. 서버에 닿지 못한 요청은 이 지표에서 빠질 수 있어 다음 실험에서는 사용자 쪽 기록도 함께 확인했습니다.
 
-확인 자료 · 13주차 실습 12쪽  /  [연결 시간](https://github.com/Suya020504/modelport-lite/blob/main/evidence/request_timing.csv)  /  [CPU 실험](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w13_cpu_throttling.log)  /  [도착률 시험](https://github.com/Suya020504/modelport-lite/blob/main/evidence/k6_open_model.json)  /  [경보 규칙](https://github.com/Suya020504/modelport-lite/blob/main/config/prometheus/alerts.yml)
+30일 목표에서 허용한 서버 오류 비율은 0.5%입니다. 5분과 15분 모두 7.2%를 넘어 1분간 이어지면 즉시 확인하도록 했습니다. 30분과 6시간 모두 3%를 넘어 15분간 이어지면 후속 점검 대상으로 정했습니다. 외부 알림 전송은 시험하지 않았습니다.
+
+확인 자료 · 13주차 이론 8·12쪽, 실습 12·17~18쪽  /  [연결 시간](https://github.com/Suya020504/modelport-lite/blob/main/evidence/request_timing.csv)  /  [CPU 실험](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w13_cpu_throttling.log)  /  [도착률 시험](https://github.com/Suya020504/modelport-lite/blob/main/evidence/k6_open_model.json)  /  [경보 규칙](https://github.com/Suya020504/modelport-lite/blob/main/config/prometheus/alerts.yml)
 
 ## 9. 서버에 여유가 있어도 앱의 CPU 한도는 따로 봐야 합니다
 
@@ -313,7 +315,7 @@ SLI는 측정한 서비스 지표, SLO는 달성하려는 목표입니다. Prome
 
 화면의 81.5%는 최근 5분의 캐시 적중률이고, 개선 시험의 34.39%는 110초 구간의 값입니다.
 
-확인 자료 · 6주차 실습 4~6쪽  /  [점검 결과](https://github.com/Suya020504/modelport-lite/blob/main/evidence/live_smoke_check.log)  /  [자원별 최댓값](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w02_vm_resource_peaks.log)
+확인 자료 · 6주차 이론 14쪽, 실습 27쪽  /  [점검 결과](https://github.com/Suya020504/modelport-lite/blob/main/evidence/live_smoke_check.log)  /  [자원별 최댓값](https://github.com/Suya020504/modelport-lite/blob/main/evidence/w02_vm_resource_peaks.log)
 
 ## 10. 상태 점검 55회 성공, 채팅은 24건 실패
 
@@ -377,9 +379,9 @@ Redis만 중단했을 때는 저장된 답변 조회를 건너뛰고 모델을 �
 | 복구 시간 | 목표는 5분 이내입니다. 13:26:28에 복원을 확인해 사고 시점에서 2초가 걸렸습니다. 이 값은 DB 복원 시간입니다. |
 | 데이터 검증 | 감사 기록 31,059행을 포함해 테이블 5개의 행 수와 SHA-256 해시가 일치했습니다. 파일을 변조한 시험에서는 복원을 중단했습니다. |
 
-백업 직후 한 번 사고를 낸 결과로 정기 백업의 최악 손실 구간을 확정할 수 없습니다. 다음 시험은 정기 백업 직전에 장애가 나는 경우까지 포함해야 합니다.
+백업 직후 한 번 낸 사고라 최악의 손실 구간은 알 수 없습니다. 14주차의 3-2-1 원칙을 적용하려면 원본을 포함한 사본 세 개를 두 종류의 매체에 두고 하나는 다른 장소에 보관해야 합니다. 이번에는 별도 DB에서 복원을 확인했으며 외부 보관은 검증하지 않았습니다.
 
-확인 자료 · 14주차 이론 11쪽, 실습 14·17쪽  /  [주 서버 전환](https://github.com/Suya020504/modelport-lite/blob/main/evidence/pg_replication_failover.log)  /  [백업 복원](https://github.com/Suya020504/modelport-lite/blob/main/evidence/s1_backup_restore.log)
+확인 자료 · 14주차 이론 11~13쪽, 실습 20쪽  /  [주 서버 전환](https://github.com/Suya020504/modelport-lite/blob/main/evidence/pg_replication_failover.log)  /  [백업 복원](https://github.com/Suya020504/modelport-lite/blob/main/evidence/s1_backup_restore.log)
 
 ## 12. 키 교체와 경보 발령을 따로 측정했습니다
 
@@ -483,7 +485,7 @@ Redis만 중단했을 때는 저장된 답변 조회를 건너뛰고 모델을 �
 
 ### 시작할 때 정한 기준
 
-부서별 답변 분리, 개인정보 검사 우선, 월 한도 안의 처리라는 기준을 `SPEC.md`에 정리했습니다. Gemini와 Claude에는 인프라와 앱 코드 초안 작성을, Codex에는 수업 자료 대조, 화면 수정, 자동 검사 보완과 문서 검토를 맡겼습니다. 도구가 제시한 수치는 원본 로그, 코드와 브라우저 동작으로 확인했습니다. Claude가 최종 원고와 인쇄 서식을 편집했습니다. Codex로 수치와 그림을 원본에 대조하고 PDF 출력 상태를 확인했습니다.
+부서별 답변 분리와 개인정보 검사, 예산 한도를 먼저 정했습니다. Gemini와 Claude로 인프라와 앱의 초안을 만들고 Codex로 화면과 집계를 수정했습니다. Claude가 원고와 인쇄 서식을 다듬었습니다. 마지막에는 Orca에서 Claude·Antigravity·Codex가 각각 업무 필요성, 수업 근거, 화면 잘림을 검토했습니다.
 
 ### 사례 1. 모든 422를 개인정보 차단으로 표시한 오류
 
@@ -501,11 +503,15 @@ Redis만 중단했을 때는 저장된 답변 조회를 건너뛰고 모델을 �
 
 AI가 정리한 초안에는 정상 정책 검사가 6건으로 적혀 있었지만 원본 로그에는 8건이었습니다. 위반 예시는 전체 8건 중 의도한 5건이 차단됐습니다. 이제는 잘못된 예시에서 예상한 규칙 5개가 각각 실패했는지 확인하고, 검사 대상이 없으면 통과할 수 없게 했습니다.
 
+### 화면 오류를 다시 확인한 방법
+
+월 예산을 전체 기간의 답변 수와 나란히 보여 주던 화면을 고쳤습니다. 날짜를 바꿔 이전 달과 다음 달의 요청이 집계에서 빠지는지 확인했습니다. 관리자 연결을 끊은 뒤 늦게 도착한 진단 응답도 화면에 다시 나타나지 않았습니다.
+
 ### 검증 자료와 한계
 
-[구현 기준 커밋의 검사 기록](https://github.com/Suya020504/modelport-lite/actions/runs/49088037116)에서 단위 시험 80건과 PostgreSQL 16 통합 시험 2건이 통과했습니다. 비밀정보 유출 검사 도구 Gitleaks는 이 실행에서 가져온 Git 이력 29개 커밋에서 비밀정보를 검출하지 않았습니다. 이 값은 해당 실행 시점의 개수이며, 보고서 반영 이후의 결과는 [저장소 검사 내역](https://github.com/Suya020504/modelport-lite/actions)에 남습니다.
+[기존 구현 검증](https://github.com/Suya020504/modelport-lite/actions/runs/49088037116)에서 단위 시험 80건과 PostgreSQL 통합 시험 2건이 통과했습니다. 최종본에 월별 집계와 부서 권한 시험을 추가했습니다. [최신 실행](https://github.com/Suya020504/modelport-lite/actions)에서 소스 버전과 결과를 함께 확인할 수 있습니다.
 
-이전 패키징 스크립트는 UTF-16 로그를 UTF-8로만 읽었습니다. 파일 인코딩을 확인하도록 고친 뒤, 서로 다른 인코딩으로 쓴 모의 비밀번호를 다섯 번 모두 차단하는지 시험했습니다. 자세한 과정은 [AI 활용 기록](https://github.com/Suya020504/modelport-lite/blob/main/ai-log.md)에 있습니다.
+교차 검토에서는 비용을 소수 여섯째 자리로 반올림한 표만 보고 두 조건이 같다고 판단한 의견도 있었습니다. 8쪽에서는 반올림 전 자료로 0.216% 차이를 다시 계산했습니다. [AI 활용 기록](https://github.com/Suya020504/modelport-lite/blob/main/ai-log.md)에 다른 수정 사례를 정리했습니다.
 
 ## 16. 직원이 열 배로 늘 때 먼저 확인할 병목
 
@@ -522,17 +528,82 @@ AI가 정리한 초안에는 정상 정책 검사가 6건으로 적혀 있었지
 | 외부 진입점 | 한 서버를 멈췄을 때 외부에서 끝까지 성공한 요청 수 | 외부 요청도 다른 서버로 넘길 수 있는 구성을 검토합니다. |
 | 모의 모델과 모니터링 서버 | 모델이 멈췄을 때도 남는 장애 기록 | 모델 서버와 관측 서버를 분리하고 담당자에게 알림이 전달되는 시간을 잽니다. |
 
-### 구매팀 적용에는 문서 기준일 확인이 필요합니다
+### 14주차 회고 방식으로 살펴본 두 사고
 
-시황 보고서는 매일 바뀝니다. 같은 직원이 어제와 같은 질문을 해도 오늘 자료를 요약해야 합니다. 그래서 문서 기준일과 버전이 같을 때만 답변을 재사용하도록 설계해야 합니다. 현재 구현은 부서, 모델, 정책 버전과 질문 내용을 확인하지만 원본 문서의 변경은 자동으로 판별하지 않습니다.
+[S1](https://github.com/Suya020504/modelport-lite/blob/main/scenarios/S1_failover_postmortem.md)과 [S4](https://github.com/Suya020504/modelport-lite/blob/main/scenarios/S4_security_postmortem.md)에 상황과 목표, 시간별 기록, 증거, 설계 변경, 전후 수치, 원인, 재발 방지를 정리했습니다. S1의 계기는 서버와 모델의 동시 장애였습니다. 기존 연결은 새 서버로 옮겨지지 않으며, 복구 때 다시 전환하면 끊길 기회가 한 번 더 생깁니다. S4에서는 공용 키 노출을 가정했습니다. 키만으로 개인을 구별하기 어렵고, 교체가 늦을수록 부서 예산을 더 쓸 수 있습니다.
 
-예측 가격과 오차율은 따로 계산한 값을 쓰고 AI에는 설명을 맡기는 방식을 검토했습니다. 대시보드의 원자재 가격은 이 흐름을 보여 주는 합성 자료입니다. 실제 구매 데이터나 전사적 자원 관리 시스템(ERP)을 연결하지 않았고, 예측 정확도도 측정하지 않았습니다.
+### 회사에 연결하기 전에 정할 경계
+
+실습에서는 부서를 직접 고릅니다. 실제 서비스에서는 사내 로그인과 부서 권한을 연결해야 합니다. 관리자에게는 질문 원문과 작성자 대신 부서별 건수와 비용을 보여 줍니다. 저장한 답변은 다른 직원에게도 돌아갈 수 있어, 같은 부서라도 문서 열람 권한과 자료 버전이 다르면 재사용하지 않도록 보완해야 합니다.
+
+현재는 질문에 특정 개인정보 형식이 있으면 전송을 막고 답변에 섞인 정보도 가립니다. 문맥 속 기밀과 첨부 파일은 검사하지 못합니다. 파일을 받으려면 보안 등급과 열람 권한, 본문을 검사하는 절차가 필요합니다. 개인 서비스로 직접 올린 파일까지 확인하려면 [회사 기기에서 별도로 관리](https://learn.microsoft.com/ko-kr/purview/dlp-policy-reference)해야 합니다.
 
 ### 회고
 
 같은 장애 시험에서 상태 점검은 모두 성공했지만 채팅은 24건 실패했습니다. 상태 검사는 짧은 경로만 지나지만 채팅은 부서 확인, 예산 기록, 답변 수신을 모두 거칩니다. 서버가 바뀌는 순간 진행 중이던 요청은 연결이 끊길 수도 있습니다.
 
 다음 실험에서는 두 관측 구간의 시작과 끝을 맞추고, 요청별 시각을 기록하겠습니다. 재시도한 채팅을 한 건으로 묶으면 답변이 도착했는지, 비용이 한 번만 기록됐는지까지 확인할 수 있습니다.
+
+## 17. 질문 5건 중 AI가 처리한 요청은 2건입니다
+
+### 회사 앱에서 보낸 질문만 집계합니다
+
+회사 앱이 이 서비스로 질문을 보내야 사용량을 알 수 있습니다. 직원 PC를 살피거나 개인 계정의 대화를 가져오지 않습니다. 실습에서는 부서별 접속 키를 쓰고, 실제 도입할 때는 회사 로그인 정보로 소속을 확인해야 합니다.
+
+별도 프로그램에서 사내 앱처럼 요청을 보냈습니다. 매번 모의 AI 서버 두 대의 호출 횟수를 전후로 읽었습니다. 같은 질문을 한 다른 팀에는 새 답변을 주었고, 차단된 질문은 AI까지 가지 않았습니다.
+
+표 20. 로컬 프로그램에서 확인한 요청 경로
+
+| 순서와 부서 | 보낸 질문 | 처리 결과 | AI 호출 |
+|---|---|---|---:|
+| 1. 마케팅팀 | 회의 안내문 요약 | 새 답변을 받아 사용액에 반영했습니다. | 1회 |
+| 2. 마케팅팀 | 같은 질문 | 이전 답변을 다시 썼습니다. | 0회 |
+| 3. 마케팅팀 | 예시 이메일 포함 | 개인정보 검사에서 멈췄습니다. | 0회 |
+| 4. 개발팀 | 1번과 같은 질문 | 다른 팀의 답변을 쓰지 않았습니다. | 1회 |
+| 5. 인사팀 | 1번과 같은 질문 | 예상 비용이 한도를 넘었습니다. | 0회 |
+
+※ 5번은 차단 여부를 한 번에 확인하려고 별도 시험에서만 한도를 0.000001달러로 낮췄습니다. 아래 화면의 인사팀 월 한도는 0.01달러입니다.
+
+### 관리자는 거절된 이유와 남은 예산을 함께 봅니다
+
+![실습 화면에서 부서별 사용 내역과 인사팀의 차단 원인을 확인한 모습](../evidence/console_team_detail.png)
+
+그림 12. 운영 분석에서 인사팀을 선택한 화면
+
+출처 · 별도 로컬 시연 · 1달러당 1,400원을 가정한 예시  /  [전체 화면](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_ops_insights.png)
+
+동시 요청은 미리 잡아 둔 비용 때문에 잔액이 남아도 거절될 수 있습니다. 그림 12의 인사팀은 30건 중 12건에 답했고 18건은 예산 한도에서 멈췄습니다. 사용액은 11.68원, 잔액은 2.32원입니다. 질문 원문과 작성자 이름은 보이지 않습니다. 영상은 따로 실행해 건수와 금액이 다릅니다.
+
+확인 자료 · [시연 프로그램](https://github.com/Suya020504/modelport-lite/blob/main/scripts/verify_request_path.py)  /  [호출 횟수](https://github.com/Suya020504/modelport-lite/blob/main/evidence/request_path_local.log)  /  [월별 집계](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/store.py)  /  [화면 검증](https://github.com/Suya020504/modelport-lite/blob/main/evidence/seed_design_dom_audit.json)
+
+## 18. 이용량이 작으면 직접 쓰는 편이 저렴합니다
+
+### 여러 부서가 AI 사용료를 나누는 회사가 대상입니다
+
+한국은행이 2026년 근로자 16,342명을 대상으로 조사한 결과, 업무에 생성형 AI를 쓴 비율은 66.5%였습니다. 이 수치로 비용 관리 도구를 살 기업 수를 알 수는 없습니다. FinOps Foundation의 2026년 실무자 조사에서는 지출 규모 파악과 부서별 비용 배분이 주요 과제였습니다.
+
+그래서 **여러 부서가 회사에서 계약한 AI를 쓰고, 사용량에 따라 요금을 내는 조직**을 가정했습니다. 재무팀은 청구서를 부서별로 나눠야 합니다. 팀장은 한도에 걸린 요청을 확인하고, 직원은 다시 보낼 방법을 알아야 합니다.
+
+### 운영비를 포함해 두 가지 사용량을 비교했습니다
+
+표 21. 답변 재사용률 35%, 새 답변 중 경량 모델 비율 15%를 가정한 월 비용
+
+| 월 질문 수 | 직접 이용 | 도입 후 AI 요금 | 서버·저장 비용 | 도입 후 합계 | 월 비용 변화 |
+|---|---:|---:|---:|---:|---:|
+| 1만 건 | $36.00 | $20.36 | $202.00 | $222.36 | $186.36 증가 |
+| 110만 건 | $3,960.00 | $2,239.38 | $202.00 | $2,441.38 | $1,518.62 감소 |
+
+직접 이용은 모든 질문을 주력 모델로 처리하는 조건입니다. 창구를 통과했다고 같은 AI 요금이 두 번 붙지는 않습니다. 다만 서버 비용이 들고, 기존 개인용 구독을 유지하면 구독료도 남습니다. 표에서는 인건비와 별도 구독료를 제외했습니다.
+
+### 기존 도구와 비교할 기준
+
+Cloudflare AI Gateway는 팀별 요청 수와 비용을 분석할 수 있고, LiteLLM은 팀별 이용 한도를 관리할 수 있습니다. 한 공급사의 관리 화면으로 충분하거나 정액제만 쓰는 회사라면 별도 구축을 먼저 권하지 않겠습니다.
+
+이 과제에서는 같은 부서끼리만 답변을 다시 쓰고, 여러 요청이 몰려도 AI 호출 전에 예산을 확인하도록 직접 구현했습니다. 5주차에 배운 비용 관리 순서대로 사용 내역을 부서별로 나누고, 재사용 효과를 비교한 뒤 매달 확인할 항목을 정했습니다.
+
+> 정식 도입 전에 한 달간 공급사 청구액과 부서별 합계를 대조해야 합니다. 운영비를 빼고도 절감액이 남는지, 정상 업무가 잘못 차단된 건수는 얼마인지 함께 보겠습니다. 기업의 구매 의향은 조사하지 않았습니다.
+
+확인 자료 · [한국은행 근로자 조사](https://www.bok.or.kr/portal/bbs/B0000347/view.do?menuNo=201106&nttId=11067580)  /  [FinOps Foundation 2026](https://data.finops.org/)  /  [Cloudflare](https://developers.cloudflare.com/ai-gateway/observability/analytics/)  /  [LiteLLM](https://docs.litellm.ai/docs/proxy/multi_tenant_architecture)  /  [요금 구분](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
 
 ## 부록. 로컬 시연과 재실행 방법
 
@@ -543,12 +614,13 @@ Python 3.12 또는 3.13 환경에서 압축을 푼 학번 폴더로 이동합니
 ```text
 python -m pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -q tests/unit
+python scripts/verify_request_path.py
 python scripts/run_live_local.py --demo
 ```
 
 1. `http://127.0.0.1:8000/`에서 **같은 질문 두 번 보내기**를 눌러 첫 요청과 두 번째 요청의 응답 시간과 비용을 비교합니다.
-2. 기능 체험에서 개인정보와 예산 한도 예시를 실행해 두 경우가 서로 다른 단계에서 처리되는지 확인합니다.
-3. 운영 분석에서 부서별 사용량을 확인합니다. 전체 부서는 시연 터미널에 표시된 모의 관리자 키로 볼 수 있습니다. Ctrl+C로 종료하면 임시 원장이 초기화됩니다.
+2. **개인정보 차단 확인**과 **예산 한도 확인**을 누릅니다. **이전 결과**로 돌아가 차단된 단계를 비교합니다.
+3. **운영 분석**에서 이번 달과 이번 체험을 구분합니다. **접속 설정**에 시연용 관리자 키를 입력하면 전체 부서가 보입니다. **운영비를 더해도 이득일까요?**를 열어 월 1만 건과 비교합니다.
 
 ### Terraform을 다시 실행할 때
 
@@ -560,14 +632,14 @@ python scripts/run_live_local.py --demo
 
 ### 수업 자료 및 출처
 
-표 20. 수업 자료별 적용 부분
+표 22. 수업 자료별 적용 부분
 
 | 수업 자료 | 적용한 부분 |
 |---|---|
-| 1주차 실습 5~6쪽, 2주차 실습 11쪽 | VPN 접속과 서버 안팎에서의 상태 확인 |
-| 3주차 이론 5쪽, 4주차 이론 5~6쪽, 5주차 이론 14쪽 | 장애점 분석, 요청 분산과 캐시 적중률 |
-| 6주차 실습 4~6쪽, 7주차 실습 4~5쪽 | 모니터링과 네트워크 경계, 접근 권한 |
+| 1주차 실습 5~6쪽, 2주차 실습 43~46쪽 | VPN 접속과 서버 안팎에서의 상태 확인 |
+| 3주차 이론 5쪽, 4주차 이론 6쪽, 5주차 이론 5·6·14쪽 | 단일 장애점, 요청 분산, 비용과 재사용률 |
+| 6주차 실습 27쪽, 7주차 이론 11쪽과 실습 4~5쪽 | 사용자 관점의 상태 확인, 부서 권한 분리 |
 | 9주차 이론 12·17쪽, 10주차 이론 9쪽 | 변경 계획, 반복 적용과 이미지 빌드 |
-| 13주차 실습 12쪽, 14주차 이론 5·11쪽 | 목표와 측정값 구분, 장애 기록과 복구 시간 |
+| 13주차 실습 12·17~18쪽, 14주차 이론 5·11~13·24쪽 | 목표와 관측값, 복원, 조회와 실행 권한 분리 |
 
 기준 자료는 단국대학교 「인프라 설계 및 구축」 2026학년도 2학기 교안과 기말 과제 안내서입니다. 오픈소스와 시연 제작 도구의 버전·출처·라이선스는 `THIRD_PARTY.md`에 정리했습니다.

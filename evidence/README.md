@@ -20,3 +20,13 @@
 - 앱 한 대에서 캐시를 켰을 때 평균 응답 시간의 감소율은 1 − 288.3028 ÷ 409.3567로 약 29.6%입니다. p95는 467.0986ms에서 461.9918ms로 약 5.11ms 줄었습니다.
 - `k6_baseline.json`과 `k6_improved.json`의 `modelport_mock_cost_usd.values.avg`로 구한 요청당 비용 감소율은 약 31.0%입니다. 월 비용 예상은 [별도 계산](../docs/finops_analysis.md)입니다.
 - `ci_opa_devsecops.txt`는 12월 8일의 초기 검사 기록입니다. 마지막 코드 검사에서는 경보·기록 규칙이 21개입니다. 정책 검증용 모의 계획은 클라우드에 접속하거나 변경을 적용하지 않습니다.
+
+## 사용량을 확인한 경로
+
+- [다섯 요청의 처리 결과](request_path_local.log)는 별도의 로컬 HTTP 시험입니다. 시연 화면과 다른 임시 저장소를 사용했으며, 인사팀 차단을 한 번에 확인하려고 이 시험에서만 한도를 0.000001달러로 정했습니다.
+- [첫 화면](console_start.png), [반복 질문](console_paper_report.png), [차단 결과](console_graphite_live.png), [운영 분석](console_ops_insights.png), [보고서의 부서 상세](console_team_detail.png)는 실제 브라우저에서 기록했습니다. 원화는 1달러당 1,400원으로 가정한 예시입니다.
+- [브라우저 검사 기록](seed_design_dom_audit.json)에는 밝은 화면과 어두운 화면, 좁은 화면에서의 잘림, 관리자 연결 해제 후 늦은 응답, 비용 비교와 다시 보기 검사가 담겨 있습니다. 접속 주소, 키, 개인 식별자는 기록하지 않습니다.
+
+## 공개본의 식별 정보
+
+`terraform_apply.log`와 `terraform_destroy_5vm.log`에서 자원 이름에 붙은 개인 식별 번호만 `REDACTED`로 바꿨습니다. 서버 구분, 시간, 자원 수와 작업 결과는 원본과 같습니다.
