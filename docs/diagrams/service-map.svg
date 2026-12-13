@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="t d"><title id="t">부서별 AI 비용 관리 서비스</title><desc id="d">회사 앱과 AI 사이에서 무엇을 확인할까?. 연결한 업무 앱에서 들어온 요청만 집계합니다. 직원 개인 계정과 PC의 다른 활동은 수집하지 않습니다.</desc>
+<!-- Lucide 0.469.0. ISC and MIT. See docs/licenses/LUCIDE-LICENSE.txt. -->
+<rect x="0" y="0" width="1600" height="1050" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="36" y="13" width="36" height="36" rx="10" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<path d="M45.576 39.28 L45.576 31.0" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M53.856 39.28 L53.856 20.92" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M62.135999999999996 39.28 L62.135999999999996 26.32" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="83" y="40" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="24">Suya AI Desk</text>
+<rect x="882.0" y="15.5" width="128" height="33" rx="16.5" fill="#145BCE" stroke="none" stroke-width="1.4"/>
+<text x="946" y="37.6" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">01   서비스</text>
+<rect x="1020.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1084" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">02   클라우드</text>
+<rect x="1158.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1222" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">03   운영 AI</text>
+<rect x="1296.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1360" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">04   성능 비교</text>
+<rect x="1434.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1498" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">05   이용 흐름</text>
+<path d="M36 66 L1564 66" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="91" width="7" height="45" rx="4" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<text x="59" y="126" fill="#181E27" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">회사 앱과 AI 사이에서</text>
+<text x="418.0" y="126" fill="#145BCE" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">무엇을 확인할까?</text>
+<text x="38" y="164" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">연결한 업무 앱에서 들어온 요청만 집계합니다. 직원 개인 계정과 PC의 다른 활동은 수집하지 않습니다.</text>
+<text x="1561" y="163" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">서비스 구성   ·   2026. 12. 14</text>
+<path d="M36 987 L1564 987" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="1021" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="16">근거   ·   본문 2·4·18·20쪽     /     app/gateway/main.py     /     app/gateway/store.py     /     app/gateway/usage_sync.py</text>
+<text x="1564" y="1022" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="end" font-size="17">설계도   01 / 05</text>
+<text x="317" y="222" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="22">회사에서 연결하는 것</text>
+<text x="1283" y="222" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="22">직원과 관리자가 확인하는 것</text>
+<path d="M298 286 C318 286 322 337 341 337" fill="none" stroke="#181E27" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="264" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="266" width="5" height="40" rx="2.5" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 275.5) scale(0.8750)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" />
+  <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" /></g>
+<text x="86" y="292.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">마케팅팀 · 문서 요약</text>
+<path d="M298 337 C318 337 322 337 341 337" fill="none" stroke="#181E27" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="315" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="317" width="5" height="40" rx="2.5" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 326.5) scale(0.8750)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="m5 12-3 3 3 3" />
+  <path d="m9 18 3-3-3-3" /></g>
+<text x="86" y="343.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">개발팀 · 코드 검토</text>
+<path d="M298 388 C318 388 322 337 341 337" fill="none" stroke="#181E27" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="366" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="368" width="5" height="40" rx="2.5" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 377.5) scale(0.8750)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></g>
+<text x="86" y="394.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">재무팀 · 보고서 정리</text>
+<path d="M602 337 C635 337 624 504 657 504" fill="none" stroke="#181E27" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="341" y="287" width="261" height="100" rx="13" fill="#FFFFFF" stroke="#181E27" stroke-width="2"/>
+<rect x="357" y="314.0" width="46" height="46" rx="10" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
+<g transform="translate(366.2 323.2) scale(1.1500)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+  <path d="M10 6h4" />
+  <path d="M10 10h4" />
+  <path d="M10 14h4" />
+  <path d="M10 18h4" /></g>
+<text x="417" y="333.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">사내 업무 앱</text>
+<text x="417" y="359.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">질문과 부서 키</text>
+<circle cx="344" cy="291" r="17" fill="#181E27" stroke="white" stroke-width="3"/>
+<text x="344" y="296.44" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="14">A</text>
+<path d="M298 488 C318 488 322 539 341 539" fill="none" stroke="#145BCE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="466" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="468" width="5" height="40" rx="2.5" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 477.5) scale(0.8750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></g>
+<text x="86" y="494.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">부서별 접근 권한</text>
+<path d="M298 539 C318 539 322 539 341 539" fill="none" stroke="#145BCE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="517" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="519" width="5" height="40" rx="2.5" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 528.5) scale(0.8750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <path d="M7 8h8" />
+  <path d="M7 12h10" />
+  <path d="M7 16h6" /></g>
+<text x="86" y="545.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">개인정보 형식</text>
+<path d="M298 590 C318 590 322 539 341 539" fill="none" stroke="#145BCE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="568" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="570" width="5" height="40" rx="2.5" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 579.5) scale(0.8750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></g>
+<text x="86" y="596.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">이번 달 예산</text>
+<path d="M602 539 C635 539 624 539 657 539" fill="none" stroke="#145BCE" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="341" y="489" width="261" height="100" rx="13" fill="#FFFFFF" stroke="#145BCE" stroke-width="2"/>
+<rect x="357" y="516.0" width="46" height="46" rx="10" fill="#EDF4FF" stroke="none" stroke-width="1.5"/>
+<g transform="translate(366.2 525.2) scale(1.1500)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" /></g>
+<text x="417" y="535.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">사용 기준</text>
+<text x="417" y="561.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">검사할 항목과 한도</text>
+<circle cx="344" cy="493" r="17" fill="#145BCE" stroke="white" stroke-width="3"/>
+<text x="344" y="498.44" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="14">B</text>
+<path d="M298 690 C318 690 322 741 341 741" fill="none" stroke="#087855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="668" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="670" width="5" height="40" rx="2.5" fill="#087855" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 679.5) scale(0.8750)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+  <path d="M3 12A9 3 0 0 0 21 12" /></g>
+<text x="86" y="696.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">같은 부서의 저장 답변</text>
+<path d="M298 741 C318 741 322 741 341 741" fill="none" stroke="#087855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="719" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="721" width="5" height="40" rx="2.5" fill="#087855" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 730.5) scale(0.8750)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" /></g>
+<text x="86" y="747.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">주력 모델</text>
+<path d="M298 792 C318 792 322 741 341 741" fill="none" stroke="#087855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="770" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="37" y="772" width="5" height="40" rx="2.5" fill="#087855" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 781.5) scale(0.8750)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="16" height="16" x="4" y="4" rx="2" />
+  <rect width="6" height="6" x="9" y="9" rx="1" />
+  <path d="M15 2v2" />
+  <path d="M15 20v2" />
+  <path d="M2 15h2" />
+  <path d="M2 9h2" />
+  <path d="M20 15h2" />
+  <path d="M20 9h2" />
+  <path d="M9 2v2" />
+  <path d="M9 20v2" /></g>
+<text x="86" y="798.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">장애 시 경량 모델</text>
+<path d="M602 741 C635 741 624 574 657 574" fill="none" stroke="#087855" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="341" y="691" width="261" height="100" rx="13" fill="#FFFFFF" stroke="#087855" stroke-width="2"/>
+<rect x="357" y="718.0" width="46" height="46" rx="10" fill="#EBF8F2" stroke="none" stroke-width="1.5"/>
+<g transform="translate(366.2 727.2) scale(1.1500)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" />
+  <path d="m7 16.5-4.74-2.85" />
+  <path d="m7 16.5 5-3" />
+  <path d="M7 16.5v5.17" />
+  <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" />
+  <path d="m17 16.5-5-3" />
+  <path d="m17 16.5 4.74-2.85" />
+  <path d="M17 16.5v5.17" />
+  <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" />
+  <path d="M12 8 7.26 5.15" />
+  <path d="m12 8 4.74-2.85" />
+  <path d="M12 13.5V8" /></g>
+<text x="417" y="737.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">응답 수단</text>
+<text x="417" y="763.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">새 호출이 필요한지 판단</text>
+<circle cx="344" cy="695" r="17" fill="#087855" stroke="white" stroke-width="3"/>
+<text x="344" y="700.44" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="14">C</text>
+<path d="M1259 337 C1279 337 1284 286 1303 286" fill="none" stroke="#181E27" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="264" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="266" width="5" height="40" rx="2.5" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 275.5) scale(0.8750)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  <path d="M13 8H7" />
+  <path d="M17 12H7" /></g>
+<text x="1352" y="292.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">질문에 대한 답변</text>
+<path d="M1259 337 C1279 337 1284 337 1303 337" fill="none" stroke="#181E27" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="315" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="317" width="5" height="40" rx="2.5" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 326.5) scale(0.8750)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m2 9 3-3 3 3" />
+  <path d="M13 18H7a2 2 0 0 1-2-2V6" />
+  <path d="m22 15-3 3-3-3" />
+  <path d="M11 6h6a2 2 0 0 1 2 2v10" /></g>
+<text x="1352" y="343.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">이전 답변 재사용 여부</text>
+<path d="M1259 337 C1279 337 1284 388 1303 388" fill="none" stroke="#181E27" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="366" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="368" width="5" height="40" rx="2.5" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 377.5) scale(0.8750)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" /></g>
+<text x="1352" y="394.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">거절 사유와 수정 방법</text>
+<path d="M943 504 C976 504 965 337 998 337" fill="none" stroke="#181E27" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="998" y="287" width="261" height="100" rx="13" fill="#FFFFFF" stroke="#181E27" stroke-width="2"/>
+<rect x="1014" y="314.0" width="46" height="46" rx="10" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1023.2 323.2) scale(1.1500)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="8" r="5" />
+  <path d="M20 21a8 8 0 0 0-16 0" /></g>
+<text x="1074" y="333.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">직원</text>
+<text x="1074" y="359.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">처리 결과를 바로 확인</text>
+<circle cx="1001" cy="291" r="17" fill="#181E27" stroke="white" stroke-width="3"/>
+<text x="1001" y="296.44" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="14">D</text>
+<path d="M1259 539 C1279 539 1284 488 1303 488" fill="none" stroke="#145BCE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="466" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="468" width="5" height="40" rx="2.5" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 477.5) scale(0.8750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 3v16a2 2 0 0 0 2 2h16" />
+  <path d="m19 9-5 5-4-4-3 3" /></g>
+<text x="1352" y="494.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">요청과 토큰 수</text>
+<path d="M1259 539 C1279 539 1284 539 1303 539" fill="none" stroke="#145BCE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="517" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="519" width="5" height="40" rx="2.5" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 528.5) scale(0.8750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></g>
+<text x="1352" y="545.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">사용액과 남은 예산</text>
+<path d="M1259 539 C1279 539 1284 590 1303 590" fill="none" stroke="#145BCE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="568" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="570" width="5" height="40" rx="2.5" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 579.5) scale(0.8750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="M12 8v4" />
+  <path d="M12 16h.01" /></g>
+<text x="1352" y="596.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">전송 전 차단 건수</text>
+<path d="M943 539 C976 539 965 539 998 539" fill="none" stroke="#145BCE" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="998" y="489" width="261" height="100" rx="13" fill="#FFFFFF" stroke="#145BCE" stroke-width="2"/>
+<rect x="1014" y="516.0" width="46" height="46" rx="10" fill="#EDF4FF" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1023.2 525.2) scale(1.1500)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 3v16a2 2 0 0 0 2 2h16" />
+  <path d="M18 17V9" />
+  <path d="M13 17V5" />
+  <path d="M8 17v-3" /></g>
+<text x="1074" y="535.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">부서 관리자</text>
+<text x="1074" y="561.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">우리 팀의 이용 현황</text>
+<circle cx="1001" cy="493" r="17" fill="#145BCE" stroke="white" stroke-width="3"/>
+<text x="1001" y="498.44" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="14">E</text>
+<path d="M1259 741 C1279 741 1284 690 1303 690" fill="none" stroke="#087855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="668" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="670" width="5" height="40" rx="2.5" fill="#087855" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 679.5) scale(0.8750)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /></g>
+<text x="1352" y="696.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">서버 상태와 오류</text>
+<path d="M1259 741 C1279 741 1284 741 1303 741" fill="none" stroke="#087855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="719" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="721" width="5" height="40" rx="2.5" fill="#087855" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 730.5) scale(0.8750)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" x2="14" y1="2" y2="2" />
+  <line x1="12" x2="15" y1="14" y2="11" />
+  <circle cx="12" cy="14" r="8" /></g>
+<text x="1352" y="747.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">응답 지연과 처리량</text>
+<path d="M1259 741 C1279 741 1284 792 1303 792" fill="none" stroke="#087855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1303" y="770" width="261" height="44" rx="8" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.3"/>
+<rect x="1303" y="772" width="5" height="40" rx="2.5" fill="#087855" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1319 781.5) scale(0.8750)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 21a8 8 0 0 1 13.292-6" />
+  <circle cx="10" cy="8" r="5" />
+  <path d="m16 19 2 2 4-4" /></g>
+<text x="1352" y="798.12" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">진단과 조치 승인</text>
+<path d="M943 574 C976 574 965 741 998 741" fill="none" stroke="#087855" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="998" y="691" width="261" height="100" rx="13" fill="#FFFFFF" stroke="#087855" stroke-width="2"/>
+<rect x="1014" y="718.0" width="46" height="46" rx="10" fill="#EBF8F2" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1023.2 727.2) scale(1.1500)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></g>
+<text x="1074" y="737.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">운영 담당자</text>
+<text x="1074" y="763.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">서비스 이상 여부</text>
+<circle cx="1001" cy="695" r="17" fill="#087855" stroke="white" stroke-width="3"/>
+<text x="1001" y="700.44" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="14">F</text>
+<rect x="657" y="389" width="286" height="300" rx="24" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<rect x="779" y="422" width="42" height="42" rx="10" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<path d="M790.172 452.66 L790.172 443.0" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M799.832 452.66 L799.832 431.24" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M809.492 452.66 L809.492 437.54" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="800" y="507" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="31">Suya AI Desk</text>
+<text x="800" y="548" fill="#DEE9FF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="21">부서별 AI 게이트웨이</text>
+<path d="M692 576 L908 576" fill="none" stroke="#515E71" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="800" y="615" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">권한과 예산을 확인하고</text>
+<text x="800" y="644" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">처리 결과를 기록합니다</text>
+<rect x="36" y="865" width="1528" height="94" rx="13" fill="#F4F6F9" stroke="none" stroke-width="1.5"/>
+<circle cx="81" cy="912" r="21" fill="#181E27" stroke="white" stroke-width="3"/>
+<text x="81" y="918.72" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="18">1</text>
+<text x="115" y="920" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="22">부서 확인</text>
+<g transform="translate(261 900) scale(1.0000)" stroke="#526173" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<circle cx="332" cy="912" r="21" fill="#145BCE" stroke="white" stroke-width="3"/>
+<text x="332" y="918.72" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="18">2</text>
+<text x="366" y="920" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="22">개인정보 검사</text>
+<g transform="translate(512 900) scale(1.0000)" stroke="#526173" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<circle cx="583" cy="912" r="21" fill="#087855" stroke="white" stroke-width="3"/>
+<text x="583" y="918.72" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="18">3</text>
+<text x="617" y="920" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="22">저장 답변 확인</text>
+<g transform="translate(763 900) scale(1.0000)" stroke="#526173" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<circle cx="834" cy="912" r="21" fill="#AF5A07" stroke="white" stroke-width="3"/>
+<text x="834" y="918.72" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="18">4</text>
+<text x="868" y="920" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="22">비용 예약</text>
+<g transform="translate(1014 900) scale(1.0000)" stroke="#526173" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<circle cx="1085" cy="912" r="21" fill="#181E27" stroke="white" stroke-width="3"/>
+<text x="1085" y="918.72" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="18">5</text>
+<text x="1119" y="920" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="22">AI 호출·정산</text>
+<rect x="1251.5" y="890.5" width="285" height="43" rx="21.5" fill="#FFFFFF" stroke="#087855" stroke-width="1.4"/>
+<text x="1394" y="918.3" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="18">재사용 시 4·5단계 생략</text>
+</svg>

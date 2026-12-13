@@ -5,11 +5,12 @@ Implements W14 AIOps least-privilege separation using `pydantic-ai-slim` (MIT):
    - `inspect_cluster_health`
    - `inspect_finops_ledger`
    - `inspect_security_signals`
+   - `search_ops_second_brain`
 2. Mutating remediation tools (`@agent.tool(requires_approval=True)`) NEVER execute
    automatically — PydanticAI halts execution and emits `DeferredToolRequests`,
    impossible to bypass via prompt injection. Operators review validated arguments
    and resume via `DeferredToolResults(approvals={tool_call_id: True|False})`.
-3. `UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`
+3. `UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=12000)`
    caps agent loop spend and prevents runaway tool recursion.
 
 Supports both:

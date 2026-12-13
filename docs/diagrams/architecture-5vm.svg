@@ -1,211 +1,178 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 820" width="1160" height="820" role="img" aria-label="Suya AI Desk Solid Cloud 5-VM HA 3-Tier Infrastructure Architecture with PG16 Streaming Replication and W07 Encryption Boundary">
-  <defs>
-    <style>
-      .bg { fill: #FFFFFF; }
-      .frame { fill: #F8FAFC; stroke: #94A3B8; stroke-width: 1.5; stroke-dasharray: 7 4; rx: 12; }
-      .zone { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.5; rx: 10; }
-      .node { fill: #FFFFFF; stroke: #334155; stroke-width: 1.6; rx: 10; }
-      .node-data { fill: #FFFBF7; stroke: #C2410C; stroke-width: 1.6; rx: 10; }
-      .node-standby { fill: #FFFBF7; stroke: #EA580C; stroke-width: 1.6; stroke-dasharray: 6 3; rx: 10; }
-      .node-ops { fill: #F5F8FF; stroke: #135FCD; stroke-width: 1.6; rx: 10; }
-      .vr { fill: #1E293B; stroke: #0F172A; stroke-width: 1.6; rx: 10; }
-      .vip { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.6; rx: 8; }
-      .badge-vpn { fill: #EFF6FF; stroke: #135FCD; stroke-width: 1.2; rx: 8; }
-      .badge-user { fill: #EFFAF4; stroke: #00745F; stroke-width: 1.2; rx: 8; }
-      .badge-deny { fill: #FEF2F2; stroke: #CA1D13; stroke-width: 1.1; rx: 6; }
-      .badge-ok { fill: #EFFAF4; stroke: #00745F; stroke-width: 1.2; rx: 8; }
-      .pill { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; rx: 10; }
-      .title { font: 700 20px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
-      .sub { font: 400 12px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #555D6D; }
-      .h2 { font: 700 13.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
-      .h2-inv { font: 700 13.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #F8FAFC; }
-      .txt { font: 400 11.5px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #334155; }
-      .txt-inv { font: 400 11px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #CBD5E1; }
-      .pill-txt { font: 600 11px "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif; fill: #142536; }
-      .mono { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #135FCD; }
-      .mono-ok { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #00745F; }
-      .mono-warn { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #9A3412; }
-      .mono-inv { font: 600 11px "Consolas", "JetBrains Mono", monospace; fill: #FDE68A; }
-      .arrow { stroke: #334155; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
-      .arrow-blue { stroke: #135FCD; stroke-width: 1.8; fill: none; marker-end: url(#arr-blue); }
-      .arrow-green { stroke: #00745F; stroke-width: 1.8; fill: none; marker-end: url(#arr-green); }
-      .arrow-vrrp { stroke: #B45309; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; }
-      .arrow-wal { stroke: #C2410C; stroke-width: 2.0; stroke-dasharray: 6 3; fill: none; marker-end: url(#arr-wal); }
-      .arrow-egress { stroke: #00745F; stroke-width: 1.8; stroke-dasharray: 5 3; fill: none; marker-end: url(#arr-green); }
-    </style>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-    </marker>
-    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#135FCD"/>
-    </marker>
-    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#00745F"/>
-    </marker>
-    <marker id="arr-wal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C2410C"/>
-    </marker>
-  </defs>
-
-  <rect class="bg" width="1160" height="820"/>
-
-  <!-- Header with Cobalt Bar -->
-  <rect x="32" y="22" width="6" height="38" rx="3" fill="#135FCD"/>
-  <text x="48" y="38" class="title">Suya AI Desk — Solid Cloud 5-VM HA 3계층 인프라 구성도 (Edge 이중화 + PG16 스트리밍 복제)</text>
-  <text x="48" y="57" class="sub">Zone: DKU (Apache CloudStack ~&gt; 0.5.0) | 총 자원: 5 VMs · 8 vCPU / 16 GiB / 100 GiB (OPA R4 &lt;= 5 VMs 통과) | host-mode UFW 동-서 망분리</text>
-
-  <!-- Dual Path Entry Stacked cleanly on Left (Zero line overlap!) -->
-  <rect x="32" y="74" width="270" height="44" class="badge-user"/>
-  <text x="44" y="93" class="h2">사용자 서비스 경로 (W01)</text>
-  <text x="44" y="110" class="mono-ok">SDK · 웹콘솔 · k6 → HTTPS :443 (TLS 1.3)</text>
-
-  <rect x="32" y="124" width="270" height="44" class="badge-vpn"/>
-  <text x="44" y="143" class="h2">운영자 관리 경로 (VPN 10.8.0.0/24)</text>
-  <text x="44" y="160" class="mono">SSH :2201~2205 · Grafana :3000</text>
-
-  <!-- Virtual Router -->
-  <rect x="412" y="78" width="414" height="84" class="vr"/>
-  <text x="428" y="102" class="h2-inv">Solid Cloud Virtual Router (사설 NAT 10.0.1.105)</text>
-  <text x="428" y="123" class="txt-inv">Ingress: VPN 대역(10.8/10.0)만 허용 (0.0.0.0/0 금지 · OPA R1/R2)</text>
-  <text x="428" y="145" class="mono-inv">PF: 443→.10 | 8443→.11 | 3000→.30 | 2201..2205→22</text>
-
-  <!-- Egress Policy Box -->
-  <rect x="906" y="78" width="222" height="84" class="badge-ok"/>
-  <text x="920" y="102" class="h2">Egress 방화벽 (S4)</text>
-  <text x="920" y="123" class="txt">허용: TCP 80/443, UDP 53, ICMP</text>
-  <text x="920" y="145" class="mono-ok">비인가 TCP 25 실측 차단</text>
-
-  <line x1="302" y1="96" x2="410" y2="96" class="arrow-green"/>
-  <rect x="314" y="85" width="84" height="20" class="pill"/>
-  <text x="356" y="99" text-anchor="middle" class="pill-txt">HTTPS 요청</text>
-
-  <line x1="302" y1="146" x2="410" y2="146" class="arrow-blue"/>
-  <rect x="318" y="135" width="76" height="20" class="pill"/>
-  <text x="356" y="149" text-anchor="middle" class="pill-txt">VPN 관제</text>
-
-  <line x1="826" y1="120" x2="904" y2="120" class="arrow-egress"/>
-  <rect x="836" y="96" width="58" height="19" class="pill"/>
-  <text x="865" y="109" text-anchor="middle" class="pill-txt">반출통제</text>
-
-  <!-- Isolated Network Outer Frame -->
-  <rect x="32" y="190" width="1096" height="544" class="frame"/>
-  <text x="50" y="212" class="h2">Isolated Network (192.168.10.0/24) — DefaultIsolatedNetworkOfferingWithSourceNatService</text>
-  <text x="50" y="229" class="sub">securitygroupsenabled = false 대응: 5대 전 VM Docker Compose network_mode: host 적용 → 각 VM의 UFW가 동-서(East-West) 방화벽 수행</text>
-
-  <!-- VR down arrows to Edge (routed right and left cleanly without crossing text) -->
-  <path d="M 550 162 L 550 176 L 370 176 L 370 270" class="arrow-green"/>
-  <rect x="410" y="166" width="104" height="20" class="pill"/>
-  <text x="462" y="180" text-anchor="middle" class="pill-txt">포트포워딩 :443</text>
-
-  <path d="M 710 162 L 710 176 L 893 176 L 893 270" class="arrow-blue"/>
-  <rect x="756" y="166" width="100" height="20" class="pill"/>
-  <text x="806" y="180" text-anchor="middle" class="pill-txt">보조 :8443 / SSH</text>
-
-  <!-- Tier 1: Edge & App HA -->
-  <rect x="50" y="236" width="1060" height="168" class="zone"/>
-  <text x="66" y="257" class="h2">Tier 1 · Edge &amp; App 이중화 계층 (Active-Standby VIP .100 + Active-Active Nginx L7 분산)</text>
-
-  <!-- VM1 -->
-  <rect x="68" y="270" width="398" height="122" class="node"/>
-  <text x="82" y="291" class="h2">VM1 · edge-app-1</text>
-  <text x="330" y="291" class="mono">Medium (2C / 4 GiB)</text>
-  <text x="82" y="309" class="mono">192.168.10.10 | SSH :2201 | HTTPS :443 (내부/외부)</text>
-  <text x="82" y="328" class="txt">• Nginx TLS 1.2/1.3 종료 + L7 LB(.10/.11) + limit_req</text>
-  <text x="82" y="345" class="txt">• Keepalived MASTER (prio 110, 로컬 nginx+gw 이중 점검)</text>
-  <text x="82" y="362" class="txt">• FastAPI Gateway #1 (:8000, USER 10001, PG 멀티호스트 탐색)</text>
-  <text x="82" y="380" class="mono-warn">UFW: 22(VPN/VR), 80/443, 8000(.10/.11/.30), 9100(.30), VRRP 112</text>
-
-  <!-- VIP Badge -->
-  <rect x="498" y="298" width="164" height="66" class="vip"/>
-  <text x="580" y="320" text-anchor="middle" class="h2">Keepalived VIP</text>
-  <text x="580" y="339" text-anchor="middle" class="mono-warn">192.168.10.100:443</text>
-  <text x="580" y="355" text-anchor="middle" class="sub">VRRP 전환 (/healthz 55/55)</text>
-  <line x1="466" y1="331" x2="498" y2="331" class="arrow-vrrp"/>
-  <line x1="662" y1="331" x2="694" y2="331" class="arrow-vrrp"/>
-
-  <!-- VM2 -->
-  <rect x="694" y="270" width="398" height="122" class="node"/>
-  <text x="708" y="291" class="h2">VM2 · edge-app-2</text>
-  <text x="956" y="291" class="mono">Medium (2C / 4 GiB)</text>
-  <text x="708" y="309" class="mono">192.168.10.11 | SSH :2202 | 내부 :443 (외부 PF :8443)</text>
-  <text x="708" y="328" class="txt">• Nginx TLS 1.2/1.3 종료 + L7 LB(.10/.11) + limit_req</text>
-  <text x="708" y="345" class="txt">• Keepalived BACKUP (prio 100, MASTER 장애 시 VIP 자동 승계)</text>
-  <text x="708" y="362" class="txt">• FastAPI Gateway #2 (:8000, USER 10001, PG 멀티호스트 탐색)</text>
-  <text x="708" y="380" class="mono-warn">UFW: 22(VPN/VR), 80/443, 8000(.10/.11/.30), 9100(.30), VRRP 112</text>
-
-  <!-- Orthogonal East-West Bus (Zero crossing lines!) -->
-  <line x1="234" y1="392" x2="234" y2="460" class="arrow"/>
-  <rect x="140" y="407" width="188" height="20" class="pill"/>
-  <text x="234" y="421" text-anchor="middle" class="pill-txt">예산 잠금(:5432) · 캐시(:6379)</text>
-
-  <path d="M 580 404 L 580 460" class="arrow"/>
-  <rect x="492" y="407" width="176" height="20" class="pill"/>
-  <text x="580" y="421" text-anchor="middle" class="pill-txt">승격 시 자동 재연결(:5432)</text>
-
-  <line x1="948" y1="392" x2="948" y2="432" class="arrow-blue"/>
-  <rect x="854" y="407" width="188" height="20" class="pill"/>
-  <text x="948" y="421" text-anchor="middle" class="pill-txt">추론(:8001/8002) · 메트릭 수집</text>
-
-  <!-- Tier 2: Data HA (Primary + Streaming Standby) -->
-  <rect x="50" y="434" width="724" height="284" class="zone"/>
-  <text x="66" y="454" class="h2">Tier 2 · 비공개 데이터 이중화 계층 (PostgreSQL 16 스트리밍 복제 · 외부 포트포워딩 0건 OPA R2)</text>
-
-  <!-- VM3 Data Primary -->
-  <rect x="66" y="464" width="332" height="240" class="node-data"/>
-  <text x="80" y="486" class="h2">VM3 · data-core-1 (Primary)</text>
-  <text x="290" y="486" class="mono-warn">Small (1C / 2 GiB)</text>
-  <text x="80" y="505" class="mono-warn">192.168.10.20 | SSH :2203 (내부 전용)</text>
-  <text x="80" y="525" class="txt">• PostgreSQL 16 Primary (:5432)</text>
-  <text x="88" y="541" class="txt">wal_level=replica · wal_keep_size=512MB</text>
-  <text x="88" y="557" class="txt">FOR UPDATE 예산 원장 · append-only audit_logs</text>
-  <text x="88" y="573" class="txt">최소권한: modelport_app / _monitor / _repl</text>
-  <text x="80" y="593" class="txt">• Redis 7 (:6379): 부서 격리 캐시 (TTL 600s)</text>
-  <text x="88" y="609" class="txt">단일 노드 잔여 한계 → 장애 시 BYPASS 우회</text>
-  <text x="80" y="629" class="txt">• 백업 cron: scripts/backup.sh (.sql.gz/.sha256)</text>
-  <rect x="80" y="646" width="304" height="44" class="badge-deny"/>
-  <text x="88" y="664" class="mono-warn">UFW: 5432(.10/.11/.21/.30) · 6379(.10/.11/.30)</text>
-  <text x="88" y="681" class="mono-warn">Exporters(:9100/:9187/:9121) → .30만 허용</text>
-
-  <!-- WAL Streaming Arrow Primary -> Standby -->
-  <line x1="398" y1="560" x2="442" y2="560" class="arrow-wal"/>
-  <rect x="397" y="530" width="46" height="20" class="pill"/>
-  <text x="420" y="544" text-anchor="middle" class="pill-txt">WAL</text>
-  <text x="420" y="577" text-anchor="middle" class="sub">비동기</text>
-
-  <!-- VM5 Data Standby -->
-  <rect x="444" y="464" width="314" height="240" class="node-standby"/>
-  <text x="458" y="486" class="h2">VM5 · data-core-2 (Standby)</text>
-  <text x="652" y="486" class="mono-warn">Small (1C / 2 GiB)</text>
-  <text x="458" y="505" class="mono-warn">192.168.10.21 | SSH :2205 (내부 전용)</text>
-  <text x="458" y="525" class="txt">• PostgreSQL 16 Hot Streaming Standby</text>
-  <text x="466" y="541" class="txt">pg_basebackup -Fp -Xs -R 부트스트랩</text>
-  <text x="466" y="557" class="txt">pg_hba: 192.168.10.21/32 scram-sha-256</text>
-  <text x="466" y="573" class="txt">실시간 WAL 재생 (replay_lag_bytes = 0)</text>
-  <text x="458" y="593" class="txt">• 장애 승격(4s) &amp; 게이트웨이 무재기동 복구(12s)</text>
-  <text x="466" y="609" class="txt">SELECT pg_promote(true, 60) → Read-Write</text>
-  <text x="466" y="625" class="txt">psycopg 3 target_session_attrs=read-write</text>
-  <rect x="458" y="646" width="286" height="44" class="badge-deny"/>
-  <text x="466" y="664" class="mono-warn">UFW: 5432(.10/.11/.20/.30) · 22(VPN/VR)</text>
-  <text x="466" y="681" class="mono-warn">Exporters(:9100/:9187) → .30만 허용</text>
-
-  <!-- Tier 3: Model & Ops -->
-  <rect x="790" y="434" width="320" height="284" class="node-ops"/>
-  <text x="806" y="458" class="h2">Tier 3 · VM4 · model-ops-1</text>
-  <text x="806" y="477" class="mono">Medium (2C / 4 GiB) · 192.168.10.30</text>
-  <text x="806" y="495" class="mono">SSH :2204 | Grafana :3000 (VPN 전용)</text>
-  <text x="806" y="517" class="txt">• 모의 AI 업스트림 (합성 단가 · 0원 부하 실험)</text>
-  <text x="814" y="533" class="txt">mock-frontier (:8001, $3.00/1M) + 장애 주입</text>
-  <text x="814" y="549" class="txt">mock-sllm (:8002, $0.40/1M) 자동 폴백 대상</text>
-  <text x="806" y="570" class="txt">• Prometheus (:9090): 5-VM 13타깃 수집(13/13 up)</text>
-  <text x="814" y="586" class="txt">21규칙 (Fast 14.4x / Slow 6x Burn · PII/Auth)</text>
-  <text x="806" y="607" class="txt">• Grafana (:3000): 5섹션 29패널(34블록) AX 포털</text>
-  <text x="806" y="625" class="txt">• k6 부하/보안 검증기 (Closed/Open/2x2/CPU/S4)</text>
-  <rect x="806" y="646" width="288" height="44" class="badge-vpn"/>
-  <text x="814" y="664" class="mono">UFW: 8001/8002(.10/.11) · 3000(VPN만)</text>
-  <text x="814" y="681" class="mono">잔여 한계: 실습 단일 관측(상용 시 이중화 분리)</text>
-
-  <!-- W07 Encryption Boundary & Line Legend Footer -->
-  <rect x="32" y="748" width="1096" height="54" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="48" y="769" class="h2">W07 암호화 경계 및 선 범례 (실선 = 기본 요청·수집 흐름 | 점선 = VRRP·비동기 WAL 복제·Egress 반출 통제)</text>
-  <text x="48" y="789" class="txt">외부/VPN 구간 암호화: HTTPS(TLS 1.2/1.3) · SSH(Ed25519 키 전용) | 격리망(192.168.10.0/24): HTTP :8000/:8001/:8002 · PG :5432(scram-sha-256) · Redis :6379(requirepass) UFW 격리</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="t d"><title id="t">Solid Cloud 인프라 아키텍처</title><desc id="d">Solid Cloud 서버 5대, 가상 IP는 내부에서만 전환. 외부 443과 8443은 각각 다른 서버로 연결됩니다. 두 앱 모두 평소에는 주 DB에 쓰고, 승격 후에는 대기 DB에 씁니다.</desc>
+<!-- Lucide 0.469.0. ISC and MIT. See docs/licenses/LUCIDE-LICENSE.txt. -->
+<rect x="0" y="0" width="1600" height="1050" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="36" y="13" width="36" height="36" rx="10" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<path d="M45.576 39.28 L45.576 31.0" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M53.856 39.28 L53.856 20.92" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M62.135999999999996 39.28 L62.135999999999996 26.32" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="83" y="40" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="24">Suya AI Desk</text>
+<rect x="882.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="946" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">01   서비스</text>
+<rect x="1020.0" y="15.5" width="128" height="33" rx="16.5" fill="#145BCE" stroke="none" stroke-width="1.4"/>
+<text x="1084" y="37.6" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">02   클라우드</text>
+<rect x="1158.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1222" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">03   운영 AI</text>
+<rect x="1296.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1360" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">04   성능 비교</text>
+<rect x="1434.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1498" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">05   이용 흐름</text>
+<path d="M36 66 L1564 66" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="91" width="7" height="45" rx="4" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<text x="59" y="126" fill="#181E27" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">Solid Cloud 서버 5대,</text>
+<text x="466.0" y="126" fill="#145BCE" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">가상 IP는 내부에서만 전환</text>
+<text x="38" y="164" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">외부 443과 8443은 각각 다른 서버로 연결됩니다. 두 앱 모두 평소에는 주 DB에 쓰고, 승격 후에는 대기 DB에 씁니다.</text>
+<text x="1561" y="163" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">Solid Cloud  ·  2026. 12. 09</text>
+<path d="M36 987 L1564 987" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="1021" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="16">근거   ·   본문 3·5·11·12쪽     /     terraform/network.tf     /     config/nginx     /     config/keepalived     /     evidence/pg_replication_failover.log</text>
+<text x="1564" y="1022" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="end" font-size="17">설계도   02 / 05</text>
+<text x="38" y="222" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">접속 경로 · 고정 포트와 내부 IP</text>
+<text x="465" y="222" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">요청 처리  ·  2대</text>
+<text x="1076" y="222" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">저장과 복제  ·  2대</text>
+<text x="1562" y="222" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="end" font-size="18">전체  8 vCPU  /  16 GiB</text>
+<rect x="456" y="270" width="498" height="438" rx="17" fill="#EDF4FF" stroke="#145BCE" stroke-width="1.9" stroke-dasharray="7 6"/>
+<rect x="473" y="254" width="215.0" height="32" rx="7" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<text x="580.5" y="276" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="17">내부 전환   /   Keepalived</text>
+<rect x="1070" y="270" width="494" height="438" rx="17" fill="#EBF8F2" stroke="#087855" stroke-width="1.9" stroke-dasharray="7 6"/>
+<rect x="1087" y="254" width="163.0" height="32" rx="7" fill="#087855" stroke="none" stroke-width="1.5"/>
+<text x="1168.5" y="276" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="17">외부 직접 접속 차단</text>
+<rect x="36" y="312" width="292" height="116" rx="13" fill="#FFFFFF" stroke="#181E27" stroke-width="2"/>
+<rect x="52" y="347.0" width="46" height="46" rx="10" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
+<g transform="translate(61.2 356.2) scale(1.1500)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" /></g>
+<text x="112" y="366.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">사내 앱</text>
+<text x="112" y="392.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">기본 HTTPS 주소</text>
+<path d="M328 370 L446.0 370.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M455 370 L445.0 364.4 L445.0 375.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="345.0" y="356.5" width="93" height="27" rx="13.5" fill="#FFFFFF" stroke="#181E27" stroke-width="1.4"/>
+<text x="391.5" y="375.95" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="17">443 고정</text>
+<rect x="481" y="304" width="448" height="132" rx="12" fill="#FFFFFF" stroke="#145BCE" stroke-width="1.8"/>
+<g transform="translate(500 326) scale(1.1667)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" /></g>
+<text x="541" y="349" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="23">VM 01    요청 서버 1</text>
+<text x="911" y="348" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">2 vCPU · 4 GiB</text>
+<path d="M500 366 L910 366" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="501" y="406" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">Nginx</text>
+<text x="589" y="406" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">두 앱에 분산</text>
+<g transform="translate(721 386) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<text x="761" y="406" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">FastAPI</text>
+<rect x="36" y="553" width="292" height="116" rx="13" fill="#FFFFFF" stroke="#181E27" stroke-width="2"/>
+<rect x="52" y="588.0" width="46" height="46" rx="10" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
+<g transform="translate(61.2 597.2) scale(1.1500)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="6" cy="19" r="3" />
+  <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+  <circle cx="18" cy="5" r="3" /></g>
+<text x="112" y="607.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">대체 접속</text>
+<text x="112" y="633.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">사용자가 주소 변경</text>
+<path d="M328 611 L446.0 611.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M455 611 L445.0 605.4 L445.0 616.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="339.5" y="597.5" width="104" height="27" rx="13.5" fill="#FFFFFF" stroke="#181E27" stroke-width="1.4"/>
+<text x="391.5" y="616.95" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="17">8443 고정</text>
+<rect x="481" y="545" width="448" height="132" rx="12" fill="#FFFFFF" stroke="#145BCE" stroke-width="1.8"/>
+<g transform="translate(500 567) scale(1.1667)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" /></g>
+<text x="541" y="590" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="23">VM 02    요청 서버 2</text>
+<text x="911" y="589" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">2 vCPU · 4 GiB</text>
+<path d="M500 607 L910 607" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="501" y="647" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">Nginx</text>
+<text x="589" y="647" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">두 앱에 분산</text>
+<g transform="translate(721 627) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<text x="761" y="647" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">FastAPI</text>
+<rect x="36" y="450" width="292" height="82" rx="13" fill="#FFFFFF" stroke="#145BCE" stroke-width="2"/>
+<rect x="52" y="471.5" width="39" height="39" rx="10" fill="#EDF4FF" stroke="none" stroke-width="1.5"/>
+<g transform="translate(59.8 479.3) scale(0.9750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m12 14 4-4" />
+  <path d="M3.34 19a10 10 0 1 1 17.32 0" /></g>
+<text x="105" y="487.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">내부 부하 시험</text>
+<text x="105" y="513.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">VM 05에서 k6 실행</text>
+<path d="M328 491 L447.0 491.0" fill="none" stroke="#145BCE" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M456 491 L446.0 485.4 L446.0 496.6 Z" fill="#145BCE" stroke="#145BCE" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="351.5" y="477.5" width="81" height="27" rx="13.5" fill="#FFFFFF" stroke="#145BCE" stroke-width="1.4"/>
+<text x="392.0" y="496.6" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">VIP 요청</text>
+<rect x="483" y="458" width="444" height="65" rx="10" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<text x="705" y="498" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="21">공유 가상 IP   ·   두 서버 중 한 대가 담당</text>
+<rect x="1095" y="304" width="444" height="132" rx="13" fill="#FFFFFF" stroke="#087855" stroke-width="1.8"/>
+<g transform="translate(1115 326) scale(1.1667)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+  <path d="M3 12A9 3 0 0 0 21 12" /></g>
+<text x="1153" y="349" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="22">VM 03    주 DB</text>
+<text x="1521" y="349" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">1 vCPU · 2 GiB</text>
+<path d="M1114 366 L1521 366" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1115" y="406" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="19">PostgreSQL 16  ·  예산과 감사 기록     /     Redis</text>
+<rect x="1095" y="545" width="444" height="132" rx="13" fill="#FFFFFF" stroke="#087855" stroke-width="1.8"/>
+<g transform="translate(1115 567) scale(1.1667)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 12a9 3 0 0 0 5 2.69" />
+  <path d="M21 9.3V5" />
+  <path d="M3 5v14a9 3 0 0 0 6.47 2.88" />
+  <path d="M12 12v4h4" />
+  <path d="M13 20a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L12 16" /></g>
+<text x="1153" y="590" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="22">VM 04    대기 DB</text>
+<text x="1521" y="590" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">1 vCPU · 2 GiB</text>
+<path d="M1114 607 L1521 607" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1115" y="647" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="19">PostgreSQL 16  ·  장애 시 관리자가 수동 승격</text>
+<path d="M954 370 L1061.0 370.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1070 370 L1060.0 364.4 L1060.0 375.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="970.0" y="356.5" width="84" height="27" rx="13.5" fill="#FFFFFF" stroke="#181E27" stroke-width="1.4"/>
+<text x="1012.0" y="375.6" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">기본 쓰기</text>
+<path d="M954 611 L1061.0 611.0" fill="none" stroke="#AF5A07" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M1070 611 L1060.0 605.4 L1060.0 616.6 Z" fill="#AF5A07" stroke="#AF5A07" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="977.0" y="597.5" width="70" height="27" rx="13.5" fill="#FFFFFF" stroke="#AF5A07" stroke-width="1.4"/>
+<text x="1012.0" y="616.6" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">승격 후</text>
+<path d="M1317 436 L1317.0 536.0" fill="none" stroke="#087855" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1317 545 L1322.6 535.0 L1311.4 535.0 Z" fill="#087855" stroke="#087855" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1236.0" y="477.0" width="162" height="27" rx="13.5" fill="#FFFFFF" stroke="#087855" stroke-width="1.4"/>
+<text x="1317.0" y="496.1" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">변경 기록 비동기 복제</text>
+<rect x="958.0" y="476.0" width="108" height="30" rx="15.0" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1012" y="496.25" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="15">두 앱 공통</text>
+<rect x="36" y="771" width="292" height="108" rx="12" fill="#FFFFFF" stroke="#526173" stroke-width="2"/>
+<g transform="translate(57 793) scale(1.1667)" stroke="#526173" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="16" r="1" />
+  <rect x="3" y="10" width="18" height="12" rx="2" />
+  <path d="M7 10V7a5 5 0 0 1 10 0v3" /></g>
+<text x="98" y="816" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">관리자 VPN</text>
+<text x="58" y="851" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">SSH 접속과 상태 확인</text>
+<rect x="456" y="771" width="1108" height="108" rx="13" fill="#FFFFFF" stroke="#6147B4" stroke-width="2"/>
+<g transform="translate(480 790) scale(1.2500)" stroke="#6147B4" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="16" height="16" x="4" y="4" rx="2" />
+  <rect width="6" height="6" x="9" y="9" rx="1" />
+  <path d="M15 2v2" />
+  <path d="M15 20v2" />
+  <path d="M2 15h2" />
+  <path d="M2 9h2" />
+  <path d="M20 15h2" />
+  <path d="M20 9h2" />
+  <path d="M9 2v2" />
+  <path d="M9 20v2" /></g>
+<text x="526" y="816" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="23">VM 05    모델·관측 서버</text>
+<text x="481" y="850" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="17">2 vCPU · 4 GiB</text>
+<path d="M790 790 L790 859" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="815" y="813" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">모의 AI 2개</text>
+<text x="815" y="847" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">주력 모델 · 경량 모델</text>
+<path d="M1051 790 L1051 859" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1077" y="813" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">Prometheus  ·  Grafana  ·  k6</text>
+<text x="1077" y="847" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">지표 수집, 시각화와 부하 시험</text>
+<path d="M328 825 L447.0 825.0" fill="none" stroke="#526173" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M456 825 L446.0 819.4 L446.0 830.6 Z" fill="#526173" stroke="#526173" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="350.0" y="811.5" width="84" height="27" rx="13.5" fill="#FFFFFF" stroke="#526173" stroke-width="1.4"/>
+<text x="392.0" y="830.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">상태 확인</text>
+<path d="M706 708 L706.0 762.0" fill="none" stroke="#6147B4" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M706 771 L711.6 761.0 L700.4 761.0 Z" fill="#6147B4" stroke="#6147B4" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="670.5" y="726.0" width="71" height="27" rx="13.5" fill="#FFFFFF" stroke="#6147B4" stroke-width="1.4"/>
+<text x="706.0" y="745.1" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">AI 요청</text>
+<path d="M1317 771 L1317.0 717.0" fill="none" stroke="#6147B4" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1317 708 L1311.4 718.0 L1322.6 718.0 Z" fill="#6147B4" stroke="#6147B4" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1262.5" y="726.0" width="109" height="27" rx="13.5" fill="#FFFFFF" stroke="#6147B4" stroke-width="1.4"/>
+<text x="1317.0" y="745.1" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">DB 지표 수집</text>
+<rect x="36" y="904" width="1528" height="57" rx="10" fill="#F4F6F9" stroke="none" stroke-width="1.5"/>
+<g transform="translate(53 918) scale(1.0833)" stroke="#AF5A07" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" /></g>
+<text x="92" y="940" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="19">단일 장애점</text>
+<text x="204" y="940" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="550" text-anchor="start" font-size="19">Redis 장애 때는 캐시를 건너뜁니다. VM 05가 멈추면 두 모델과 관측 기능이 함께 영향을 받습니다.</text>
+<path d="M1194 932 L1239 932" fill="none" stroke="#181E27" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1251" y="939" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="17">평상시</text>
+<path d="M1360 932 L1405 932" fill="none" stroke="#AF5A07" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="1416" y="939" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="17">장애 시</text>
 </svg>

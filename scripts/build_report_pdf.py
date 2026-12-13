@@ -113,9 +113,30 @@ def _split_row(line: str) -> list[str]:
 
 def markdown_to_html(md_text: str, base_dir: Path) -> str:
     """The title and each level-two heading start a printed page."""
-    parts = re.split(r"(?m)(?=^## )", md_text.strip())
+    parts = [part for part in re.split(r"(?m)(?=^## )", md_text.strip()) if part.strip()]
     pages = []
+    maps = re.findall(r"(?m)^## (설계도 \d+\. .+)$", md_text)
+    def anchor(name: str) -> str:
+        return re.sub(r"[^\w -]", "", name).lower().replace(" ", "-")
+
+    tabs = "".join(f'<a href="#{anchor(name)}" aria-label="{html.escape(name)}"></a>' for name in maps)
     for number, section in enumerate(parts, 1):
+        # One self-contained vector plate per landscape page. Keep the same
+        # source file and navigation order in Markdown, print and GitHub.
+        plate = re.fullmatch(
+            r"## 설계도 \d+\. ([^\n]+)\n\n!\[[^\]]+\]\((diagrams/[a-z0-9-]+\.svg)\)",
+            section.strip(),
+        )
+        if plate:
+            image = (base_dir / plate[2]).resolve()
+            if not image.is_file() or not image.is_relative_to(base_dir.resolve()):
+                raise ValueError("Missing or unsafe architecture plate")
+            pages.append(
+                f'<section class="page atlas" data-page="{number}" id="{anchor(section.splitlines()[0][3:])}">'
+                f'<nav aria-label="설계도 이동">{tabs}</nav>'
+                f'<img src="{html.escape(image.as_uri())}" alt="{html.escape(plate[1])}"></section>'
+            )
+            continue
         density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18, 19, 20, 21} else ""
         contents = _render_page(section, base_dir, number)
         pages.append(f'<section class="page{density}" data-page="{number}">{contents}</section>')
@@ -965,6 +986,17 @@ section.page.compact h2 + h3 { margin-top: 0; }
 p.note + p.note { border-top:0; padding-top:0; }
 section.page.compact p.note { font-size:9pt; }
 a { text-underline-offset: .2em; }
+@page atlas {
+  size: A4 landscape;
+  margin: 8mm 10mm 12mm;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { padding-top: 1.5mm; }
+}
+section.page.atlas { page: atlas; break-inside: avoid; position:relative; padding: 2.5mm 0 0; }
+section.page.atlas > img { display: block; width: 100%; height: auto; max-height: 184mm; }
+section.page.atlas nav { position:absolute; left:55%; width:43.125%; top:4.2mm; height:7.5mm; display:flex; }
+section.page.atlas nav a { display:block; flex:1; height:100%; }
 </style>
 </head>
 <body>

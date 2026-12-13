@@ -98,8 +98,8 @@
 - **맥락**: AI 게이트웨이에 "실제 LLM(OpenAI/Anthropic) 크로스벤더 폴백"과 "W14 AIOps 읽기/승인 분리 진단 에이전트"를 결합하되, 5-VM 경량 환경(Data 2 GiB / Edge 4 GiB) 메모리 제약과 0-키 CI/과제 재현성을 훼손하지 않아야 한다.
 - **결정**:
   1. **에이전트 하네스 — `pydantic-ai-slim[openai,anthropic]==2.79.0` (MIT)**:
-     - 읽기 전용 관측 도구(`inspect_cluster_health`, `inspect_finops_ledger`, `inspect_security_signals`)는 자율 실행(`@agent.tool`), 변경 도구(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)는 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**로 선언해 사람이 승인한 뒤에만 변경 도구를 실행하는 **`DeferredToolRequests` / `DeferredToolResults`** HITL 게이트를 구성했다.
-     - **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=6000)`**로 에이전트 무한루프를 하드 제한했다.
+     - 읽기 전용 관측 도구(`inspect_cluster_health`, `inspect_finops_ledger`, `inspect_security_signals`, `search_ops_second_brain`)는 자율 실행(`@agent.tool`), 변경 도구(`reap_expired_reservations`, `rotate_compromised_api_key`, `recover_upstream_fault`)는 프레임워크 레벨 **`@agent.tool(requires_approval=True)`**로 선언해 사람이 승인한 뒤에만 변경 도구를 실행하는 **`DeferredToolRequests` / `DeferredToolResults`** HITL 게이트를 구성했다.
+     - **`UsageLimits(request_limit=5, tool_calls_limit=8, total_tokens_limit=12000)`**로 모델 요청 수와 도구 호출 수, 토큰 사용량에 상한을 뒀다.
      - `AGENT_MODEL=deterministic`(기본값, CI/평가자 0키)에서는 PydanticAI 공식 **`FunctionModel`**이 동일한 `Agent`·도구·승인 게이트를 $0로 실행하며, `AGENT_MODEL=auto` + `.env` 키 주입 시 즉시 실 OpenAI/Anthropic LLM으로 전환된다.
   2. **게이트웨이 핫패스 — LiteLLM/Portkey 패턴 벤치마킹 경량 멀티 프로바이더 어댑터**:
      - `UPSTREAM_MODE=mock`(기본값, k6/S1/CI 재현)과 `UPSTREAM_MODE=live`(OpenAI `frontier` → 장애/80% Soft-Cap 시 Anthropic Claude `sllm` 크로스벤더 자동 폴백)를 `httpx.AsyncClient` 직접 어댑터로 구현해 핫패스 메모리·CPU 오버헤드를 최소화했다.

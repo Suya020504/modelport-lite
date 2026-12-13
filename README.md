@@ -8,6 +8,8 @@ Suya AI Desk는 회사 앱을 통해 들어온 질문의 토큰 수와 사용료
 
 [보고서 PDF](docs/REPORT.pdf) · [같은 원고의 Markdown](docs/REPORT.md) · [1분 6초 시연 영상](docs/demo.mp4) · [자동 검사](https://github.com/Suya020504/modelport-lite/actions) · [AI 활용과 검증](ai-log.md) · [토큰과 공급사 비용 연동](docs/METERING.md)
 
+**보고서 설계도 22~26쪽**　[서비스 구성](docs/diagrams/service-map.svg) · [클라우드 인프라](docs/diagrams/architecture-5vm.svg) · [운영 AI](docs/diagrams/ops-agent.svg) · [성능 비교](docs/diagrams/benchmark-matrix.svg) · [사용자 흐름](docs/diagrams/user-flow.svg)
+
 ![부서별 AI 사용액과 질문 처리 결과를 보여 주는 운영 대시보드](evidence/console_start.png)
 
 > 실습에는 가상 부서, 합성 질문과 모의 AI를 썼습니다. 화면과 영상은 각각 로컬에서 촬영했습니다. 클라우드 실험은 12월 9일에 진행했고 [자원 11개를 삭제](evidence/terraform_destroy_5vm.log)했습니다. 저장소·응답 헤더·실험 로그에는 개발 단계의 식별자 `modelport`와 이전 명칭이 남아 있습니다.

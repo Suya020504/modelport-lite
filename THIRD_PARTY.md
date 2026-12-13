@@ -72,6 +72,18 @@ The video uses a local mock session and graphics drawn for this project. Its two
 > 2. The department usage illustration (`docs/diagrams/team-usage.svg`) is original and uses only synthetic test results. [Operational and product references](docs/ADOPTION.md) informed the evaluation. The dashboard does not embed any of the referenced services or import employee data.
 > 3. **Non-Affiliation Notice**: Suya AI Desk is an independent university final-project artifact and is not affiliated with, endorsed by, or sponsored by Daangn Inc. (Karrot), Lucide Contributors, Amazon Web Services, or any referenced enterprise.
 
+### Architecture plates and optional private viewer
+
+| Component | Version | License | Use and source |
+|---|---|---|---|
+| [Pretendard](https://github.com/orioncactus/pretendard) | 1.3.9 | SIL OFL 1.1 | Diagram labels and headings. |
+| [Paperlogy](https://freesentation.blog/paperlogyfont) | 1.001 | SIL OFL 1.1 | Diagram headings. |
+| [Montserrat](https://github.com/JulietaUla/Montserrat) | 9.000 | SIL OFL 1.1 | Step markers on the plates. |
+| [node-pty](https://github.com/microsoft/node-pty) | 1.1.0 | MIT | Optional local Claude Code terminal adapter. No copies of the package or its native binaries are distributed. |
+| [Node.js](https://nodejs.org/) | 24.21.0 | MIT and [bundled notices](https://github.com/nodejs/node/blob/v24.21.0/LICENSE) | Locally installed runtime for the optional terminal reader. |
+
+The diagrams use the same [Lucide icons and notices](docs/licenses/LUCIDE-LICENSE.txt) listed below. The layouts and labels were drawn for this submission from the Terraform configuration, application code, and test records. Font files and the design reference are not distributed.
+
 ### Tool and image scope
 
 Package versions come from the requirement files, installed Python metadata and the referenced CI run. The Compose files reference external images. This source archive does not package their binaries, VM images, installed dependencies, fonts, private keys or runtime volumes. Grafana and k6 were used as separate, unmodified tools during the lab. The Redis deployment was an internal cache for the project. Recheck the exact image versions and terms before redistributing or operating a new deployment.

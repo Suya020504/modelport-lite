@@ -21,7 +21,7 @@
 
 ※ 2026년 12월 9일 학교 클라우드에서 모의 AI와 합성 자료로 시험했습니다. 그림 1의 실습 예시와 이후 시연은 별도 기록입니다. 30일 가용성 목표 99.5%의 달성 여부는 측정하지 못했습니다.
 
-[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 요청 경로 18쪽 · 도입 비용 19쪽 · 토큰과 원화 자동 집계 20쪽
+[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 요청 경로 18쪽 · 도입 비용 19쪽 · 토큰과 원화 20쪽 · [설계도 22~26쪽](#설계도-1-서비스-구조와-부서별-사용-범위)
 
 ## 1. 부서별 정보 보호를 비용 절감보다 앞에 둔 이유
 
@@ -63,7 +63,7 @@
 
 그림 2. 가상머신 5대의 역할과 접속 경로
 
-출처 · 제출한 Terraform 설정과 Nginx·Keepalived 구성
+출처 · Terraform과 Nginx·Keepalived 설정   /   상세 설계도 22~26쪽 · 클라우드 구성 23쪽
 
 표 3. 서버별 사양과 역할
 
@@ -91,7 +91,7 @@
 
 그림 3. 부서 확인부터 AI 호출과 정산까지의 처리 순서
 
-출처 · 게이트웨이 요청 처리 코드 · app/gateway/main.py
+출처 · 게이트웨이 요청 처리 코드 · app/gateway/main.py   /   사용자 흐름 26쪽
 
 ### 같은 질문을 두 번 보낸 뒤 부서를 바꿨습니다
 
@@ -671,3 +671,23 @@ python scripts/run_live_local.py --demo --live-fx
 | 13주차 실습 12·17~18쪽, 14주차 이론 5·11~13·24쪽 | 목표와 관측값, 복원, 조회와 실행 권한 분리 |
 
 기준 자료는 단국대학교 「인프라 설계 및 구축」 2026학년도 2학기 교안과 기말 과제 안내서입니다. 오픈소스와 시연 제작 도구의 버전·출처·라이선스는 `THIRD_PARTY.md`에 정리했습니다.
+
+## 설계도 1. 서비스 구조와 부서별 사용 범위
+
+![서비스 구조와 부서별 사용 범위](diagrams/service-map.svg)
+
+## 설계도 2. Solid Cloud 서버 5대와 장애 전환 경로
+
+![Solid Cloud 서버 5대와 장애 전환 경로](diagrams/architecture-5vm.svg)
+
+## 설계도 3. 운영 AI의 상태 조회와 관리자 승인
+
+![운영 AI의 상태 조회와 관리자 승인](diagrams/ops-agent.svg)
+
+## 설계도 4. 앱 수와 캐시에 따른 성능 비교
+
+![앱 수와 캐시에 따른 성능 비교](diagrams/benchmark-matrix.svg)
+
+## 설계도 5. 직원의 질문부터 관리자의 비용 확인까지
+
+![직원의 질문부터 관리자의 비용 확인까지](diagrams/user-flow.svg)

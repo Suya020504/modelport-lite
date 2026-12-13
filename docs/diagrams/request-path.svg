@@ -1,42 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="490" viewBox="0 0 1050 490" role="img" aria-label="AI에 질문을 전달하는 다섯 단계">
-<title>AI에 질문을 전달하는 다섯 단계</title>
-<defs><marker id="end" orient="auto-start-reverse" refX="5" refY="4" markerWidth="7" markerHeight="8"><path d="M0 0 L6 4 L0 8z" fill="#536985"/></marker></defs>
-<rect fill="white" width="100%" height="100%"/>
-<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
-<text x="174" y="39" text-anchor="middle" font-weight="700" font-size="21" fill="#135fcd">요청을 처리하는 순서</text>
-<text x="710" y="39" text-anchor="middle" font-weight="700" font-size="21" fill="#00674f">여기서 멈추거나 다른 경로로 가는 경우</text>
-<rect x="13" y="58" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
-<text x="175.5" y="96.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">①   어느 부서인가요?</text>
-<path d="M339 88 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="382" y="58" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
-<text x="710.5" y="96.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
-<text x="710" y="95" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">키가 유효하지 않으면 질문을 읽기 전에 거절합니다.</text>
-<path d="M175 118 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="13" y="144" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
-<text x="175.5" y="182.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">②   개인정보가 있나요?</text>
-<path d="M339 174 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="382" y="144" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
-<text x="710.5" y="182.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
-<text x="710" y="181" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">전화번호 등 지정한 정보가 있으면 전달하지 않습니다.</text>
-<path d="M175 204 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="13" y="230" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
-<text x="175.5" y="268.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">③   저장한 답변이 있나요?</text>
-<path d="M339 260 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="382" y="230" width="657" height="60" rx="9" fill="#effaf7" stroke="#87cabb" stroke-width="1.8"/>
-<text x="710.5" y="268.0" text-anchor="middle" font-weight="700" font-size="23" fill="#00674f"></text>
-<text x="710" y="267" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">부서와 조건이 같으면 답변을 돌려주고 ④와 ⑤를 생략합니다.</text>
-<path d="M175 290 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="13" y="316" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
-<text x="175.5" y="354.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">④   한도 안에 들어가나요?</text>
-<path d="M339 346 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="382" y="316" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
-<text x="710.5" y="354.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
-<text x="710" y="353" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">현재 지출과 예약액에 새 요청을 더해 한도를 넘으면 거절합니다.</text>
-<path d="M175 376 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="13" y="402" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
-<text x="175.5" y="440.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">⑤   AI로 전달하고 정산</text>
-<path d="M339 432 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
-<rect x="382" y="402" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
-<text x="710.5" y="440.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
-<text x="710" y="439" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">주력 모델에 장애가 발생하면 경량 모델로 한 번 더 시도합니다.</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="415" viewBox="0 0 1200 415" role="img" aria-labelledby="t d"><title id="t">AI 요청을 처리하는 순서</title><desc id="d">사내 앱에서 보낸 질문은 부서와 개인정보를 확인한 뒤에만 캐시를 조회합니다. 새 답변에만 예산을 예약합니다.</desc>
+<!-- Lucide 0.469.0. ISC and MIT. See docs/licenses/LUCIDE-LICENSE.txt. -->
+<rect x="0" y="0" width="1200" height="415" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="15" y="29" width="203" height="152" rx="12" fill="#FFFFFF" stroke="#181E27" stroke-width="2.3"/>
+<circle cx="32" cy="31" r="18" fill="#181E27" stroke="white" stroke-width="3"/>
+<text x="32" y="36.76" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="15">1</text>
+<g transform="translate(99 53) scale(1.4583)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></g>
+<text x="116" y="123" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">부서 확인</text>
+<text x="116" y="157" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="middle" font-size="19">접속 키 대조</text>
+<path d="M218 104 L247.0 104.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M256 104 L246.0 98.4 L246.0 109.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 182 L116.0 244.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M116 253 L121.6 243.0 L110.4 243.0 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="81.0" y="204.0" width="70" height="27" rx="13.5" fill="#FFFFFF" stroke="#181E27" stroke-width="1.4"/>
+<text x="116.0" y="223.1" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">해당 시</text>
+<rect x="15" y="254" width="203" height="101" rx="11" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
+<text x="116" y="294" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">인증 실패</text>
+<text x="116" y="329" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">401 · 요청 거절</text>
+<rect x="257" y="29" width="203" height="152" rx="12" fill="#FFFFFF" stroke="#145BCE" stroke-width="2.3"/>
+<circle cx="274" cy="31" r="18" fill="#145BCE" stroke="white" stroke-width="3"/>
+<text x="274" y="36.76" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="15">2</text>
+<g transform="translate(341 53) scale(1.4583)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" /></g>
+<text x="358" y="123" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">개인정보 검사</text>
+<text x="358" y="157" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="middle" font-size="19">전송 전 확인</text>
+<path d="M460 104 L489.0 104.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M498 104 L488.0 98.4 L488.0 109.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M358 182 L358.0 244.0" fill="none" stroke="#145BCE" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M358 253 L363.6 243.0 L352.4 243.0 Z" fill="#145BCE" stroke="#145BCE" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="323.0" y="204.0" width="70" height="27" rx="13.5" fill="#FFFFFF" stroke="#145BCE" stroke-width="1.4"/>
+<text x="358.0" y="223.1" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">해당 시</text>
+<rect x="257" y="254" width="203" height="101" rx="11" fill="#EDF4FF" stroke="none" stroke-width="1.5"/>
+<text x="358" y="294" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">개인정보 검출</text>
+<text x="358" y="329" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">422 · 전송 차단</text>
+<rect x="499" y="29" width="203" height="152" rx="12" fill="#FFFFFF" stroke="#087855" stroke-width="2.3"/>
+<circle cx="516" cy="31" r="18" fill="#087855" stroke="white" stroke-width="3"/>
+<text x="516" y="36.76" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="15">3</text>
+<g transform="translate(583 53) scale(1.4583)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+  <path d="M3 12A9 3 0 0 0 21 12" /></g>
+<text x="600" y="123" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">저장 답변 조회</text>
+<text x="600" y="157" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="middle" font-size="19">부서와 조건 대조</text>
+<path d="M702 104 L731.0 104.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M740 104 L730.0 98.4 L730.0 109.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600 182 L600.0 244.0" fill="none" stroke="#087855" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M600 253 L605.6 243.0 L594.4 243.0 Z" fill="#087855" stroke="#087855" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="565.0" y="204.0" width="70" height="27" rx="13.5" fill="#FFFFFF" stroke="#087855" stroke-width="1.4"/>
+<text x="600.0" y="223.1" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">해당 시</text>
+<rect x="499" y="254" width="203" height="101" rx="11" fill="#EBF8F2" stroke="none" stroke-width="1.5"/>
+<text x="600" y="294" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">저장 답변 있음</text>
+<text x="600" y="329" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">재사용 · 새 비용 0원</text>
+<rect x="741" y="29" width="203" height="152" rx="12" fill="#FFFFFF" stroke="#AF5A07" stroke-width="2.3"/>
+<circle cx="758" cy="31" r="18" fill="#AF5A07" stroke="white" stroke-width="3"/>
+<text x="758" y="36.76" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="15">4</text>
+<g transform="translate(825 53) scale(1.4583)" stroke="#AF5A07" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></g>
+<text x="842" y="123" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">예산 예약</text>
+<text x="842" y="157" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="middle" font-size="19">남은 한도 확인</text>
+<path d="M944 104 L973.0 104.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M982 104 L972.0 98.4 L972.0 109.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M842 182 L842.0 244.0" fill="none" stroke="#AF5A07" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M842 253 L847.6 243.0 L836.4 243.0 Z" fill="#AF5A07" stroke="#AF5A07" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="807.0" y="204.0" width="70" height="27" rx="13.5" fill="#FFFFFF" stroke="#AF5A07" stroke-width="1.4"/>
+<text x="842.0" y="223.1" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">해당 시</text>
+<rect x="741" y="254" width="203" height="101" rx="11" fill="#FFF5E6" stroke="none" stroke-width="1.5"/>
+<text x="842" y="294" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">월 한도 초과</text>
+<text x="842" y="329" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">429 · 예산 차단</text>
+<rect x="983" y="29" width="203" height="152" rx="12" fill="#FFFFFF" stroke="#181E27" stroke-width="2.3"/>
+<circle cx="1000" cy="31" r="18" fill="#181E27" stroke="white" stroke-width="3"/>
+<text x="1000" y="36.76" fill="#FFFFFF" font-family="'Montserrat ExtraBold',Pretendard,Arial,sans-serif" font-weight="400" text-anchor="middle" font-size="15">5</text>
+<g transform="translate(1067 53) scale(1.4583)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" /></g>
+<text x="1084" y="123" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">AI 호출·정산</text>
+<text x="1084" y="157" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="middle" font-size="19">사용한 만큼 정산</text>
+<path d="M1084 182 L1084.0 244.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M1084 253 L1089.6 243.0 L1078.4 243.0 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1049.0" y="204.0" width="70" height="27" rx="13.5" fill="#FFFFFF" stroke="#181E27" stroke-width="1.4"/>
+<text x="1084.0" y="223.1" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">해당 시</text>
+<rect x="983" y="254" width="203" height="101" rx="11" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
+<text x="1084" y="294" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">주력 모델 오류</text>
+<text x="1084" y="329" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="19">경량 모델로 전환</text>
+<text x="600" y="397" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="middle" font-size="20">실선은 새 답변을 만드는 순서입니다.  점선은 각 단계에서 처리가 달라지는 조건입니다.</text>
+</svg>

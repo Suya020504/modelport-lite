@@ -1,46 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 424" width="1200" height="424" role="img" aria-labelledby="title desc">
-<title id="title">장애와 키 유출에 대응한 과정</title>
-<desc id="desc">S1의 서버와 모델 장애 대응은 채팅 성공률로 확인했다. S4는 예약한 키 교체와 경보 발령 시각을 따로 측정했다.</desc>
-<rect width="1200" height="424" rx="16" fill="#ffffff"/>
-<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
-<text x="18" y="34" font-size="25" fill="#135fcd" font-weight="700">S1    서버와 주력 모델의 동시 장애</text>
-<rect x="18" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
-<text x="33" y="87" font-size="23" fill="#135fcd" font-weight="700">장애 주입</text>
-<text x="33" y="126" font-size="20" fill="#1a1c20" font-weight="400">서버 1대 중단</text>
-<text x="33" y="156" font-size="19" fill="#1a1c20" font-weight="400">주력 모델은 503 반환</text>
-<path d="M293 118h16m-7 -7 7 7 -7 7" stroke="#135fcd" stroke-width="2.5" fill="none" />
-<rect x="315" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
-<text x="330" y="87" font-size="23" fill="#135fcd" font-weight="700">요청 경로 변경</text>
-<text x="330" y="126" font-size="20" fill="#1a1c20" font-weight="400">내부 가상 IP 전환</text>
-<text x="330" y="156" font-size="19" fill="#1a1c20" font-weight="400">경량 모델 396건 처리</text>
-<path d="M590 118h16m-7 -7 7 7 -7 7" stroke="#135fcd" stroke-width="2.5" fill="none" />
-<rect x="612" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
-<text x="627" y="87" font-size="23" fill="#135fcd" font-weight="700">두 경로 확인</text>
-<text x="627" y="126" font-size="20" fill="#1a1c20" font-weight="400">상태 점검 55/55 성공</text>
-<text x="627" y="156" font-size="19" fill="#1a1c20" font-weight="400">채팅 881/905 성공</text>
-<path d="M887 118h16m-7 -7 7 7 -7 7" stroke="#135fcd" stroke-width="2.5" fill="none" />
-<rect x="909" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
-<text x="924" y="87" font-size="23" fill="#135fcd" font-weight="700">목표 99% 미달</text>
-<text x="924" y="126" font-size="20" fill="#1a1c20" font-weight="400">채팅 성공률 97.35%</text>
-<text x="924" y="156" font-size="19" fill="#1a1c20" font-weight="400">초기화 15건 · 시간 초과 9건</text>
-<text x="18" y="241" font-size="25" fill="#00745f" font-weight="700">S4    마케팅팀 키 유출 모의 시험</text>
-<rect x="18" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
-<text x="33" y="294" font-size="23" fill="#00745f" font-weight="700">유출 상황 재현</text>
-<text x="33" y="333" font-size="20" fill="#1a1c20" font-weight="400">이전 키로 요청 전송</text>
-<text x="33" y="363" font-size="19" fill="#1a1c20" font-weight="400">합성 개인정보로 검사</text>
-<path d="M293 325h16m-7 -7 7 7 -7 7" stroke="#00745f" stroke-width="2.5" fill="none" />
-<rect x="315" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
-<text x="330" y="294" font-size="23" fill="#00745f" font-weight="700">예약한 키 교체</text>
-<text x="330" y="333" font-size="20" fill="#1a1c20" font-weight="400">시험 시작 20초 후 교체</text>
-<text x="330" y="363" font-size="19" fill="#1a1c20" font-weight="400">이후 3초는 집계 제외</text>
-<path d="M590 325h16m-7 -7 7 7 -7 7" stroke="#00745f" stroke-width="2.5" fill="none" />
-<rect x="612" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
-<text x="627" y="294" font-size="23" fill="#00745f" font-weight="700">이전 키로 재시도</text>
-<text x="627" y="333" font-size="20" fill="#1a1c20" font-weight="400">990건 모두 인증 거부</text>
-<text x="627" y="363" font-size="19" fill="#1a1c20" font-weight="400">첫 차단 시각은 미측정</text>
-<path d="M887 325h16m-7 -7 7 7 -7 7" stroke="#00745f" stroke-width="2.5" fill="none" />
-<rect x="909" y="259" width="271" height="133" rx="11" fill="#f1f8f6"/>
-<text x="924" y="294" font-size="23" fill="#00745f" font-weight="700">경보는 따로 관측</text>
-<text x="924" y="333" font-size="20" fill="#1a1c20" font-weight="400">첫 관측 78초 뒤 발령</text>
-<text x="924" y="363" font-size="19" fill="#1a1c20" font-weight="400">외부 알림 전달은 미측정</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="378" viewBox="0 0 1240 378" role="img" aria-labelledby="t d"><title id="t">S1과 S4 대응 순서와 판정</title><desc id="d">S1에서는 상태 점검과 채팅 결과가 달랐습니다. S4에서는 키 교체와 경보 발령을 독립적으로 확인했습니다.</desc>
+<!-- Lucide 0.469.0. ISC and MIT. See docs/licenses/LUCIDE-LICENSE.txt. -->
+<rect x="0" y="0" width="1240" height="378" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="9" y="30" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="25">S1   서버와 주력 모델 동시 장애</text>
+<text x="1229" y="29" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="19">성공률 목표 99%</text>
+<rect x="9" y="46" width="275" height="128" rx="12" fill="#EDF4FF" stroke="none" stroke-width="2"/>
+<g transform="translate(25 60) scale(1.0833)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" /></g>
+<text x="63" y="82" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">장애 재현</text>
+<text x="25" y="118" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">서버 한 대 중단</text>
+<text x="25" y="151" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">주력 모델에 503 설정</text>
+<path d="M290 112 L309.0 112.0" fill="none" stroke="#145BCE" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M318 112 L308.0 106.4 L308.0 117.6 Z" fill="#145BCE" stroke="#145BCE" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="324" y="46" width="275" height="128" rx="12" fill="#EDF4FF" stroke="none" stroke-width="2"/>
+<g transform="translate(340 60) scale(1.0833)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="6" cy="19" r="3" />
+  <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+  <circle cx="18" cy="5" r="3" /></g>
+<text x="378" y="82" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">경로 전환</text>
+<text x="340" y="118" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">가상 IP를 다른 서버로</text>
+<text x="340" y="151" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">경량 모델 396건</text>
+<path d="M605 112 L624.0 112.0" fill="none" stroke="#145BCE" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M633 112 L623.0 106.4 L623.0 117.6 Z" fill="#145BCE" stroke="#145BCE" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="639" y="46" width="275" height="128" rx="12" fill="#EDF4FF" stroke="none" stroke-width="2"/>
+<g transform="translate(655 60) scale(1.0833)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></g>
+<text x="693" y="82" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">두 경로 비교</text>
+<text x="655" y="118" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">상태 점검 55/55 성공</text>
+<text x="655" y="151" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">채팅 881/905 성공</text>
+<path d="M920 112 L939.0 112.0" fill="none" stroke="#145BCE" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M948 112 L938.0 106.4 L938.0 117.6 Z" fill="#145BCE" stroke="#145BCE" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="954" y="46" width="275" height="128" rx="12" fill="#FFFFFF" stroke="#145BCE" stroke-width="2"/>
+<g transform="translate(970 60) scale(1.0833)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" /></g>
+<text x="1008" y="82" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">목표 미달</text>
+<text x="970" y="118" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">채팅 성공률 97.35%</text>
+<text x="970" y="151" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">초기화 15건 · 시간 초과 9건</text>
+<text x="9" y="220" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="25">S4   부서 키 유출 모의 시험</text>
+<text x="1229" y="219" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="19">경보와 키 교체는 별도 측정</text>
+<rect x="9" y="236" width="275" height="128" rx="12" fill="#EBF8F2" stroke="none" stroke-width="2"/>
+<g transform="translate(25 250) scale(1.0833)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></g>
+<text x="63" y="272" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">유출 상황 재현</text>
+<text x="25" y="308" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">이전 키로 요청 전송</text>
+<text x="25" y="341" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">합성 개인정보로 검사</text>
+<path d="M290 302 L309.0 302.0" fill="none" stroke="#087855" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M318 302 L308.0 296.4 L308.0 307.6 Z" fill="#087855" stroke="#087855" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="324" y="236" width="275" height="128" rx="12" fill="#EBF8F2" stroke="none" stroke-width="2"/>
+<g transform="translate(340 250) scale(1.0833)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" /></g>
+<text x="378" y="272" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">예약한 키 교체</text>
+<text x="340" y="308" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">시작 20초 뒤 교체</text>
+<text x="340" y="341" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">이후 3초는 집계 제외</text>
+<path d="M605 302 L624.0 302.0" fill="none" stroke="#087855" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M633 302 L623.0 296.4 L623.0 307.6 Z" fill="#087855" stroke="#087855" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="639" y="236" width="275" height="128" rx="12" fill="#EBF8F2" stroke="none" stroke-width="2"/>
+<g transform="translate(655 250) scale(1.0833)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" /></g>
+<text x="693" y="272" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">이전 키로 재시도</text>
+<text x="655" y="308" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">990건 모두 인증 거부</text>
+<text x="655" y="341" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">첫 차단 시각 미측정</text>
+<path d="M934 243 L934 357" fill="none" stroke="#526173" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<rect x="954" y="236" width="275" height="128" rx="12" fill="#FFFFFF" stroke="#087855" stroke-width="2"/>
+<g transform="translate(970 250) scale(1.0833)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M22 8c0-2.3-.8-4.3-2-6" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+  <path d="M4 2C2.8 3.7 2 5.7 2 8" /></g>
+<text x="1008" y="272" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">경보 별도 관측</text>
+<text x="970" y="308" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">첫 관측 78초 뒤 발령</text>
+<text x="970" y="341" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">외부 알림 전달 미측정</text>
+</svg>

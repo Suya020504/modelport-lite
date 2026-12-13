@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="t d"><title id="t">성능 비교</title><desc id="d">캐시를 켜자 평균은 121ms, p95는 5ms 줄었습니다. 앱 1대에서 캐시를 켜기 전과 후를 비교했습니다. p95는 요청의 95%가 그 시간 안에 끝났다는 의미입니다.</desc>
+<!-- Lucide 0.469.0. ISC and MIT. See docs/licenses/LUCIDE-LICENSE.txt. -->
+<rect x="0" y="0" width="1600" height="1050" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="36" y="13" width="36" height="36" rx="10" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<path d="M45.576 39.28 L45.576 31.0" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M53.856 39.28 L53.856 20.92" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M62.135999999999996 39.28 L62.135999999999996 26.32" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="83" y="40" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="24">Suya AI Desk</text>
+<rect x="882.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="946" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">01   서비스</text>
+<rect x="1020.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1084" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">02   클라우드</text>
+<rect x="1158.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1222" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">03   운영 AI</text>
+<rect x="1296.0" y="15.5" width="128" height="33" rx="16.5" fill="#145BCE" stroke="none" stroke-width="1.4"/>
+<text x="1360" y="37.6" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">04   성능 비교</text>
+<rect x="1434.0" y="15.5" width="128" height="33" rx="16.5" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="1498" y="37.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">05   이용 흐름</text>
+<path d="M36 66 L1564 66" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="37" y="91" width="7" height="45" rx="4" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<text x="59" y="126" fill="#181E27" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">캐시를 켜자 평균은 121ms,</text>
+<text x="533.015625" y="126" fill="#145BCE" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">p95는 5ms 줄었습니다</text>
+<text x="38" y="164" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">앱 1대에서 캐시를 켜기 전과 후를 비교했습니다. p95는 요청의 95%가 그 시간 안에 끝났다는 의미입니다.</text>
+<text x="1561" y="163" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">Solid Cloud  ·  2026. 12. 09</text>
+<path d="M36 987 L1564 987" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="1021" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="16">근거   ·   본문 8쪽     /     evidence/w13_factorial_2x2.log     /     evidence/k6_fac_1app_off.json 외 3건</text>
+<text x="1564" y="1022" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="end" font-size="17">설계도   04 / 05</text>
+<rect x="36" y="210" width="370" height="114" rx="13" fill="#F4F6F9" stroke="none" stroke-width="1.5"/>
+<g transform="translate(55 229) scale(1.0000)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" x2="14" y1="2" y2="2" />
+  <line x1="12" x2="15" y1="14" y2="11" />
+  <circle cx="12" cy="14" r="8" /></g>
+<text x="91" y="249" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">시험 길이</text>
+<text x="57" y="296" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">조건별 75초 · 1회</text>
+<rect x="422" y="210" width="370" height="114" rx="13" fill="#F4F6F9" stroke="none" stroke-width="1.5"/>
+<g transform="translate(441 229) scale(1.0000)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <circle cx="9" cy="7" r="4" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <path d="M16 3.13a4 4 0 0 1 0 7.75" /></g>
+<text x="477" y="249" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">가상 사용자</text>
+<text x="443" y="296" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">30명에서 60명까지</text>
+<rect x="808" y="210" width="370" height="114" rx="13" fill="#F4F6F9" stroke="none" stroke-width="1.5"/>
+<g transform="translate(827 229) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m2 9 3-3 3 3" />
+  <path d="M13 18H7a2 2 0 0 1-2-2V6" />
+  <path d="m22 15-3 3-3-3" />
+  <path d="M11 6h6a2 2 0 0 1 2 2v10" /></g>
+<text x="863" y="249" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">반복 질문 설정</text>
+<text x="829" y="296" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">전체의 35%</text>
+<rect x="1194" y="210" width="370" height="114" rx="13" fill="#F4F6F9" stroke="none" stroke-width="1.5"/>
+<g transform="translate(1213 229) scale(1.0000)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+  <path d="M3 12A9 3 0 0 0 21 12" /></g>
+<text x="1249" y="249" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="18">시험 전 준비</text>
+<text x="1215" y="296" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">매번 캐시 비우기</text>
+<rect x="36" y="356" width="1528" height="345" rx="12" fill="#FFFFFF" stroke="#D4DBE4" stroke-width="1.5"/>
+<rect x="36" y="356" width="1528" height="65" rx="11" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<rect x="36" y="404" width="1528" height="17" rx="0" fill="#181E27" stroke="none" stroke-width="1.5"/>
+<text x="138.0" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">앱 수</text>
+<text x="344.0" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">캐시</text>
+<text x="555.5" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">요청 수</text>
+<text x="789.0" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">초당 처리량</text>
+<text x="1024.5" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">평균 지연</text>
+<text x="1241.5" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">p95 지연</text>
+<text x="1456.5" y="396" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="20">캐시 적중률</text>
+<text x="138.0" y="464" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">1대</text>
+<rect x="304.0" y="438.0" width="80" height="36" rx="18.0" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="344.0" y="462.65" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="19">끔</text>
+<text x="555.5" y="464" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">2,615건</text>
+<text x="789.0" y="464" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">34.40건</text>
+<text x="1024.5" y="464" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">409.36ms</text>
+<text x="1241.5" y="464" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">467.10ms</text>
+<text x="1456.5" y="464" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">0%</text>
+<rect x="37" y="491" width="1526" height="70" rx="0" fill="#EDF4FF" stroke="none" stroke-width="1.5"/>
+<rect x="37" y="491" width="7" height="70" rx="0" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<path d="M37 491 L1563 491" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="138.0" y="534" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">1대</text>
+<rect x="304.0" y="508.0" width="80" height="36" rx="18.0" fill="#145BCE" stroke="none" stroke-width="1.4"/>
+<text x="344.0" y="532.65" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="19">켬</text>
+<text x="555.5" y="534" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">2,911건</text>
+<text x="789.0" y="534" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">38.39건</text>
+<text x="1024.5" y="534" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">288.30ms</text>
+<text x="1241.5" y="534" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">461.99ms</text>
+<text x="1456.5" y="534" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="middle" font-size="23">32.26%</text>
+<path d="M37 561 L1563 561" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="138.0" y="604" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">2대</text>
+<rect x="304.0" y="578.0" width="80" height="36" rx="18.0" fill="#F1F4F7" stroke="none" stroke-width="1.4"/>
+<text x="344.0" y="602.65" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="19">끔</text>
+<text x="555.5" y="604" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">2,639건</text>
+<text x="789.0" y="604" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">34.96건</text>
+<text x="1024.5" y="604" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">401.54ms</text>
+<text x="1241.5" y="604" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">459.07ms</text>
+<text x="1456.5" y="604" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">0%</text>
+<path d="M37 631 L1563 631" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="138.0" y="674" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">2대</text>
+<rect x="304.0" y="648.0" width="80" height="36" rx="18.0" fill="#EBF8F2" stroke="none" stroke-width="1.4"/>
+<text x="344.0" y="672.65" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="19">켬</text>
+<text x="555.5" y="674" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">2,926건</text>
+<text x="789.0" y="674" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">38.70건</text>
+<text x="1024.5" y="674" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">282.84ms</text>
+<text x="1241.5" y="674" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">451.94ms</text>
+<text x="1456.5" y="674" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="middle" font-size="23">31.61%</text>
+<path d="M240 371 L240 405" fill="none" stroke="#485056" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M448 371 L448 405" fill="none" stroke="#485056" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M663 371 L663 405" fill="none" stroke="#485056" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M915 371 L915 405" fill="none" stroke="#485056" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1134 371 L1134 405" fill="none" stroke="#485056" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1349 371 L1349 405" fill="none" stroke="#485056" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="37" y="749" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="24">어떤 선택이 효과가 있었을까?</text>
+<rect x="36" y="783" width="498" height="175" rx="12" fill="#FFFFFF" stroke="#145BCE" stroke-width="1.8"/>
+<rect x="57" y="769" width="138" height="33" rx="7" fill="#145BCE" stroke="none" stroke-width="1.5"/>
+<text x="74" y="792" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="18">평균 응답 시간</text>
+<g transform="translate(60 827) scale(1.2500)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="10" x2="14" y1="2" y2="2" />
+  <line x1="12" x2="15" y1="14" y2="11" />
+  <circle cx="12" cy="14" r="8" /></g>
+<text x="104" y="852" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">409.36 → 288.30ms</text>
+<text x="60" y="899" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="550" text-anchor="start" font-size="20">캐시를 켠 뒤 평균 29.6% 감소</text>
+<text x="60" y="932" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">평균 지연과 p95는 개선 폭이 달랐습니다.</text>
+<rect x="551" y="783" width="498" height="175" rx="12" fill="#FFFFFF" stroke="#087855" stroke-width="1.8"/>
+<rect x="572" y="769" width="174" height="33" rx="7" fill="#087855" stroke="none" stroke-width="1.5"/>
+<text x="589" y="792" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="18">앱만 1대에서 2대로</text>
+<g transform="translate(575 827) scale(1.2500)" stroke="#087855" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" /></g>
+<text x="619" y="852" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">p95  8.03~10.05ms 단축</text>
+<text x="575" y="899" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="550" text-anchor="start" font-size="20">서버 한 대가 멈춰도 이어받도록 구성</text>
+<text x="575" y="932" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">캐시를 끄면 8.03ms, 켜면 10.05ms 줄었습니다.</text>
+<rect x="1066" y="783" width="498" height="175" rx="12" fill="#FFFFFF" stroke="#AF5A07" stroke-width="1.8"/>
+<rect x="1087" y="769" width="174" height="33" rx="7" fill="#AF5A07" stroke="none" stroke-width="1.5"/>
+<text x="1104" y="792" fill="#FFFFFF" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="18">평가할 때 주의할 점</text>
+<g transform="translate(1090 827) scale(1.2500)" stroke="#AF5A07" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+  <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+  <path d="M7 21h10" />
+  <path d="M12 3v18" />
+  <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" /></g>
+<text x="1134" y="852" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="26">35%는 반복 질문 설정값</text>
+<text x="1090" y="899" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="550" text-anchor="start" font-size="20">실제 적중률은 31.61%와 32.26%</text>
+<text x="1090" y="932" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="17">각 조건을 한 번만 실행해 변동 폭은 모릅니다.</text>
+</svg>
