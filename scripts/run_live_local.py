@@ -1,4 +1,4 @@
-"""Launch ModelPort Lite locally using untracked `.env` (Live OpenAI GPT-6 + Claude + PydanticAI) or Mock fallback.
+"""Launch Suya AI Desk locally using untracked `.env` (Live OpenAI GPT-6 + Claude + PydanticAI) or Mock fallback.
 
 Usage:
     python scripts/run_live_local.py --demo  # isolated gateway and two local mock models
@@ -98,7 +98,7 @@ def _demo_model(state, fault_token: str):
             worker.join(timeout=5)
 
 
-def _run_demo() -> None:
+def _run_demo(port: int = 8000) -> None:
     import httpx
 
     from app.gateway.cache import RedisCache
@@ -130,16 +130,23 @@ def _run_demo() -> None:
             cache=RedisCache(_LocalTTLRedisClient()),
             upstream_transport=httpx.AsyncHTTPTransport(trust_env=False),
         )
-        print("ModelPort Lite demo | http://127.0.0.1:8000/ | temporary SQLite + local TTL cache")
+        print(f"Suya AI Desk demo | http://127.0.0.1:{port}/ | temporary SQLite + local TTL cache")
         print(f"Synthetic demo admin key: {settings.admin_key}")
-        uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")
+        uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the ModelPort Lite console locally.")
+    parser = argparse.ArgumentParser(description="Run the Suya AI Desk console locally.")
     parser.add_argument("--demo", action="store_true", help="Start an isolated, offline mock demo.")
-    if parser.parse_args().demo:
-        _run_demo()
+    parser.add_argument("--demo-port", type=int, help="Loopback port for --demo (default 8000)")
+    args = parser.parse_args()
+    if args.demo_port is not None and not args.demo:
+        parser.error("--demo-port requires --demo")
+    if args.demo:
+        port = args.demo_port if args.demo_port is not None else 8000
+        if not 1 <= port <= 65535:
+            parser.error("--demo-port must be between 1 and 65535")
+        _run_demo(port)
         return
 
     loaded = _load_dotenv(REPO_ROOT / ".env")
@@ -169,7 +176,7 @@ def main() -> None:
             cache_label = "in-process TTL (local demo mode, SHA-256 dept-isolated)"
 
     print("==========================================================")
-    print(" ModelPort Lite Local Server Ready")
+    print(" Suya AI Desk Local Server Ready")
     print(f" URL            : http://{host}:{port}/")
     print(f" .env Loaded    : {'yes (gitignored)' if loaded else 'no (mock defaults)'}")
     print(f" Upstream Mode  : {settings.upstream_mode.upper()} ({labels['frontier']} -> fallback {labels['sllm']})")

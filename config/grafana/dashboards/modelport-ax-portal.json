@@ -1,6 +1,6 @@
 {
   "uid": "modelport-ax-portal",
-  "title": "ModelPort Lite · AX Operations Portal",
+  "title": "Suya AI Desk · 부서별 AI 운영 현황",
   "description": "AI Gateway SLO · FinOps(합성 비용) · PII 가드레일 · 장애 내성 — 모든 수치는 합성 데이터",
   "tags": [
     "modelport",

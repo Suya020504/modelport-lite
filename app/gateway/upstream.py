@@ -114,7 +114,7 @@ class UpstreamClient:
             "messages": [
                 {
                     "role": "system",
-                    "content": "당신은 기업용 AI 게이트웨이 ModelPort Lite에 연결된 친절하고 간결한 업무 어시스턴트입니다. 한국어로 핵심만 명확히 답하세요.",
+                    "content": "당신은 기업용 AI 게이트웨이 Suya AI Desk에 연결된 친절하고 간결한 업무 어시스턴트입니다. 한국어로 핵심만 명확히 답하세요.",
                 },
                 {"role": "user", "content": prompt},
             ],
@@ -190,7 +190,7 @@ class UpstreamClient:
                         "model": self._anthropic_model,
                         "max_tokens": max(max_tokens, 512),
                         "thinking": {"type": "disabled"},
-                        "system": "당신은 기업용 AI 게이트웨이 ModelPort Lite의 경량 백업(sLLM) 어시스턴트입니다. 한국어로 간결하고 정확하게 핵심만 답하세요.",
+                        "system": "당신은 기업용 AI 게이트웨이 Suya AI Desk의 경량 백업(sLLM) 어시스턴트입니다. 한국어로 간결하고 정확하게 핵심만 답하세요.",
                         "messages": [{"role": "user", "content": prompt}],
                     },
                     timeout=httpx.Timeout(timeout, connect=min(timeout, 5.0)),

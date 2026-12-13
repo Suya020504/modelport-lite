@@ -39,6 +39,7 @@ jobs:
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "1.9.8"
+          terraform_wrapper: false
 
       - name: Terraform fmt check
         working-directory: terraform
@@ -49,6 +50,13 @@ jobs:
         run: |
           terraform init -backend=false
           terraform validate
+
+      - name: Check five-VM topology with a mocked provider (plan only)
+        working-directory: terraform
+        shell: bash
+        run: |
+          set -euo pipefail
+          terraform test -json -verbose | python3 ../scripts/check_mock_plan.py "$RUNNER_TEMP/mock-topology.json"
 
       - name: TFLint static analysis (pinned v0.54.0)
         uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
@@ -112,6 +120,9 @@ jobs:
       - name: Install Conftest (v0.56.0) & verify OPA whitelist policies
         run: |
           curl -fsSL --retry 3 https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz | tar xz -C /usr/local/bin conftest
+          echo "OPA checks on the plan derived from Terraform source"
+          conftest test "$RUNNER_TEMP/mock-topology.json" -p policy/
+          echo "OPA checks on the known-good and intentional violation fixtures"
           conftest test policy/fixtures/valid_plan.json -p policy/
           code=0
           conftest test policy/fixtures/violation_plan.json -p policy/ > "$RUNNER_TEMP/violations.txt" || code=$?

@@ -1,4 +1,4 @@
-"""ModelPort Lite AI Gateway (FastAPI).
+"""Suya AI Desk AI Gateway (FastAPI).
 
 Fixed 5-step pipeline (SPEC.md section 3):
   1) department API key auth (SHA-256)      -> 401

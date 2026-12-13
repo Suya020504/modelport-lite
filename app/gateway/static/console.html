@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ModelPort Lite — AI FinOps, 보안 가드레일 및 정량 예측 거버넌스 데이터 분석 대시보드 (SEED v3 · Lucide)">
-<title>ModelPort Lite — AI FinOps &amp; Governance Analytics</title>
+<meta name="description" content="부서별 AI 요청의 비용과 개인정보 차단, 답변 재사용 여부를 확인합니다.">
+<title>Suya AI Desk · 부서별 AI 요청 관리</title>
 <style>
 :root {
   color-scheme: light;
@@ -1583,7 +1583,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
             </svg>
           </div>
           <div class="brand-text">
-            <h1>ModelPort Lite</h1>
+            <h1>Suya AI Desk</h1>
 
           </div>
         </div>
@@ -2505,7 +2505,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     </div>
 
     <footer class="dash-footer">
-      <span>ModelPort Lite · SEED Design v3 · Lucide Icons</span>
+      <span>Suya AI Desk · SEED Design v3 · Lucide Icons</span>
       <span class="mono">데모 예산과 단가는 모의 값입니다.</span>
     </footer>
   </main>
@@ -2993,7 +2993,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     $("selected-hits").textContent = account ? "기존 답변 재사용 " + Number(account.cache_hits || 0).toLocaleString() + "건" : "기존 답변 재사용";
     $("selected-pii").textContent = account ? Number(account.pii_blocked || 0).toLocaleString() + "건" : "—";
     $("selected-blocked").textContent = account ? "예산 초과 차단 " + Number(account.budget_blocked || 0).toLocaleString() + "건" : "예산 초과 차단";
-    pill.className = "rem-pill mono" + (pct >= 0.85 ? " hot" : "");
+    pill.className = "rem-pill mono" + (pct >= 0.90 ? " hot" : "");
     document.querySelectorAll(".dept-card").forEach(function (c) {
       c.setAttribute("data-selected", String(c.getAttribute("data-dept") === id));
     });
@@ -3448,8 +3448,8 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
     rows.forEach(function (r) {
       var pct = r.ratio * 100;
-      var hot = pct >= 85 || r.blk > 0;
-      var warn = !hot && pct >= 60;
+      var hot = pct >= 90;
+      var warn = !hot && pct >= 80;
 
       var tr = el("tr", "dept-card" + (hot ? " hot" : ""));
       tr.setAttribute("data-dept", r.id);
@@ -3490,7 +3490,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       // 80% Soft-Cap reference tick (x = 0.8 * 95 = 76)
       bSvg.appendChild(svgEl("line", { "class": "bullet-tick", x1: 76.5, y1: 0, x2: 76.5, y2: 12 }));
       bCell.appendChild(bSvg);
-      var statusWord = hot ? ("▲ " + pct.toFixed(0) + "% 임박") : warn ? ("! " + pct.toFixed(0) + "% 주의") : (pct.toFixed(1) + "%");
+      var statusWord = pct.toFixed(1) + "%" + (pct >= 100 ? " 소진" : hot ? " 임박" : warn ? " 주의" : "");
       bCell.appendChild(el("span", "mono " + (hot ? "field-error" : "muted"), statusWord));
       tdBullet.appendChild(bCell);
       tr.appendChild(tdBullet);
@@ -4042,7 +4042,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (errCnt) setVerdict("warn", "예산 시험 중 기타 오류 또는 중지 " + errCnt + "건 · 각 셀의 응답 상태를 확인하세요.");
     laVal.textContent = "정상 " + okCnt + "건 · 예산 차단 " + blkCnt + "건 · 기타 오류 또는 중지 " + errCnt + "건";
     card.setAttribute("data-tone", errCnt ? "warn" : (blkCnt ? "bad" : "ok"));
-    proofText.textContent = "신입사원 교육 일정 요약 30건 · 예산을 넘는 요청만 차단으로 집계합니다. 인사팀 원장에서 최종 금액을 확인하세요.";
+    proofText.textContent = "요청마다 예상 비용을 먼저 예약합니다. 동시에 한도를 넘으면 일부 요청이 거절되고, 정산 후에는 잔액이 남을 수 있습니다.";
   }
 
   // ---- Core Fetch Wrappers ----

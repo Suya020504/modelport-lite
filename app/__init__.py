@@ -1,1 +1,1 @@
-"""ModelPort Lite application packages (gateway + mock LLM servers)."""
+"""Suya AI Desk application packages (gateway + mock LLM servers)."""

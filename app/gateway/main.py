@@ -1,4 +1,4 @@
-"""ModelPort Lite AI Gateway — FastAPI application factory.
+"""Suya AI Desk AI Gateway — FastAPI application factory.
 
 Run (production):  uvicorn --factory gateway.main:create_app --host 0.0.0.0 --port 8000
 """
@@ -151,7 +151,7 @@ def create_app(
     )
     agent_controller = SREAgentController(settings)
     ops_hub = ops_hub if ops_hub is not None else OpsIntelligenceHub()
-    console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>ModelPort</h1>"
+    console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>Suya AI Desk</h1>"
     console_csp = _csp_for(console_html)
 
     @asynccontextmanager
@@ -166,7 +166,7 @@ def create_app(
             cache.close()
         store.close()
 
-    app = FastAPI(title="ModelPort Lite AI Gateway", version=__version__, lifespan=lifespan,
+    app = FastAPI(title="Suya AI Desk AI Gateway", version=__version__, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = store

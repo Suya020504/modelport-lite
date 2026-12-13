@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ModelPort Lite — FinOps Cost Efficiency & SLO Analysis Script (Math/Econ Data Layer)
+Suya AI Desk — FinOps Cost Efficiency & SLO Analysis Script (Math/Econ Data Layer)
 
 Reads actual k6 JSON summary exports (baseline vs improved) and generates:
 1. Markdown comparison table (RPS, p95 latency, error rate, cache hit rate, mock cost)
@@ -124,7 +124,7 @@ def render_finops_svg(
         return mt + ph - (usd / y_max) * ph
 
     lines: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="ModelPort Lite FinOps Sensitivity and Break-Even Chart">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Suya AI Desk FinOps Sensitivity and Break-Even Chart">',
         "  <defs>",
         "    <style>",
         '      .bg { fill: #FFFFFF; }',
@@ -142,7 +142,7 @@ def render_finops_svg(
         "    </style>",
         "  </defs>",
         f'  <rect class="bg" width="{w}" height="{h}" />',
-        '  <text x="32" y="34" class="title">ModelPort Lite — 캐시 적중률 × sLLM 오프로딩 월 총비용 민감도 및 손익분기</text>',
+        '  <text x="32" y="34" class="title">Suya AI Desk — 캐시 적중률 × sLLM 오프로딩 월 총비용 민감도 및 손익분기</text>',
         f'  <text x="32" y="54" class="sub">가정: 임직원 5,000명 · 월 110만 건 · 1,200 tok/req · Frontier $3.00/1M · sLLM $0.40/1M(캐시 미스 분모) · 5-VM HA 고정비 ${assumptions.infra_fixed_monthly_usd_5vm:.0f}/월 (합성 단가)</text>',
         f'  <rect class="plot" x="{ml}" y="{mt}" width="{pw}" height="{ph}" />',
     ]
@@ -226,7 +226,7 @@ def render_markdown_report(
     improved: dict[str, Any] | None = None,
 ) -> str:
     lines: list[str] = []
-    lines.append("# ModelPort Lite — FinOps 비용 효율화 & 성능 분석 요약\n")
+    lines.append("# Suya AI Desk — FinOps 비용 효율화 & 성능 분석 요약\n")
     lines.append("> 모든 단가는 모의/가정 단가표 기준이며, 실제 상용 LLM 청구 금액이 아닙니다.\n")
 
     if baseline and improved:
@@ -281,7 +281,7 @@ def render_markdown_report(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Analyze ModelPort Lite FinOps & k6 metrics")
+    parser = argparse.ArgumentParser(description="Analyze Suya AI Desk FinOps & k6 metrics")
     parser.add_argument("--baseline", type=Path, help="Path to baseline k6 summary JSON")
     parser.add_argument("--improved", type=Path, help="Path to improved k6 summary JSON")
     parser.add_argument("--out", type=Path, default=Path("docs/finops_analysis.md"))

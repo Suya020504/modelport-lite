@@ -1,4 +1,4 @@
-"""Operational Intelligence Hub for ModelPort Lite (v7):
+"""Operational Intelligence Hub for Suya AI Desk (v7):
 1. Deterministic Operations Briefing (`GET /v1/ops/briefing`):
    Reproducible rule-based bottleneck & missed-risk detection across budget ledger,
    orphan reservations, PII spikes, unrotated demo keys, cache efficiency, and upstream 503 state.

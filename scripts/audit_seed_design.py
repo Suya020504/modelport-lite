@@ -1,4 +1,4 @@
-"""Reproducible Browser DOM Token Audit & Visual Verification for ModelPort Lite (Karrot SEED v3).
+"""Reproducible Browser DOM Token Audit & Visual Verification for Suya AI Desk (Karrot SEED v3).
 
 Implements the quantitative browser computed-style audit methodology:
 1. Boots a self-contained ephemeral gateway + mock upstream server on localhost (0 external API keys needed).
