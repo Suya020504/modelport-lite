@@ -1,25 +1,26 @@
-# PRD · ModelPort Lite (v2.0 — 5-VM HA 최종 제출 기준)
-## 기업 AI 예산 효율화(FinOps) · PII 보안 가드레일 · 5-VM 고가용성 AX 운영 포털
+# Suya AI Desk 요구사항과 검증 범위
+
+직원의 AI 요청을 부서별로 처리하고, 개인정보와 예산을 확인하는 게이트웨이입니다.
 
 | 항목 | 내용 |
 |---|---|
 | **문서 성격** | 제품·인프라 통합 요구사항 정의서 (Product & Infrastructure Requirements Document) |
 | **대상 과목** | 단국대학교 2026학년도 2학기 「인프라 설계 및 구축」 최종 과제 (개인 과제) |
-| **제출 마감** | 2026-12-14(월) 12:00 정오 (Canvas `[학번]` 폴더 zip + Public GitHub `https://github.com/Suya020504/modelport-lite`) |
+| 공개 저장소 | [Suya020504/modelport-lite](https://github.com/Suya020504/modelport-lite) |
 | **실행 환경** | Solid Cloud 2.0 (Apache CloudStack, Zone `DKU`, 계정 가용 쿼터 `8 vCPU / 16 GiB`) |
 | **최종 배치 (v2)** | **5-VM HA 3계층** (`Medium × 3 + Small × 2 = 8 vCPU / 16 GiB / 100 GiB`, Edge 2대 + PG16 Primary/Async Standby 2대 + Ops 1대), Docker Compose (`network_mode: host`) *(※ 직전 v1 4-VM `5C/10G` 기준선은 `evidence/4vm_baseline_archive/` 보존)* |
-| **작성 기준** | 과제 안내서(7쪽), Solid Cloud 매뉴얼, 1~14주차 강의 전사 31편, 핵심 실습 교안 + W08 특강 자료 반영 |
-| **버전 / 일자** | `v2.0` · 2026-12-09 (v1.0 `2026-12-07` 초안에서 5-VM HA 실측 반영 갱신) |
+| 작성 기준 | 수강생용 과제 안내서, Solid Cloud 매뉴얼, 수업 교안과 강의 전사 자료 |
+| 검증 시점 | 2026년 12월 9일 클라우드 실험, 12월 13일 로컬 시연과 자동 검사 |
 
 ---
 
 ## 1. 제품 개요 및 포지셔닝
 
 ### 1.1 한 줄 정의
-**ModelPort Lite**는 기업이 전사에 생성형 AI(상용 LLM + 사내 경량 sLLM)를 도입할 때 발생하는 **① 부서별 AI 예산 폭주(FinOps), ② 개인정보·기밀(PII) 외부 유출, ③ 서버·업스트림 모델 장애로 인한 업무 중단**을 단일 중앙 검문소(AI Gateway)와 AX 운영 포털(Grafana)로 통제하고, **그 효과를 Solid Cloud 3계층 IaC 인프라에서 정량 수치로 실증하는 AX 운영 플랫폼**이다.
+**Suya AI Desk**는 기업이 전사에 생성형 AI(상용 LLM + 사내 경량 sLLM)를 도입할 때 발생하는 **① 부서별 AI 예산 폭주(FinOps), ② 개인정보·기밀(PII) 외부 유출, ③ 서버·업스트림 모델 장애로 인한 업무 중단**을 단일 중앙 검문소(AI Gateway)와 AX 운영 포털(Grafana)로 통제하고, **그 효과를 Solid Cloud 3계층 IaC 인프라에서 정량 수치로 실증하는 AX 운영 플랫폼**이다.
 
 ### 1.2 타깃 고객과 페르소나
-| 구분 | 대상 | 핵심 고민 (Pain Point) | ModelPort Lite 제공 가치 |
+| 구분 | 대상 | 핵심 고민 (Pain Point) | Suya AI Desk 제공 가치 |
 |---|---|---|---|
 | **운영 고객** | 중견·대기업 AX/DT 추진팀, 클라우드 운영팀 | 부서별 개별 API 키 발급으로 비용 통제·보안 감사 불가 | 부서별 월 예산 한도 강제, 5섹션 29패널(34블록) Grafana AX 관제 포털, append-only 감사 원장 |
 | **보안 담당자** | 정보보안·DevSecOps 담당자 | 직원이 주민번호·사내 키를 AI에 실수 입력, 키 유출 사고 | 캐시·모델 호출 전 PII 정규식 차단(원문 미저장), 즉시 키 로테이션, 망분리·Egress 통제 |
@@ -36,7 +37,7 @@
 
 ---
 
-## 2. 규모 가정, 우선순위 및 설계 트레이드오프 (① 기획·요구사항 · 8점)
+## 2. 규모 가정, 우선순위와 설계 선택
 
 ### 2.1 규모 가정과 산정 근거
 | 항목 | 설정 수치 | 산정 근거 |
@@ -79,7 +80,7 @@
 
 ---
 
-## 4. 인프라·보안·비기능 요구사항 (② 20점 · ③ 12점 · ⑤ 10점)
+## 4. 인프라와 보안 요구사항
 
 ### 4.1 Solid Cloud 5-VM HA 3계층 아키텍처 (`8 vCPU / 16 GiB / 100 GiB`)
 | VM | 오퍼링 | 고정 사설 IP | 역할 & 실행 스택 | `ufw` 인바운드 허용 (동-서 유일 방화벽) |
@@ -101,10 +102,10 @@
 |---|---|---|
 | **SEC-01** | 최소 권한 DB·컨테이너 | 앱 전용 DB 롤 `modelport_app`은 `audit_logs` `INSERT/SELECT`만 허용(append-only). 앱 컨테이너는 `USER 10001:10001`, `read_only`, `cap_drop: ALL`, `no-new-privileges`. |
 | **SEC-02** | 경계 최소 개방과 TLS | 관리 트래픽의 VPN·주소 변환 경로를 허용하고 DB·Redis 포트는 외부에 직접 포워딩하지 않는다. 외부 진입점에서 Nginx가 TLS를 종료한다. [접근 제어 증빙](../evidence/vm_hardening_ufw_sshd.log) |
-| **SEC-03** | Terraform 정적 분석 | `terraform fmt -check`, `terraform validate`, `tflint`, `trivy config terraform/` + `trivy config app/` (misconfig 0). |
-| **SEC-04** | Policy as Code (OPA) | `policy/terraform.rego` 5규칙(SSH `0.0.0.0/0` 차단, DB/Redis 포워딩 차단, `expunge=true`, 디스크≤40GB·VM≤5, Egress `all` 금지) — 정상 통과 + 위반 픽스처 차단 증빙. |
-| **SEC-05** | CI 파이프라인 자동화 | `.github/workflows/ci.yml`: push/PR마다 5잡(`gitleaks` · `fmt/validate/tflint/Blocking trivy config/conftest/promtool` · `멀티스테이지 빌드+SHA+Blocking trivy image` · `pytest(80+건)` · `실 PG16 modelport_app 동시성(2건)`) 자동 실행. `apply`는 VPN PC에서 `plan` 검토 후 수동 실행. |
-| **SEC-06** | 시크릿 0건 & 라이선스 | `.gitignore` + `.claude/settings.json`(`deny`로 `tfvars`/`tfstate`/`.env`/키 차단) + `gitleaks` 0건 + `THIRD_PARTY.md` 핀 버전 정리. |
+| **SEC-03** | 설정 검사 | Terraform 형식·유효성 검사와 TFLint, Trivy의 Terraform 및 Dockerfile 검사, Docker Compose 5개 구성 해석과 특권 모드 확인. |
+| **SEC-04** | 정책 검사 | 모의 계획과 정상 예시는 각각 8개 검사를 통과해야 합니다. 의도적으로 위반한 예시는 R1, R2, R3a, R3b, R5a가 차단돼야 합니다. [실행 기록](../evidence/ci_5c0bffb.log) |
+| **SEC-05** | 자동화 | GitHub Actions에서 비밀정보, Terraform과 Compose, 컨테이너 이미지, 단위 시험, PostgreSQL 통합 시험을 확인합니다. 실제 변경은 VPN 환경에서 계획을 확인한 뒤 적용합니다. |
+| **SEC-06** | 비밀정보와 출처 | 파일 경로와 인코딩을 검사합니다. Gitleaks로 가져온 Git 이력을 검사하고 [오픈소스 목록](../THIRD_PARTY.md)에 버전과 라이선스를 적습니다. |
 
 ---
 
@@ -160,7 +161,7 @@
 | 인프라 설계 | 20 | [5대 구성도](diagrams/architecture-5vm.svg) · [설계 대안](ADR.md) |
 | 구축·재현성 | 12 | [5대 생성](../evidence/terraform_apply.log) · [재계획](../evidence/terraform_plan_nochange.log) · [11개 자원 삭제](../evidence/terraform_destroy_5vm.log) · [4대 재생성](../evidence/4vm_baseline_archive/terraform_repro_rto.log) |
 | 검증·수치 | 15 | [부하 실험](../evidence/w13_factorial_2x2.log) · [백업 복구](../evidence/s1_backup_restore.log) · [DB 승격](../evidence/pg_replication_failover.log) |
-| 보안·DevSecOps | 10 | [접근 제어](../evidence/vm_hardening_ufw_sshd.log) · [라이선스](../THIRD_PARTY.md) |
+| 보안·DevSecOps | 10 | [정적 검사](../evidence/terraform_static_ci.png) · [작업 로그](../evidence/ci_5c0bffb.log) · [접근 제어](../evidence/vm_hardening_ufw_sshd.log) · [라이선스](../THIRD_PARTY.md) |
 | AI 활용 | 8 | [오류 원인과 교정 기록](../ai-log.md) |
 | 창의·상용화 | 7 | [고정비와 사용자당 비용](finops_analysis.md) · [확장 계획](REPORT.md) |
 | 시나리오 대응 | 20 | [S1](../scenarios/S1_failover_postmortem.md) · [S4](../scenarios/S4_security_postmortem.md) |

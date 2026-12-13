@@ -211,7 +211,7 @@ def render_finops_svg(
     lines.append(f'  <rect class="card" x="{lx}" y="{ky}" width="218" height="124" />')
     lines.append(f'  <text x="{lx + 14}" y="{ky + 22}" class="lbl">목표(HIT 35% · sLLM 15%)</text>')
     lines.append(f'  <text x="{lx + 14}" y="{ky + 44}" class="mono">월 총비용: ${target_row["total_monthly_usd"]:,.2f}</text>')
-    lines.append(f'  <text x="{lx + 14}" y="{ky + 64}" class="note">순절감: -${target_row["net_savings_after_infra_usd"]:,.2f}/월 ({target_row["savings_pct"]:.1f}%)</text>')
+    lines.append(f'  <text x="{lx + 14}" y="{ky + 64}" class="note">월 절감액 ${target_row["net_savings_after_infra_usd"]:,.2f} ({target_row["savings_pct"]:.1f}%)</text>')
     lines.append(f'  <text x="{lx + 14}" y="{ky + 84}" class="mono">연 순절감: ${target_row["net_savings_after_infra_usd"] * 12:,.2f}</text>')
     lines.append(f'  <text x="{lx + 14}" y="{ky + 104}" class="sub">임직원 1인당: ${target_row["cost_per_employee_usd"]:.3f}/월</text>')
 

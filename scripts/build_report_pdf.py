@@ -266,13 +266,13 @@ HTML_TEMPLATE = """<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<title>ModelPort Lite — 최종 보고서</title>
+<title>Suya AI Desk · 사내 AI 요청의 보안과 비용 관리</title>
 <style>
   @page {
     size: A4 portrait;
     margin: 15mm 15mm 17mm 15mm;
     @bottom-center {
-      content: "ModelPort Lite · 단국대학교 인프라 설계 및 구축 최종 보고서 · " counter(page) " / " counter(pages);
+      content: "Suya AI Desk · 단국대학교 인프라 설계 및 구축 최종 보고서 · " counter(page) " / " counter(pages);
       font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
       font-size: 8.5pt;
       color: #64748b;
@@ -419,6 +419,40 @@ HTML_TEMPLATE = """<!doctype html>
     color: #475569;
     font-weight: 500;
   }
+
+  @page {
+    margin: 17mm 17mm 17mm 17mm;
+    @bottom-left { content: "인프라 설계 및 구축    /    기말 개인 과제"; color: #61738a; font-size: 8.6pt; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; }
+    @bottom-right { content: counter(page) "   /   " counter(pages); font-size: 9pt; font-family: Arial, sans-serif; color: #365576; }
+    @bottom-center { content: none; }
+  }
+  body { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 10.4pt; line-height: 1.67; letter-spacing: -.015em; color: #1a2c40; word-break: keep-all; overflow-wrap: anywhere; }
+  h1 { color: #102f53; font-size: 21pt; line-height: 1.32; border-bottom: 2px solid #1b64bb; margin-bottom: 13px; }
+  h2 { break-before: page; page-break-before: always; font-size: 17pt; line-height: 1.32; color: #123a63; padding: 0 0 10px; margin: 0 0 14px; border-left: none; border-bottom:2px solid #1b64bb; letter-spacing: -.035em; }
+  h3 { font-size:12pt; line-height:1.45; margin:16px 0 7px; color:#115796; }
+  p { margin: 0 0 9px; }
+  p > strong { color: #153e6c; }
+  td, th { font-size: 9.5pt; line-height: 1.44; padding: 7px; word-break: keep-all; overflow-wrap:anywhere; }
+  th { color: #fff; background: #173d64; print-color-adjust: exact; }
+  tr:nth-child(even) { background: #f3f7fc; }
+  code { font-family: Consolas, 'Noto Sans KR', monospace; font-size: 9.2pt; color: #174677; background: none; padding: 0; }
+  pre code { color:#fff; }
+  blockquote { font-size:9.5pt; line-height:1.6; color:#193959; border-left:3px solid #1b64bb; background:#edf5fc; padding:10px 14px; }
+  figure.fig { border:1px solid #dae3ee; padding:6px 9px; margin:12px 0; border-radius:4px; }
+  figure.fig figcaption { font-size:8.6pt; margin-top:6px; color:#354f6e; }
+  figure.fig img[src*="console_paper"] { max-height:86mm; }
+  figure.fig img[src*="grafana_"] { max-height:80mm; }
+  figure.fig img[src*="terraform_static"] { max-height:56mm; }
+  figure.fig img[src*="trivy_log"] { max-height:38mm; }
+  table:has(td) td { font-variant-numeric: tabular-nums; }
+  tr > td[style*="right"] { white-space: nowrap; }
+  th:last-child, td:last-child { overflow-wrap: anywhere; }
+  table:has(td code) td code { font-size:8.5pt; }
+  table:has(td code) th:last-child { width: 30%; }
+  figure.fig img[src*="layout"] { max-height:81mm; }
+  figure.fig img[src*="request-path"] { max-height:73mm; }
+  figure.fig img[src*="scenario-response"] { max-height:49mm; }
+
 </style>
 </head>
 <body>

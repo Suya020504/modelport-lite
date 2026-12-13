@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 820" width="1160" height="820" role="img" aria-label="ModelPort Lite Solid Cloud 5-VM HA 3-Tier Infrastructure Architecture with PG16 Streaming Replication and W07 Encryption Boundary">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 820" width="1160" height="820" role="img" aria-label="Suya AI Desk Solid Cloud 5-VM HA 3-Tier Infrastructure Architecture with PG16 Streaming Replication and W07 Encryption Boundary">
   <defs>
     <style>
       .bg { fill: #FFFFFF; }
@@ -51,7 +51,7 @@
 
   <!-- Header with Cobalt Bar -->
   <rect x="32" y="22" width="6" height="38" rx="3" fill="#135FCD"/>
-  <text x="48" y="38" class="title">ModelPort Lite — Solid Cloud 5-VM HA 3계층 인프라 구성도 (Edge 이중화 + PG16 스트리밍 복제)</text>
+  <text x="48" y="38" class="title">Suya AI Desk — Solid Cloud 5-VM HA 3계층 인프라 구성도 (Edge 이중화 + PG16 스트리밍 복제)</text>
   <text x="48" y="57" class="sub">Zone: DKU (Apache CloudStack ~&gt; 0.5.0) | 총 자원: 5 VMs · 8 vCPU / 16 GiB / 100 GiB (OPA R4 &lt;= 5 VMs 통과) | host-mode UFW 동-서 망분리</text>
 
   <!-- Dual Path Entry Stacked cleanly on Left (Zero line overlap!) -->

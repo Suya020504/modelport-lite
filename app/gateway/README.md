@@ -1,4 +1,4 @@
-# ModelPort Lite — AI Gateway & Mock LLM (`app/`)
+# Suya AI Desk — AI Gateway & Mock LLM (`app/`)
 
 > Owner: Antigravity / Opus (Wave 1). All departments, keys, prices and prompts are **synthetic**.
 
@@ -65,6 +65,7 @@ python -m pytest -v tests/unit
 # Isolated loopback demo at http://127.0.0.1:8000/ with two mock models,
 # temporary SQLite and a local TTL cache. Ctrl+C ends the demo.
 python scripts/run_live_local.py --demo
+# For a busy port, use --demo --demo-port 8010, then open http://127.0.0.1:8010/
 
 # full stack
 cp config/env.example .env && chmod 600 .env   # fill secrets

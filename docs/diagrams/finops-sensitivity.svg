@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-label="ModelPort Lite FinOps Sensitivity and Break-Even Chart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-label="Suya AI Desk FinOps Sensitivity and Break-Even Chart">
   <defs>
     <style>
       .bg { fill: #FFFFFF; }
@@ -16,7 +16,7 @@
     </style>
   </defs>
   <rect class="bg" width="960" height="460" />
-  <text x="32" y="34" class="title">ModelPort Lite — 캐시 적중률 × sLLM 오프로딩 월 총비용 민감도 및 손익분기</text>
+  <text x="32" y="34" class="title">Suya AI Desk — 캐시 적중률 × sLLM 오프로딩 월 총비용 민감도 및 손익분기</text>
   <text x="32" y="54" class="sub">가정: 임직원 5,000명 · 월 110만 건 · 1,200 tok/req · Frontier $3.00/1M · sLLM $0.40/1M(캐시 미스 분모) · 5-VM HA 고정비 $202/월 (합성 단가)</text>
   <rect class="plot" x="88" y="74" width="622" height="314" />
   <line class="grid" x1="88" y1="388.0" x2="710" y2="388.0" />
@@ -89,7 +89,7 @@
   <rect class="card" x="728" y="264" width="218" height="124" />
   <text x="742" y="286" class="lbl">목표(HIT 35% · sLLM 15%)</text>
   <text x="742" y="308" class="mono">월 총비용: $2,441.38</text>
-  <text x="742" y="328" class="note">순절감: -$1,518.62/월 (38.3%)</text>
+  <text x="742" y="328" class="note">월 절감액 $1,518.62 (38.3%)</text>
   <text x="742" y="348" class="mono">연 순절감: $18,223.44</text>
   <text x="742" y="368" class="sub">임직원 1인당: $0.488/월</text>
 </svg>

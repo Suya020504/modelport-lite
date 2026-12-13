@@ -1,6 +1,6 @@
 # Third-Party Open Source Notices (`THIRD_PARTY.md`)
 
-All third-party open-source packages, container images, Terraform providers, and DevSecOps tools used in **ModelPort Lite** are listed below with pinned versions and licenses.
+These notices cover the direct dependencies, service images, design assets and inspection tools used for Suya AI Desk. The repository and API identifiers retain the earlier project code name modelport-lite.
 
 ## 1. Python Application & Test Dependencies
 
@@ -14,12 +14,12 @@ All third-party open-source packages, container images, Terraform providers, and
 | redis (redis-py) | 8.2.0 | MIT | https://github.com/redis/redis-py | Redis prompt cache client |
 | psycopg[binary] | 3.3.9 | LGPL-3.0-only | https://github.com/psycopg/psycopg | PostgreSQL driver (dynamic import) |
 | psycopg-pool | 3.3.3 | LGPL-3.0-only | https://github.com/psycopg/psycopg | PostgreSQL connection pool |
-| prometheus-client | 0.26.0 | Apache-2.0 | https://github.com/prometheus/client_python | Prometheus `/metrics` exposition |
+| prometheus-client | 0.26.0 | Apache-2.0 AND BSD-2-Clause | https://github.com/prometheus/client_python | Prometheus `/metrics` exposition |
 | pydantic-ai-slim | 2.79.0 | MIT | https://github.com/pydantic/pydantic-ai | HITL AIOps SRE Agent harness (`DeferredToolRequests`, `UsageLimits`, `FunctionModel`) |
 | pydantic-graph | 2.79.0 | MIT | https://github.com/pydantic/pydantic-ai | Typed agent state-machine execution engine |
 | genai-prices | 0.3.0 | MIT | https://github.com/pydantic/genai-prices | Open-source real LLM input/output token pricing catalog |
 | openai | 3.66.0 | Apache-2.0 | https://github.com/openai/openai-python | Optional OpenAI provider transport for PydanticAI live mode |
-| anthropic | 2.18.0 | MIT | https://github.com/anthropics/anthropic-sdk-python | Optional Anthropic provider transport for PydanticAI live mode |
+| anthropic | 2.18.0 | Apache-2.0 | https://github.com/anthropics/anthropic-sdk-python | Optional Anthropic provider transport for PydanticAI live mode |
 | anyio | 4.13.0 | MIT | https://github.com/agronholm/anyio | Async testing support (dev/test only) |
 | pytest | 9.2.0 | MIT | https://github.com/pytest-dev/pytest | Unit & concurrency test runner (dev/test only) |
 | fakeredis | 2.41.0 | BSD-3-Clause | https://github.com/cunla/fakeredis-py | In-memory Redis test double (dev/test only) |
@@ -30,23 +30,29 @@ All third-party open-source packages, container images, Terraform providers, and
 |---|---|---|---|---|
 | Python slim | `python:3.12-slim` | PSF-2.0 | https://hub.docker.com/_/python | Gateway & Mock LLM runtime base |
 | PostgreSQL | `postgres:16-alpine` | PostgreSQL License | https://www.postgresql.org/ | Department budget ledger & append-only audit log |
-| Redis | `redis:7-alpine` | RSALv2 / SSPLv1 | https://redis.io/ | Exact-match prompt cache |
+| Redis | `redis:7-alpine` | Through 7.2.x BSD-3-Clause, 7.4.x RSALv2 or SSPLv1 | [Redis version-specific terms](https://redis.io/legal/licenses/) | Internal cache. The major-version tag can change. The experiment did not record the exact patch version. |
 | Nginx | `nginx:1.27-alpine` | 2-clause BSD | https://nginx.org/ | TLS termination & reverse-proxy load balancer |
 | Keepalived | Ubuntu 24.04 pkg | GPL-2.0-or-later | https://www.keepalived.org/ | VRRP VIP failover (unmodified OS package) |
 | Prometheus | `prom/prometheus:v2.54.1` | Apache-2.0 | https://prometheus.io/ | Time-series scraping & burn-rate alerts |
 | Grafana | `grafana/grafana:11.2.0` | AGPL-3.0-only | https://grafana.com/ | AX Operations Portal dashboard (unmodified official image) |
-| Node / Postgres / Redis Exporters | `node-exporter:v1.8.2`, `postgres-exporter:v0.15.0`, `redis_exporter:v1.62.0` | Apache-2.0 / MIT | https://github.com/prometheus | Host, DB, and Redis metric collection |
+| Node Exporter | 1.8.2 | Apache-2.0 | [Source](https://github.com/prometheus/node_exporter/tree/v1.8.2) | Host metrics |
+| PostgreSQL Exporter | 0.15.0 | Apache-2.0 | [Source](https://github.com/prometheus-community/postgres_exporter/tree/v0.15.0) | Database metrics |
+| Redis Exporter | 1.62.0 | MIT | [Source](https://github.com/oliver006/redis_exporter/tree/v1.62.0) | Cache metrics |
 
 ## 3. IaC, Policy, Load Testing & Security Tooling
 
 | Tool | Version | License | Source / Upstream | Role |
 |---|---|---|---|---|
-| Terraform Provider for CloudStack | `~> 0.5.0` | MPL-2.0 | https://registry.terraform.io/providers/cloudstack/cloudstack | Solid Cloud 5-VM HA IaC provisioning |
-| TFLint | `v0.54.0` (pinned in CI) | MPL-2.0 | https://github.com/terraform-linters/tflint | Terraform static linting |
-| Trivy | `v0.35.0` action (`exit-code: 1` blocking) | Apache-2.0 | https://github.com/aquasecurity/trivy | Blocking IaC (`terraform`/`app`/`compose`) & multi-stage container image CVE scan (`--ignore-unfixed`) |
+| Terraform CLI | 1.9.8 (CI), 1.17.2 (local offline test) | BUSL-1.1 | [Terraform 1.9.8](https://github.com/hashicorp/terraform/blob/v1.9.8/LICENSE) | Plans and validates infrastructure. No CLI executable is bundled. |
+| Terraform Provider for CloudStack | 0.5.0 (lock file) | Apache-2.0 | [Provider license](https://github.com/cloudstack/terraform-provider-cloudstack/blob/v0.5.0/LICENSE) | Solid Cloud, five virtual machines and network resources |
+| TFLint | 0.54.0 | MPL-2.0 | [TFLint license](https://github.com/terraform-linters/tflint/blob/v0.54.0/LICENSE) | Recursive Terraform linting |
+| Trivy | CLI 0.77.0 · [setup-trivy](https://github.com/aquasecurity/setup-trivy) 0.2.6 · [trivy-action](https://github.com/aquasecurity/trivy-action) 0.36.0 | Apache-2.0 | https://github.com/aquasecurity/trivy | Terraform and Dockerfile HIGH/CRITICAL misconfigurations, fixable HIGH/CRITICAL findings in two images |
 | OPA Conftest | `v0.56.0` | Apache-2.0 | https://github.com/open-policy-agent/conftest | Policy as Code whitelist enforcement on Terraform plans |
 | Promtool (Prometheus) | `v2.55.1` (pinned in CI) | Apache-2.0 | https://prometheus.io/ | CI Prometheus alert rule syntax & unit testing |
-| Gitleaks | `8.30.1` / `gitleaks-action@v2` | MIT | https://github.com/gitleaks/gitleaks | Git full-history secret scanning |
+| Gitleaks | 8.30.1 | MIT | https://github.com/gitleaks/gitleaks | Git scan of all fetched refs with redacted output and a checksum-verified CLI |
+| Docker Compose | v5.1.3 in the reference CI run | Apache-2.0 | [Source](https://github.com/docker/compose) | Validate five Compose configurations and check privileged mode. |
+| GitHub Actions checkout / setup-python | 7.0.1 / 7.1.0 | MIT | [checkout](https://github.com/actions/checkout/tree/v7.0.1), [setup-python](https://github.com/actions/setup-python/tree/v7.1.0) | CI source checkout and Python environment |
+| Terraform / TFLint setup actions | 4.0.1 / 6.3.2 | MPL-2.0 / MIT | [setup-terraform](https://github.com/hashicorp/setup-terraform/tree/v4.0.1), [setup-tflint](https://github.com/terraform-linters/setup-tflint/tree/v6.3.2) | CI tools |
 | k6 | `0.53.0` (`grafana/k6:0.53.0`) | AGPL-3.0-only | https://k6.io/ | Staged Closed/Open-Model load & S4 security simulation tool (test CLI only) |
 | Karrot SEED Design System (`@seed-design/css` token subset) | `v3` (token subset adapted) | Apache-2.0 | https://github.com/daangn/seed-design | Semantic color, 7-step static typography (`t1..t9`), and 4-step radius token architecture adapted into local zero-CDN CSS in `app/gateway/static/console.html` (**Modified**: brand primary tokens overridden from Karrot Orange to ModelPort Cobalt `#135fcd`/`#41a2f9` and palette constrained to 12 semantic tokens per theme for Strict Hash CSP `default-src 'none'`; Copyright Daangn Inc.) |
 | Lucide Icons (inline SVG subset) | `v0.469.0` | ISC | https://github.com/lucide-icons/lucide | Uniform `24×24` stroke-based inline SVG icons embedded statically in `app/gateway/static/console.html` and architecture diagrams (`docs/diagrams/*.svg`) with zero external CDN requests (Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022) |
@@ -63,10 +69,16 @@ The video uses a local mock session and graphics drawn for this project. Its two
 
 > **Reference & Architecture Benchmarking Notice**:
 > 1. Solid Cloud CloudStack provider compatibility patterns (`cloudstack/cloudstack ~> 0.5.0`, `is_source_nat` data source workaround) and W14 postmortem structure were verified against the Dankook University course reference repository (`https://github.com/dku-infra-course/lab1`).
-> 2. The two-tier separation between deterministic quantitative ML forecasting (`SELECT`-only forecast/MAPE/feature-attribution views) and governed natural-language LLM analyst reporting (`ADR-007`, `docs/diagrams/cpg-mlops-llm-governance.svg`) benchmarks the public enterprise architecture presented at **AWS AI x Industry Week 2025** (*"AI로 읽는 미래: 원자재 가격 예측과 데이터 기반 구매 혁신의 시작"*, AWS Korea public session & slide deck). No third-party trademarks, proprietary datasets, or company logos are used in the ModelPort Lite service name, UI, or synthetic test fixtures.
-> 3. **Non-Affiliation Notice**: ModelPort Lite is an independent university final-project artifact and is not affiliated with, endorsed by, or sponsored by Daangn Inc. (Karrot), Lucide Contributors, Amazon Web Services, or any referenced enterprise.
+> 2. The two-tier separation between deterministic quantitative ML forecasting (`SELECT`-only forecast/MAPE/feature-attribution views) and governed natural-language LLM analyst reporting (`ADR-007`, `docs/diagrams/cpg-mlops-llm-governance.svg`) benchmarks the public enterprise architecture presented at **AWS AI x Industry Week 2025** (*"AI로 읽는 미래: 원자재 가격 예측과 데이터 기반 구매 혁신의 시작"*, AWS Korea public session & slide deck). No third-party trademarks, proprietary datasets, or company logos are used in the Suya AI Desk service name, UI, or synthetic test fixtures.
+> 3. **Non-Affiliation Notice**: Suya AI Desk is an independent university final-project artifact and is not affiliated with, endorsed by, or sponsored by Daangn Inc. (Karrot), Lucide Contributors, Amazon Web Services, or any referenced enterprise.
 
-## 4. Bundled Static Asset License Texts (Apache-2.0 Notice & ISC / MIT Permission Notice)
+### Tool and image scope
+
+Package versions come from the requirement files, installed Python metadata and the referenced CI run. The Compose files reference external images. This source archive does not package their binaries, VM images, installed dependencies, fonts, private keys or runtime volumes. Grafana and k6 were used as separate, unmodified tools during the lab. The Redis deployment was an internal cache for the project. Recheck the exact image versions and terms before redistributing or operating a new deployment.
+
+## 4. Design assets and notices
+
+The [SEED license text](docs/licenses/SEED-LICENSE.txt) and [Lucide 0.469.0 notice](docs/licenses/LUCIDE-LICENSE.txt) are included in this repository.
 
 ### Karrot SEED Design System v3 (`@seed-design/css` adapted semantic token subset — Apache License 2.0)
 - Copyright Daangn Inc. Licensed under the Apache License, Version 2.0 (`http://www.apache.org/licenses/LICENSE-2.0`).

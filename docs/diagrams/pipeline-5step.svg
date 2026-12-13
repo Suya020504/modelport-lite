@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" width="1120" height="380" role="img" aria-label="ModelPort Lite Fixed 5-Step Request Pipeline">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" width="1120" height="380" role="img" aria-label="Suya AI Desk Fixed 5-Step Request Pipeline">
   <defs>
     <style>
       .bg { fill: #FFFFFF; }
@@ -34,8 +34,8 @@
 
   <rect class="bg" width="1120" height="380"/>
   <rect x="28" y="20" width="6" height="36" rx="3" fill="#135FCD"/>
-  <text x="44" y="36" class="title">ModelPort Lite — 고정 5단계 AI 검문소 요청 흐름 (POST /v1/chat/completions)</text>
-  <text x="44" y="55" class="sub">PII 검사는 캐시보다 항상 먼저(원문 무저장) · 예산 예약은 모델 호출 전 행 잠금(Fail-Closed) · 캐시 장애는 5초 서킷 우회(BYPASS)</text>
+  <text x="44" y="36" class="title">Suya AI Desk — AI 요청 처리 과정 (POST /v1/chat/completions)</text>
+  <text x="44" y="55" class="sub">개인정보 검사를 통과한 뒤 요청 키의 중복을 확인합니다. 캐시가 적중하면 4단계와 5단계는 생략합니다.</text>
 
   <!-- Step 1 -->
   <rect x="28" y="84" width="186" height="122" class="card"/>
@@ -48,7 +48,7 @@
   <rect x="28" y="242" width="186" height="64" class="fail"/>
   <text x="42" y="263" class="mono-bad">무효 / 폐기 키 → 401</text>
   <text x="42" y="281" class="txt">DB 장애 시 Fail-Closed 503</text>
-  <text x="42" y="297" class="txt">유예 후 구 키 990건 거부</text>
+  <text x="42" y="297" class="txt">집계 구간 구 키 990건 거부</text>
   <line x1="121" y1="206" x2="121" y2="240" class="arr-bad"/>
 
   <!-- Step 2 -->
@@ -60,13 +60,13 @@
   <text x="266" y="106" class="mono">STEP 02 (캐시 조회 전)</text>
   <text x="266" y="126" class="step">PII 정규식·Luhn 차단</text>
   <text x="266" y="147" class="txt">주민번호·전화·이메일·카드</text>
-  <text x="266" y="164" class="txt">API키 · 소수점 오탐 배제</text>
+  <text x="266" y="164" class="txt">API 키 · 소수점 패턴 제외</text>
   <text x="266" y="182" class="txt">NFKC · Zero-width 정규화</text>
 
   <rect x="252" y="242" width="186" height="64" class="fail"/>
   <text x="266" y="263" class="mono-bad">PII 감지 → 422 차단</text>
-  <text x="266" y="281" class="txt">원문 없이 차단 유형 기록</text>
-  <text x="266" y="297" class="txt">감사 로그에 부서·시각 포함</text>
+  <text x="266" y="281" class="txt">부서와 시각을 기록</text>
+  <text x="266" y="297" class="txt">원문 대신 차단 유형 보관</text>
   <line x1="345" y1="206" x2="345" y2="240" class="arr-bad"/>
 
   <!-- Step 3 -->
@@ -101,8 +101,8 @@
 
   <rect x="700" y="242" width="186" height="64" class="warn"/>
   <text x="714" y="263" class="mono-warn">한도 초과 → 429 차단</text>
-  <text x="714" y="281" class="txt">멱등 키 충돌 → 409 / 422</text>
-  <text x="714" y="297" class="txt">80% 도달 시 sLLM 절약 전환</text>
+  <text x="714" y="281" class="txt">사용액과 예약액을 함께 확인</text>
+  <text x="714" y="297" class="txt">한도 확인 때 행 잠금 적용</text>
   <line x1="793" y1="206" x2="793" y2="240" class="arr-bad"/>
 
   <!-- Step 5 -->

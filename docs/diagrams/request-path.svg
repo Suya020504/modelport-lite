@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="490" viewBox="0 0 1050 490" role="img" aria-label="AI에 질문을 전달하는 다섯 단계">
+<title>AI에 질문을 전달하는 다섯 단계</title>
+<defs><marker id="end" orient="auto-start-reverse" refX="5" refY="4" markerWidth="7" markerHeight="8"><path d="M0 0 L6 4 L0 8z" fill="#536985"/></marker></defs>
+<rect fill="white" width="100%" height="100%"/>
+<g font-family="Noto Sans KR, Malgun Gothic, sans-serif">
+<text x="174" y="39" text-anchor="middle" font-weight="700" font-size="21" fill="#135fcd">요청을 처리하는 순서</text>
+<text x="710" y="39" text-anchor="middle" font-weight="700" font-size="21" fill="#00674f">여기서 멈추거나 다른 경로로 가는 경우</text>
+<rect x="13" y="58" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="175.5" y="96.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">①   어느 부서인가요?</text>
+<path d="M339 88 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="382" y="58" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="710.5" y="96.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
+<text x="710" y="95" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">키가 유효하지 않으면 질문을 읽기 전에 거절합니다.</text>
+<path d="M175 118 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="13" y="144" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="175.5" y="182.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">②   개인정보가 있나요?</text>
+<path d="M339 174 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="382" y="144" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="710.5" y="182.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
+<text x="710" y="181" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">전화번호 등 지정한 정보가 있으면 전달하지 않습니다.</text>
+<path d="M175 204 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="13" y="230" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="175.5" y="268.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">③   저장한 답변이 있나요?</text>
+<path d="M339 260 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="382" y="230" width="657" height="60" rx="9" fill="#effaf7" stroke="#87cabb" stroke-width="1.8"/>
+<text x="710.5" y="268.0" text-anchor="middle" font-weight="700" font-size="23" fill="#00674f"></text>
+<text x="710" y="267" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">부서와 조건이 같으면 답변을 돌려주고 ④와 ⑤를 생략합니다.</text>
+<path d="M175 290 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="13" y="316" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="175.5" y="354.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">④   한도 안에 들어가나요?</text>
+<path d="M339 346 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="382" y="316" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="710.5" y="354.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
+<text x="710" y="353" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">현재 지출과 예약액에 새 요청을 더해 한도를 넘으면 거절합니다.</text>
+<path d="M175 376 v22" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="13" y="402" width="325" height="60" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="175.5" y="440.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">⑤   AI로 전달하고 정산</text>
+<path d="M339 432 H378" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="382" y="402" width="657" height="60" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="710.5" y="440.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f"></text>
+<text x="710" y="439" text-anchor="middle" font-weight="500" font-size="20" fill="#1a3847">주력 모델에 장애가 발생하면 경량 모델로 한 번 더 시도합니다.</text>
+</g></svg>

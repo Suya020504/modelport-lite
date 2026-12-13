@@ -1,0 +1,22 @@
+# 실험 자료 읽는 법
+
+경로는 이 폴더를 기준으로 적었습니다. 12월 9일 실습에서 기록한 이름과 파일명은 그대로 뒀습니다. **Suya AI Desk**가 제출용 서비스 이름이며 저장소 이름과 코드에서는 `modelport`를 식별자로 씁니다.
+
+| 자료가 만들어진 환경 | 어떤 자료인가 | 해석할 때 주의할 점 |
+|---|---|---|
+| 12월 8일 Solid Cloud | [네 대 구성의 재구축 기록](4vm_baseline_archive/terraform_repro_rto.log) | 기존 자원 삭제 38초와 삭제 완료 이후 506초를 구분합니다. 이 폴더 최상단의 `terraform_repro_rto.log`도 같은 네 대 실험의 기록입니다. |
+| 12월 9일 Solid Cloud | [다섯 대 적용](terraform_apply.log), [재계획](terraform_plan_nochange.log), [정리](terraform_destroy_5vm.log) | 기존 5개 자원을 확인하고 6개를 추가한 뒤 11개를 정리했습니다. 다섯 대를 빈 상태에서 재생성한 소요 시간은 없습니다. |
+| 12월 9일 Solid Cloud | [서버 부하](w02_vm_resource_peaks.log), [같은 질문 세 번](w05_cache_miss_vs_hit.log), [네 가지 부하 조건](w13_factorial_2x2.log) | 3분간 관찰한 최댓값, 개별 요청 시간과 75초 실험을 구분합니다. |
+| 12월 9일 Solid Cloud | [복합 장애](s1_simultaneous_drill.log), [상태 확인](s1_curl_probe.log), [채팅](s1_simultaneous_k6.json) | 상태 점검 55회와 채팅 905건은 검사 경로와 종료 시각이 다릅니다. |
+| 12월 9일 Solid Cloud | [키 교체](s4_attack_output.log), [감사 자료](s4_db_zero_raw_prompt.log), [경보](s4_alert_transitions.log) | 키 교체는 예약된 동작입니다. 인증 거부와 개인정보 검사에서 멈춘 건수는 분리했습니다. |
+| 12월 9일 Solid Cloud | [대기 DB 전환](pg_replication_failover.log)과 [백업 복원](s1_backup_restore.log) | 첫 쓰기 성공 12초와 DB만 복원한 2초는 서로 다른 시험입니다. |
+| 12월 13일 로컬 | [브라우저 검사](seed_design_dom_audit.json), `console_*.png`, [영상](../docs/demo.mp4) | 캡처와 영상은 실행을 나눠 진행했습니다. 응답 시간, 승인 건수와 사용 금액은 매번 달라질 수 있습니다. |
+| 12월 13일 GitHub Actions | [개선 전](ci_cb69320.log), [개선 후](ci_5c0bffb.log), [자동 검사 단계](terraform_static_ci.png), [선별한 출력 화면](trivy_log_excerpt.png) | 커밋 `5c0bffb`에서 설정과 코드의 동작을 검증했습니다. 이후 보고서와 증빙 자료를 반영한 결과는 [최신 실행 기록](https://github.com/Suya020504/modelport-lite/actions)에서 확인합니다. |
+
+## 주요 수치 재계산
+
+- `k6_*.json`의 `metrics.http_req_duration.values`에서 `avg`, `med`, `p(95)`를 확인합니다. 성공한 요청만 볼 때는 `http_req_duration{expected_response:true}`를 사용합니다.
+- `http_req_failed`는 실패 여부를 기록하는 지표입니다. S1에서 이 지표의 `rate`는 24 ÷ 905입니다. 채팅 성공률은 881 ÷ 905로 97.35%입니다.
+- 앱 한 대에서 캐시를 켰을 때 평균 응답 시간의 감소율은 1 − 288.3028 ÷ 409.3567로 약 29.6%입니다. p95는 467.0986ms에서 461.9918ms로 약 5.11ms 줄었습니다.
+- `k6_baseline.json`과 `k6_improved.json`의 `modelport_mock_cost_usd.values.avg`로 구한 요청당 비용 감소율은 약 31.0%입니다. 월 비용 예상은 [별도 계산](../docs/finops_analysis.md)입니다.
+- `ci_opa_devsecops.txt`는 12월 8일의 초기 검사 기록입니다. 마지막 코드 검사에서는 경보·기록 규칙이 21개입니다. 정책 검증용 모의 계획은 클라우드에 접속하거나 변경을 적용하지 않습니다.

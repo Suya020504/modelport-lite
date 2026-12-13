@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="164" viewBox="0 0 1080 164" role="img" aria-labelledby="title description">
+<title id="title">앱 한 대에서 캐시를 켰을 때의 평균 및 p95 응답 시간</title>
+<desc id="description">동일한 0~500ms 축에서 캐시 사용 전후를 비교합니다. 수치는 k6의 75초 시험 결과입니다.</desc>
+<rect width="1080" height="164" fill="white"/><g font-family="Noto Sans KR, Malgun Gothic, sans-serif">
+<text x="20" y="28" font-size="23" fill="#173d64" font-weight="700" text-anchor="start">평균</text>
+<text x="332" y="28" font-size="21" fill="#00745f" font-weight="700" text-anchor="start">약 121.1ms 감소</text>
+<text x="20" y="65" font-size="20" fill="#173d64" font-weight="500" text-anchor="start">캐시 끔</text>
+<rect x="111" y="47" width="284.0" height="20" rx="3" fill="#edf1f5"/>
+<rect x="111" y="47" width="232.5" height="20" rx="3" fill="#587995"/>
+<text x="409" y="65" font-size="21" fill="#173d64" font-weight="700" text-anchor="start">409.36ms</text>
+<text x="20" y="108" font-size="20" fill="#173d64" font-weight="500" text-anchor="start">캐시 켬</text>
+<rect x="111" y="90" width="284.0" height="20" rx="3" fill="#edf1f5"/>
+<rect x="111" y="90" width="163.8" height="20" rx="3" fill="#00745f"/>
+<text x="409" y="108" font-size="21" fill="#173d64" font-weight="700" text-anchor="start">288.30ms</text>
+<text x="111" y="150" font-size="18" fill="#465970" font-weight="500" text-anchor="middle">0</text>
+<text x="395" y="150" font-size="18" fill="#465970" font-weight="500" text-anchor="middle">500ms</text>
+<text x="558" y="28" font-size="23" fill="#173d64" font-weight="700" text-anchor="start">p95</text>
+<text x="870" y="28" font-size="21" fill="#00745f" font-weight="700" text-anchor="start">약 5.1ms 감소</text>
+<text x="558" y="65" font-size="20" fill="#173d64" font-weight="500" text-anchor="start">캐시 끔</text>
+<rect x="649" y="47" width="284.0" height="20" rx="3" fill="#edf1f5"/>
+<rect x="649" y="47" width="265.3" height="20" rx="3" fill="#587995"/>
+<text x="947" y="65" font-size="21" fill="#173d64" font-weight="700" text-anchor="start">467.10ms</text>
+<text x="558" y="108" font-size="20" fill="#173d64" font-weight="500" text-anchor="start">캐시 켬</text>
+<rect x="649" y="90" width="284.0" height="20" rx="3" fill="#edf1f5"/>
+<rect x="649" y="90" width="262.4" height="20" rx="3" fill="#00745f"/>
+<text x="947" y="108" font-size="21" fill="#173d64" font-weight="700" text-anchor="start">461.99ms</text>
+<text x="649" y="150" font-size="18" fill="#465970" font-weight="500" text-anchor="middle">0</text>
+<text x="933" y="150" font-size="18" fill="#465970" font-weight="500" text-anchor="middle">500ms</text>
+<path d="M528 14 V148" stroke="#cbd5e1" stroke-width="2"/></g></svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="520" viewBox="0 0 1050 520" role="img" aria-label="가상머신 5대의 역할과 두 가지 접속 경로">
+<title>가상머신 5대의 역할과 두 가지 접속 경로</title>
+<defs><marker id="end" orient="auto-start-reverse" refX="5" refY="4" markerWidth="7" markerHeight="8"><path d="M0 0 L6 4 L0 8z" fill="#536985"/></marker></defs>
+<rect fill="white" width="100%" height="100%"/>
+<g font-family="Noto Sans KR, Malgun Gothic, sans-serif">
+<rect x="15" y="17" width="309" height="82" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="169.5" y="52.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f">직원용 HTTPS</text>
+<text x="169.5" y="82.0" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">외부 443 또는 8443</text>
+<rect x="363" y="17" width="313" height="82" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="519.5" y="52.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f">내부 부하 시험</text>
+<text x="519.5" y="82.0" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">가상 IP로 요청</text>
+<rect x="717" y="17" width="318" height="82" rx="9" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1.8"/>
+<text x="876.0" y="52.0" text-anchor="middle" font-weight="700" font-size="23" fill="#1e334f">관리자 VPN</text>
+<text x="876.0" y="82.0" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">SSH 접속과 Grafana 조회</text>
+<path d="M64 99 V163" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<path d="M410 99 V163" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<text x="179" y="138" text-anchor="middle" font-weight="450" font-size="19" fill="#536985">고정 경로</text>
+<text x="538" y="138" text-anchor="middle" font-weight="450" font-size="19" fill="#536985">서버 간 자동 전환</text>
+<rect x="15" y="167" width="661" height="105" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="345.5" y="213.5" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">① ②   요청을 나누는 서버 두 대</text>
+<text x="345.5" y="243.5" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">각 서버에서 Nginx와 AI 게이트웨이를 실행</text>
+<path d="M876 99 V162" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#end)"/>
+<rect x="717" y="166" width="318" height="106" rx="9" fill="#effaf7" stroke="#87cabb" stroke-width="1.8"/>
+<text x="876.0" y="213.0" text-anchor="middle" font-weight="700" font-size="23" fill="#00674f">⑤   모의 AI와 관측</text>
+<text x="876.0" y="243.0" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">모델 2개 · 요청 수집 · k6</text>
+<path d="M676 197 H713" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<path d="M717 240 H681" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<path d="M54 272 V351" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<text x="189" y="322" text-anchor="middle" font-weight="450" font-size="19" fill="#536985">예산 확인과 캐시 조회</text>
+<path d="M414 272 V351" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#end)"/>
+<text x="550" y="322" text-anchor="middle" font-weight="450" font-size="19" fill="#536985">대기 DB 승격 후 쓰기</text>
+<rect x="15" y="355" width="304" height="97" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="167.0" y="397.5" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">③   주 데이터베이스</text>
+<text x="167.0" y="427.5" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">PostgreSQL · Redis</text>
+<rect x="376" y="355" width="300" height="97" rx="9" fill="#eef5ff" stroke="#84b3f2" stroke-width="1.8"/>
+<text x="526.0" y="397.5" text-anchor="middle" font-weight="700" font-size="23" fill="#1254a3">④   대기 데이터베이스</text>
+<text x="526.0" y="427.5" text-anchor="middle" font-weight="450" font-size="19" fill="#384d67">PostgreSQL 복제본</text>
+<path d="M319 404 H372" stroke="#536985" fill="none" stroke-width="2.35" stroke-linejoin="round" marker-end="url(#end)"/>
+<text x="346" y="489" text-anchor="middle" font-weight="600" font-size="21" fill="#325679">③에서 ④로 변경 기록을 비동기 복제</text>
+<text x="720" y="316" text-anchor="start" font-weight="700" font-size="22" fill="#00674f">장애 대응 범위</text>
+<text x="720" y="353" text-anchor="start" font-weight="450" font-size="20" fill="#34495e">자동 전환은 내부 가상 IP에서</text>
+<text x="720" y="386" text-anchor="start" font-weight="450" font-size="20" fill="#34495e">시험했습니다. 외부 두 포트는</text>
+<text x="720" y="419" text-anchor="start" font-weight="450" font-size="20" fill="#34495e">각각 다른 서버에 고정했습니다.</text>
+<text x="720" y="452" text-anchor="start" font-weight="450" font-size="20" fill="#34495e">⑤가 멈추면 모델 두 개와</text>
+<text x="720" y="485" text-anchor="start" font-weight="450" font-size="20" fill="#34495e">관측이 함께 영향을 받습니다.</text>
+</g></svg>

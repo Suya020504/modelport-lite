@@ -50,8 +50,8 @@
 
   <!-- Header -->
   <rect x="36" y="24" width="6" height="40" rx="3" fill="#135FCD"/>
-  <text x="52" y="41" class="title">정량 예측(Custom ML)과 전사 AI 어시스턴트는 어떻게 역할을 나누고 연결되나</text>
-  <text x="52" y="61" class="lead">시계열 예측·오차율(MAPE)·변수 기여도는 읽기 전용 정량 뷰에서 산출하고, LLM은 5단계 보안·예산 검문소를 거쳐 의사결정 요약만 수행한다 (ADR-007)</text>
+  <text x="52" y="41" class="title">구매팀 시황 요약에 적용하는 예시</text>
+  <text x="52" y="61" class="lead">왼쪽 예측 시스템은 확장 설계입니다. 화면에는 합성 시황을 사용했고, 클라우드에서는 게이트웨이와 저장소를 시험했습니다.</text>
   <text x="1164" y="40" text-anchor="end" class="meta">수업 W01~W14 기반 레퍼런스 설계</text>
   <text x="1164" y="58" text-anchor="end" class="ds">AWS CPG MLOps·AI Analyst 공개 구조 벤치마킹</text>
 
@@ -71,7 +71,7 @@
   <!-- Left Group: Quantitative Data & Custom ML Layer (Reference / Read-Only Snapshot) -->
   <rect x="36" y="204" width="308" height="364" class="grp-green"/>
   <rect x="50" y="193" width="264" height="22" class="tag-green"/>
-  <text x="182" y="208" text-anchor="middle" class="tag-txt">1계층 · 정량 예측 뷰 (레퍼런스 / SELECT 전용)</text>
+  <text x="182" y="208" text-anchor="middle" class="tag-txt">1계층 · 시황 자료 제공 설계</text>
 
   <!-- Node L1 -->
   <rect x="52" y="232" width="276" height="76" class="node"/>
@@ -117,10 +117,10 @@
   <rect x="346" y="485" width="68" height="22" class="pill"/>
   <text x="380" y="500" text-anchor="middle" class="pill-txt">정량값 참조</text>
 
-  <!-- Center Conductor: ModelPort Lite 5-VM HA Governance Control Plane (Implemented & Measured) -->
+  <!-- Center Conductor: Suya AI Desk 5-VM HA Governance Control Plane (Implemented & Measured) -->
   <rect x="418" y="204" width="364" height="364" class="grp-slate"/>
   <rect x="436" y="193" width="268" height="22" class="tag-slate"/>
-  <text x="570" y="208" text-anchor="middle" class="tag-txt">2계층 · ModelPort Lite 게이트웨이 (5-VM 실측)</text>
+  <text x="570" y="208" text-anchor="middle" class="tag-txt">2계층 · Suya AI Desk 게이트웨이</text>
 
   <rect x="436" y="230" width="328" height="62" class="node"/>
   <rect x="448" y="241" width="40" height="40" class="ic-slate"/>
@@ -167,7 +167,7 @@
     <rect x="3" y="9" width="14" height="10" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3"/>
   </g>
   <text x="934" y="253" class="nm">PG16 Primary(.20) ⇄ Standby(.21)</text>
-  <text x="934" y="272" class="ds">append-only 감사 원장 · 12s 무재기동 승격</text>
+  <text x="934" y="272" class="ds">수동 승격 4초 · 첫 쓰기 12초</text>
 
   <rect x="872" y="300" width="276" height="62" class="node"/>
   <rect x="884" y="311" width="40" height="40" class="ic-amber"/>
@@ -185,7 +185,7 @@
   <!-- Right Bottom Group: Dual Model & Observability / HITL -->
   <rect x="856" y="396" width="308" height="172" class="grp-blue"/>
   <rect x="872" y="385" width="236" height="22" class="tag-blue"/>
-  <text x="990" y="400" text-anchor="middle" class="tag-txt">모델 이중화 · 관측 · 승인 (Tier 3 Ops)</text>
+  <text x="990" y="400" text-anchor="middle" class="tag-txt">모의 모델 두 개 · 관측 서버 한 대</text>
 
   <rect x="872" y="420" width="276" height="64" class="node"/>
   <rect x="884" y="432" width="40" height="40" class="ic-blue"/>
@@ -193,7 +193,7 @@
     <rect x="4" y="4" width="12" height="12" rx="2"/><line x1="8" y1="1" x2="8" y2="4"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="8" y1="16" x2="8" y2="19"/><line x1="12" y1="16" x2="12" y2="19"/><line x1="1" y1="8" x2="4" y2="8"/><line x1="16" y1="8" x2="19" y2="8"/>
   </g>
   <text x="932" y="445" class="nm">Frontier 주력 ↔ 경량 sLLM 폴백</text>
-  <text x="932" y="464" class="ds">시나리오 vs 저비용 요약 · 396건 폴백</text>
+  <text x="932" y="464" class="ds">동시 장애 시험 중 대체 응답 396건</text>
 
   <rect x="872" y="492" width="276" height="62" class="node"/>
   <rect x="884" y="503" width="40" height="40" class="ic-blue"/>

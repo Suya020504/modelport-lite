@@ -1,6 +1,6 @@
-# Architecture Decision Records (ADR) — ModelPort Lite
+# Architecture Decision Records (ADR) — Suya AI Desk
 
-> 본 문서는 **ModelPort Lite**의 핵심 인프라·백엔드·보안·FinOps 설계 선택을 **채택 이유 · 기각 대안 · 되돌림 기준(Reversal Threshold) · 검증 근거** 형식으로 기록한다.
+> 본 문서는 **Suya AI Desk**의 핵심 인프라·백엔드·보안·FinOps 설계 선택을 **채택 이유 · 기각 대안 · 되돌림 기준(Reversal Threshold) · 검증 근거** 형식으로 기록한다.
 
 ---
 
@@ -75,11 +75,11 @@
 - **상태**: Accepted (Wave 1 Red-Team 하드닝 반영 완료)
 - **맥락**: 사내 프롬프트 유출 차단은 `p95` 지연 예산을 해치지 않으면서(`<= 5ms`), 오탐(정상 소수점·주문번호 차단)과 우회(전각 숫자, 제로폭 문자, 하이픈 생략 주민번호, 응답 출력 내 PII 에코)를 최소화해야 한다.
 - **결정**:
-  1. **전처리**: `max_prompt_chars` 길이 상한을 정규식 실행 **이전**에 검사해 ReDoS/CPU 소진 공격을 원천 봉쇄하고, `NFKC` 정규화 + 제로폭 문자(`\u200b\u200c\u200d\u2060\ufeff\u00ad`) 제거 + **유니코드 하이픈(`U+2010..U+2015`, `U+2212` 등) ASCII `-` 정규화** 후 스캔한다.
+  1. **전처리**: `max_prompt_chars` 길이 상한을 정규식 실행 **이전**에 검사해 과도한 CPU 사용 위험을 줄이고, `NFKC` 정규화 + 제로폭 문자(`\u200b\u200c\u200d\u2060\ufeff\u00ad`) 제거 + **유니코드 하이픈(`U+2010..U+2015`, `U+2212` 등) ASCII `-` 정규화** 후 스캔한다.
   2. **정밀 패턴 5군**: ① 주민등록번호(하이픈·유니코드 하이픈·달력 유효성 검증된 13자리 연속 숫자), ② 신용카드번호(16자리 혼합 구분자 + **15자리 Amex `34xx/37xx`**, **Luhn 체크섬 + 소수점/연속숫자 배제 `(?<![\d.])`** — 과거 `Math.random()` 소수점 오탐 근본 해결), ③ 휴대전화(국내 `01x` 및 **`+82` 국제번호**, 하이픈·공백·점·혼합 구분자), ④ 이메일, ⑤ API 키(`sk-`, `AKIA`, `mp_demo_`/`mp_live_`).
   3. **양방향 보호**: 입력 적발 시 `HTTP 422` 차단 + 원문 미저장(`audit_logs` 스키마에 원문 컬럼 자체가 없음), 업스트림 응답 출력에 우연히 PII가 포함되면 `redact_pii()`로 `[REDACTED:<TYPE>]` 마스킹 후 `X-ModelPort-Output-Redacted: true` 헤더와 함께 반환(`modelport_output_pii_redacted_total` 계측).
 - **탐지 범위와 정직한 한계 (Bypass Matrix)**:
-  | 공격/입력 유형 | ModelPort Lite 처리 | 비고 |
+  | 공격/입력 유형 | Suya AI Desk 처리 | 비고 |
   |---|---|---|
   | 주민번호·전화·이메일·카드·API 키 등 구조화 패턴 | 합성 시험의 유효 키 요청에서 `pii_detected` 422 응답 확인 | 감사 테이블에서 해당 유형 78건 확인. Redis 키 10개 표본과 전체 값의 지정 패턴 4개 검사 범위는 [S4 기록](../scenarios/S4_security_postmortem.md) 참조 |
   | 전각 숫자(`０１０`) · 제로폭 문자(`\u200b`) 난독화 | **검증 코퍼스 기준 100% 차단 (`422`)** | NFKC + ZW + 대시 정규화 후 탐지 |
@@ -120,7 +120,7 @@
 - **맥락** · 소비재 기업이 원자재 시황을 여러 부서에서 조회한다는 가상 업무를 설정했다. 생성 모델이 금액·예측치를 임의로 계산하거나 원장에 직접 쓰는 위험을 줄이는 것이 목적이다.
 - **결정**:
   1. **예측과 자연어 해석 분리** · 실제 적용 시에는 통계·ML 파이프라인에서 가격 예측값과 오차를 계산하고 읽기 전용 뷰를 통해 제공한다. 현재 시연에서는 예시 숫자가 담긴 스냅샷과 업무 템플릿으로 이 흐름을 설명한다.
-  2. **5단계 거버넌스 게이트웨이 강제 경유**: 정량 뷰 요약 요청이라 하더라도 예외 없이 `ModelPort Lite`의 5단계 파이프라인(부서 키 인증 → 캐시 선행 PII 차단 → 부서 격리 Redis 캐시 → `SELECT ... FOR UPDATE` 예산 예약 → 주력 `frontier` 장애 시 경량 `sllm` 1회 폴백)을 통과시킨다.
+  2. **5단계 거버넌스 게이트웨이 강제 경유**: 정량 뷰 요약 요청이라 하더라도 예외 없이 `Suya AI Desk`의 5단계 파이프라인(부서 키 인증 → 캐시 선행 PII 차단 → 부서 격리 Redis 캐시 → `SELECT ... FOR UPDATE` 예산 예약 → 주력 `frontier` 장애 시 경량 `sllm` 1회 폴백)을 통과시킨다.
   3. **3계층 권한 분리 — ① 정량 뷰 읽기 전용 · ② 게이트웨이 원장 최소권한 · ③ 운영 조치 HITL 승인 (W07 · W14)**:
      - **1단계 · 정량 예측 뷰** · 상용 연동 시 별도 읽기 계정에 지정된 뷰의 `SELECT` 권한만 부여한다. 시연에서는 정적 데이터로 대체한다.
      - **Tier 2 게이트웨이 거래 원장 계정 (`modelport_app`)**: 정상 요청 파이프라인의 자동 예산 선점·정산과 승인된 키 교체를 위해 `departments`(`SELECT`/`UPDATE`), `budget_reservations`·`idempotency_records`(`SELECT`/`INSERT`/`UPDATE`/`DELETE`), `api_keys`(`SELECT`/`INSERT`/`UPDATE` — `DELETE` 금지) 권한과 감사 원장 `audit_logs` **append-only(`INSERT`/`SELECT` 전용, `UPDATE`/`DELETE` 금지)** 최소 권한을 갖는다(`app/gateway/sql/02-app-role.sh`).

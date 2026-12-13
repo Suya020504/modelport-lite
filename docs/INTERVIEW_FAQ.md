@@ -1,4 +1,4 @@
-# ModelPort Lite 설계 질문과 3분 시연
+# Suya AI Desk 설계 질문과 3분 시연
 
 > 클라우드 SRE · 백엔드 · AI 플랫폼 엔지니어 기술 면접에서 나올 수 있는 **예상 질문 10개**에 대한 설계 근거와, **3분 라이브 데모 진행 스크립트**를 정리했다.
 
@@ -7,7 +7,7 @@
 ## Part 1. 기술 면접 예상 질문 Top 10 (Red-Team 검증 기반)
 
 ### Q1. "월간 예산이라고 해놓고, 월이 바뀌면 `spent_usd`는 어떻게 초기화되나요?"
-- **답변**: `departments` 테이블의 `budget_month (YYYY-MM UTC)` 컬럼을 단순 정적 메타데이터로 두지 않고, `reserve()` 트랜잭션의 `SELECT ... FOR UPDATE` 잠금 직후 현재 UTC 월과 비교합니다. 월이 바뀌었으면 잠금 안에서 즉시 `spent_usd = 0, reserved_usd = 0, budget_month = <current_month>`로 원자적 롤오버합니다. 별도 자정 크론잡에 의존하지 않아 크론 실패로 새 달 첫날 전 직원이 `429`를 맞는 사고를 원천 방지합니다. (`app/gateway/store.py`, `tests/integration/test_postgres_concurrency.py`)
+- **답변**: `departments` 테이블의 `budget_month (YYYY-MM UTC)` 컬럼을 단순 정적 메타데이터로 두지 않고, `reserve()` 트랜잭션의 `SELECT ... FOR UPDATE` 잠금 직후 현재 UTC 월과 비교합니다. 월이 바뀌었으면 잠금 안에서 즉시 `spent_usd = 0, reserved_usd = 0, budget_month = <current_month>`로 원자적 롤오버합니다. 별도 초기화 작업이 빠져도 새 달의 첫 예약이 들어오면 한도를 다시 계산합니다. (`app/gateway/store.py`, `tests/integration/test_postgres_concurrency.py`)
 
 ### Q2. "예산 `reserve()` 직후 게이트웨이 파드/컨테이너가 OOM이나 `kill -9`로 죽으면 `reserved_usd`가 영구 잠기는 것 아닌가요?"
 - **답변**: 정확히 그 장애 모드를 막기 위해 `budget_reservations(request_id, dept_id, amount_usd, expires_at)` 추적 테이블을 추가했습니다.

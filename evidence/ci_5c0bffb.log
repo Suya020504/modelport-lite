@@ -1,0 +1,47 @@
+# GitHub Actions original log excerpts · run 49088037116 · commit 5c0bffba73fe56a3f167a5bc4278af8eef94acab
+# https://github.com/Suya020504/modelport-lite/actions/runs/49088037116
+# Selected output lines. ANSI colour codes, line timestamps, leading/trailing spaces and unrelated lines omitted. No credentials or account data in screen captures.
+
+[Terraform · TFLint · Trivy config · Compose · Conftest · Promtool | job 150997974659]
+Success! The configuration is valid.
+Mock plan verified: 11 resources, 5 VMs (2/2/1), 8 port mappings. No cloud apply.
+TFLint recursive scan passed
+Version: 0.77.0
+2026-12-13T08:37:19Z	INFO	[checks-client] Need to update the checks bundle
+2026-12-13T08:37:19Z	INFO	[checks-client] Downloading the checks bundle...
+2026-12-13T08:37:20Z	INFO	Detected config files	num=1
+terraform	.	HIGH/CRITICAL	0
+2026-12-13T08:37:21Z	INFO	Detected config files	num=2
+dockerfile	gateway/Dockerfile	HIGH/CRITICAL	0
+dockerfile	mock_llm/Dockerfile	HIGH/CRITICAL	0
+Docker Compose version v5.1.3
+docker-compose.data-standby.yml services=3 privileged=0
+docker-compose.data.yml services=5 privileged=0
+docker-compose.edge.yml services=3 privileged=0
+docker-compose.ops.yml services=6 privileged=0
+docker-compose.yml services=13 privileged=0
+OPA checks on the plan derived from Terraform source
+8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions
+OPA checks on the known-good and intentional violation fixtures
+8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions
+8 tests, 3 passed, 0 warnings, 5 failures, 0 exceptions
+Confirmed five intended denials: R1 R2 R3a R3b R5a
+SUCCESS: 21 rules found
+SUCCESS
+
+[Gitleaks | job 150997974481]
+Fetched history: 29 commits
+8:37AM INF 29 commits scanned.
+8:37AM INF no leaks found
+
+[Unit tests | job 150997974660]
+======================== 80 passed, 2 warnings in 6.76s ========================
+
+[PostgreSQL integration tests · denial of audit row deletion is expected | job 150997974624]
+======================== 2 passed, 2 warnings in 0.24s =========================
+2026-12-13 08:37:49.241 UTC [102] ERROR:  permission denied for table audit_logs
+
+[Container image build and smoke checks | job 150997974701]
+Verified OCI revision label: 5c0bffba73fe56a3f167a5bc4278af8eef94acab
+GATEWAY_RUNTIME_OK
+MOCK_LLM_RUNTIME_OK

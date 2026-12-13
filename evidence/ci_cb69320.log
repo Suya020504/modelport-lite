@@ -1,0 +1,77 @@
+# GitHub Actions · job 150738762705 · run 49007599433 · cb69320ed7c1923c66c1569a22710226df872c73
+# https://github.com/Suya020504/modelport-lite/actions/runs/49007599433/job/150738762705
+# Selected lines. ANSI colors, runner time prefixes and local runner path prefixes removed.
+# Unrelated lines omitted. Bracketed headings added for navigation.
+
+[Terraform and TFLint]
+terraform fmt -check -recursive
+terraform init -backend=false
+terraform validate
+Success! The configuration is valid.
+tflint --init
+tflint --recursive
+
+[Trivy config | Terraform]
+  scan-ref: terraform
+  severity: CRITICAL,HIGH
+  exit-code: 1
+  version: v0.69.3
+Running Trivy with options: trivy config terraform
+2026-12-12T18:04:10Z	WARN	[rego] Module will be skipped as current version of Trivy is older than minimum trivy version required - please update Trivy to use this module	file_path="…/enable_logging.rego" minimum_trivy_version="0.72.0"
+2026-12-12T18:04:10Z	INFO	[terraform scanner] Scanning root module	file_path="."
+2026-12-12T18:04:10Z	INFO	Detected config files	num=1
+Report Summary
+┌────────┬───────────┬───────────────────┐
+│ Target │   Type    │ Misconfigurations │
+├────────┼───────────┼───────────────────┤
+│ .      │ terraform │         0         │
+└────────┴───────────┴───────────────────┘
+
+[Trivy config | application Dockerfiles]
+  scan-ref: app
+  severity: CRITICAL,HIGH
+  exit-code: 1
+  version: v0.69.3
+Running Trivy with options: trivy config app
+2026-12-12T18:04:12Z	WARN	[rego] Module will be skipped as current version of Trivy is older than minimum trivy version required - please update Trivy to use this module	file_path="…/enable_logging.rego" minimum_trivy_version="0.72.0"
+2026-12-12T18:04:12Z	INFO	Detected config files	num=2
+Report Summary
+┌─────────────────────┬────────────┬───────────────────┐
+│       Target        │    Type    │ Misconfigurations │
+├─────────────────────┼────────────┼───────────────────┤
+│ gateway/Dockerfile  │ dockerfile │         0         │
+├─────────────────────┼────────────┼───────────────────┤
+│ mock_llm/Dockerfile │ dockerfile │         0         │
+└─────────────────────┴────────────┴───────────────────┘
+
+[Trivy config | Compose: no supported targets]
+  scan-ref: docker-compose.yml
+  severity: CRITICAL,HIGH
+  exit-code: 1
+  version: v0.69.3
+Running Trivy with options: trivy config docker-compose.yml
+2026-12-12T18:04:13Z	WARN	[rego] Module will be skipped as current version of Trivy is older than minimum trivy version required - please update Trivy to use this module	file_path="…/enable_logging.rego" minimum_trivy_version="0.72.0"
+2026-12-12T18:04:13Z	INFO	Detected config files	num=0
+2026-12-12T18:04:13Z	WARN	[report] Supported files for scanner(s) not found.	scanners=[misconfig]
+Report Summary
+┌────────┬──────┬───────────────────┐
+│ Target │ Type │ Misconfigurations │
+├────────┼──────┼───────────────────┤
+│   -    │  -   │         -         │
+└────────┴──────┴───────────────────┘
+
+[Conftest | valid fixture]
+8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions
+
+[Conftest | intentional violation fixture]
+FAIL - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R1] ...
+FAIL - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R2] ...
+FAIL - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R3a] ...
+FAIL - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R3b] ...
+FAIL - policy/fixtures/violation_plan.json - main - POLICY VIOLATION [R5a] ...
+8 tests, 3 passed, 0 warnings, 5 failures, 0 exceptions
+OK: OPA successfully blocked intentional policy violations.
+
+[Promtool]
+  SUCCESS: 21 rules found
+  SUCCESS

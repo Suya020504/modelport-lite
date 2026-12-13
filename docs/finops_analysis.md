@@ -1,4 +1,4 @@
-# ModelPort Lite — FinOps 비용 효율화 & 성능 분석 요약
+# Suya AI Desk — FinOps 비용 효율화 & 성능 분석 요약
 
 > 모든 단가는 모의/가정 단가표 기준이며, 실제 상용 LLM 청구 금액이 아닙니다.
 

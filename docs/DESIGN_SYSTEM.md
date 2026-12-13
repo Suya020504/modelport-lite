@@ -1,7 +1,7 @@
-# ModelPort Lite Design System Specification (Karrot SEED v3 Foundation Adaptation)
+# Suya AI Desk Design System Specification (Karrot SEED v3 Foundation Adaptation)
 
 > **Upstream Foundation**: Karrot **SEED Design System v3** (`@seed-design/css`, Apache-2.0, `https://seed-design.io` / `https://github.com/daangn/seed-design`)  
-> **Adaptation & Security Constraint**: Ported as a **Zero-CDN Static CSS Token Subset** to satisfy ModelPort Lite's strict hash-based Content Security Policy (`default-src 'none'`, `0` external network requests, `0` runtime `<style>` injections, `0` inline `style=""` attributes), with brand tokens overridden to **ModelPort Cobalt Blue** (full `Apache-2.0` / `ISC` license & non-affiliation notices in `THIRD_PARTY.md`).
+> **Adaptation & Security Constraint**: Ported as a **Zero-CDN Static CSS Token Subset** to satisfy Suya AI Desk's strict hash-based Content Security Policy (`default-src 'none'`, `0` external network requests, `0` runtime `<style>` injections, `0` inline `style=""` attributes), with brand tokens overridden to **ModelPort Cobalt Blue** (full `Apache-2.0` / `ISC` license & non-affiliation notices in `THIRD_PARTY.md`).
 
 ---
 
