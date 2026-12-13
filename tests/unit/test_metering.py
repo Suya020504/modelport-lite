@@ -11,11 +11,55 @@ from app.gateway.config import Settings
 from app.gateway.demo_seed import demo_key
 from app.gateway.main import create_app
 from app.gateway.store import SQLiteStore
-from app.gateway.usage_sync import Binding, ReportAccount, SyncSettings, UsageSync, _parse_map
+from app.gateway.usage_sync import Binding, ReportAccount, SyncSettings, UsageSync, _category, _parse_map
 
 CLOCK = datetime(2026, 12, 12, 8, 0, tzinfo=timezone.utc)
 ADMIN = "test-only-console-access"
 VENDOR = "test-only-organization-access"
+
+
+def test_cost_unit_and_human_readable_labels_preserve_special_charges():
+    for label in ("demo, input", "DEMO,  OUTPUT", "demo, cached input", "demo, cache writes",
+                  "demo, cache writes - 12hr", "demo, cache write (30m)", "input_cache_write_30m",
+                  "cache_read_input", "input_cached", "output_tokens", "input"):
+        assert _category(label) == "language", label
+    assert _category("sample tariff", "1000_tokens") == "language"
+    assert _category("", None, "input_cache_write_12h") == "language"
+    assert _category("art output", "images", "output") == "image"
+    assert _category("demo image, cached input", "tokens", "input") == "image"
+    assert _category("audio output", "tokens", "output") == "media"
+    assert _category("embedding, input", "tokens") == "embedding"
+    assert _category("web_search, input", "tokens") == "search"
+    assert _category("cache storage", "gibibyte_hours") == "storage"
+    assert _category("some unrelated fee") == _category("input validation fee") == "other"
+    assert _category("unknown", None, "unrecognized") == "other"
+
+
+@pytest.mark.anyio
+async def test_realistic_cost_breakdown_and_request_totals_without_double_counting():
+    def reply(request):
+        if request.url.path.endswith("/costs"):
+            charges = [("demo, cached input", None, "0.00001"), ("demo, output", None, "0.83"),
+                       ("demo, cache writes - 12hr", None, "0.63"), ("future model", "tokens", "0.3"),
+                       ("image, input", "tokens", "0.1"), ("service credit", None, "-0.05")]
+            items = [{"project_id": "proj_docs", "amount": {"currency": "USD", "value": amount},
+                      "line_item": label, "quantity_unit": unit} for label, unit, amount in charges]
+            return httpx.Response(200, json={"has_more": False, "data": [{"results": items}]})
+        return vendor_reply(request)
+
+    service = UsageSync(mock_accounts(), httpx.MockTransport(reply), clock=lambda: CLOCK)
+    try:
+        report = await service.reports("fleet")
+        finance = next(d for d in report["sources"][0]["departments"] if d["dept_id"] == "fin")
+        assert Decimal(finance["cost_usd"]) == Decimal("1.81001")
+        assert Decimal(finance["categories_usd"]["language"]) == Decimal("1.76001")
+        assert Decimal(finance["categories_usd"]["other"]) == Decimal("-0.05")
+        assert (finance["model_requests"], finance["embedding_requests"]) == (5, 2)
+        assert (finance["metered_requests"], finance["metered_tokens"]) == (7, 2126)
+        assert finance["total_tokens"] == 1614
+        assert report["refresh_seconds"] == 60
+    finally:
+        await service.close()
 
 
 def mock_accounts():
@@ -188,6 +232,24 @@ async def test_snapshot_singleflight_stale_denial_and_utc_month_change():
 
 
 @pytest.mark.anyio
+async def test_unreported_cost_is_not_zero_even_when_another_provider_is_current():
+    def handle(req):
+        if req.url.path.endswith("/analytics/cost"):
+            return httpx.Response(200, json={"data": [], "has_more": False, "data_refreshed_at": None})
+        return vendor_reply(req)
+
+    service = UsageSync(mock_accounts(), httpx.MockTransport(handle), clock=lambda: CLOCK)
+    try:
+        response = await service.reports("fleet")
+        combined = {row["dept_id"]: row for row in response["rollup"]}
+        assert combined["fin"]["reported_usd"] is None
+        assert combined["fin"]["documents_usd"] is None
+        assert combined["mkt"]["reported_usd"] == "0.21"
+    finally:
+        await service.close()
+
+
+@pytest.mark.anyio
 async def test_exchange_refresh_does_not_invent_won_on_failure():
     now = CLOCK
     calls = []
@@ -218,6 +280,97 @@ def test_mapping_requires_distinct_company_ids():
     for raw in ('{"same":"dev","same":"mkt"}', '{"bad":"absent"}', '["dev"]', '{"sk-bad":"dev"}'):
         with pytest.raises(ValueError):
             _parse_map(raw)
+
+
+@pytest.mark.anyio
+async def test_watcher_wakes_only_for_its_department_and_fleet_after_write(build_gateway):
+    env = build_gateway()
+    path = "/v1/usage/month?watch=true"
+    client = env.client
+    assert (await client.get(path)).status_code == 401
+    async def wait(headers):
+        return await client.get(path, headers=headers)
+    team = asyncio.create_task(wait({"X-API-Key": env.key("mkt")}))
+    admin = asyncio.create_task(wait({"X-Admin-Key": env.settings.admin_key}))
+    try:
+        await asyncio.sleep(0.15)
+        assert (await env.chat(env.key("dev"), "one synthetic query")).status_code == 200
+        assert (await asyncio.wait_for(admin, 2)).json()["scope"] == "fleet"
+        assert not team.done()
+        assert (await env.chat(env.key("mkt"), "another synthetic query")).status_code == 200
+        report = (await asyncio.wait_for(team, 2)).json()
+        assert report["scope"] == "mkt"
+        row, = report["departments"]
+        assert row["dept_id"] == "mkt" and row["requests_served"] == 1 and row["total_tokens"] > 0
+    finally:
+        for task in (team, admin):
+            task.cancel()
+        await asyncio.gather(team, admin, return_exceptions=True)
+
+
+@pytest.mark.anyio
+async def test_waiting_reader_must_still_have_access_at_delivery(build_gateway, monkeypatch):
+    env = build_gateway()
+    started = asyncio.Event()
+    original = env.store.authenticate
+    loop = asyncio.get_running_loop()
+    deny = False
+
+    def check_access(hashed):
+        if deny:
+            return None
+        loop.call_soon_threadsafe(started.set)
+        return original(hashed)
+
+    monkeypatch.setattr(env.store, "authenticate", check_access)
+    waiting = asyncio.create_task(env.client.get("/v1/usage/month?watch=true",
+                                  headers={"X-API-Key": env.key("dev")}))
+    await asyncio.wait_for(started.wait(), 2)
+    await asyncio.sleep(0.08)
+    # Permit the submitting request; revoke read access before the notification.
+    original_settle = env.store.settle
+
+    def settle(*args, **kwargs):
+        nonlocal deny
+        result = original_settle(*args, **kwargs)
+        deny = True
+        return result
+
+    monkeypatch.setattr(env.store, "settle", settle)
+    assert (await env.chat(env.key("dev"), "test change")).status_code == 200
+    response = await asyncio.wait_for(waiting, 2)
+    assert response.status_code == 401 and "departments" not in response.text
+
+
+@pytest.mark.anyio
+async def test_server_refresh_and_retention_limits():
+    now, status, calls = CLOCK, 200, []
+
+    def handle(req):
+        if req.url.path.endswith("/costs"):
+            calls.append(now)
+            if status != 200:
+                return httpx.Response(status)
+        return vendor_reply(req)
+
+    service = UsageSync(mock_accounts(), httpx.MockTransport(handle), clock=lambda: now)
+    try:
+        async def latest():
+            return (await service.reports("fleet"))["sources"][0]
+        first = await latest()
+        now += timedelta(seconds=59)
+        assert (await latest()) == first and len(calls) == 2
+        now += timedelta(seconds=1)
+        renewed = await latest()
+        assert renewed["checked_at"] != first["checked_at"] and len(calls) == 4
+        status = 503
+        now += timedelta(seconds=61)
+        assert (await latest())["state"] == "stale"
+        now += timedelta(minutes=15)
+        expired = await latest()
+        assert expired["state"] == "unavailable" and not expired["departments"]
+    finally:
+        await service.close()
 
 
 @pytest.mark.anyio

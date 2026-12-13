@@ -153,6 +153,16 @@ def create_app(
         anthropic_model=settings.anthropic_model,
     )
     usage_sync = UsageSync(settings.sync, transport=sync_transport)
+    # No data in the wake-up. Other workers see the same SQL ledger on the
+    # bounded recheck. One shared event per verified scope, not one per write.
+    usage_changed: dict[str, asyncio.Event] = {}
+
+    def notify_usage(dept: str) -> None:
+        for scope in (dept, "fleet"):
+            pending = usage_changed.pop(scope, None)
+            if pending is not None:
+                pending.set()
+
     agent_controller = SREAgentController(settings)
     ops_hub = ops_hub if ops_hub is not None else OpsIntelligenceHub()
     console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>Suya AI Desk</h1>"
@@ -291,6 +301,7 @@ def create_app(
     async def audit_best_effort(record: AuditRecord, stage: str) -> None:
         try:
             await run_in_threadpool(store.insert_audit, record)
+            notify_usage(record.dept_id)
         except StoreUnavailable:
             metrics.db_errors.labels(stage=stage).inc()
 
@@ -526,6 +537,7 @@ def create_app(
                 metrics.set_budget(
                     await run_in_threadpool(store.release, dept, reserve_usd, record, request_id=tracked_res_rid)
                 )
+                notify_usage(dept)
             except StoreUnavailable:
                 metrics.db_errors.labels(stage="release").inc()
             return _error(502, "upstream_unavailable", "All upstream models failed; reservation released.",
@@ -576,6 +588,7 @@ def create_app(
             metrics.set_budget(
                 await run_in_threadpool(store.settle, dept, reserve_usd, actual_usd, record, request_id=tracked_res_rid)
             )
+            notify_usage(dept)
         except StoreUnavailable:
             metrics.settlement_failures.inc()
             metrics.db_errors.labels(stage="settle").inc()
@@ -930,11 +943,23 @@ def create_app(
         return JSONResponse(report, headers={"Cache-Control": "no-store"})
 
     @app.get("/v1/usage/month")
-    async def monthly_usage(request: Request):
+    async def monthly_usage(request: Request, watch: bool = False):
         """This month's dashboard. Only a verified administrator can read all teams."""
         scope, denied = await resolve_read_scope(request)
         if denied is not None or scope is None:
             return denied
+        if watch:
+            changed = usage_changed.setdefault(scope, asyncio.Event())
+            try:
+                await asyncio.wait_for(changed.wait(), timeout=5)
+            except asyncio.TimeoutError:
+                pass
+            # A rotated key can expire while a dashboard is waiting.
+            checked, denied = await resolve_read_scope(request)
+            if denied is not None:
+                return denied
+            if checked != scope:
+                return _error(401, "scope_changed", "Refresh access.", request.state.request_id)
         try:
             data = await run_in_threadpool(store.monthly_usage, None if scope == "fleet" else scope)
         except StoreUnavailable:

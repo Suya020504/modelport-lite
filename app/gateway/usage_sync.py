@@ -22,6 +22,8 @@ OPENAI = "https://api.openai.com/v1/organization/"
 ANTHROPIC = "https://api.anthropic.com/v1/organizations/analytics/"
 PURPOSES = frozenset({"general", "documents", "generation", "images", "audio", "search"})
 UTC = timezone.utc
+REPORT_SECONDS = 60
+STALE_SECONDS = 15 * 60
 
 
 def stamp(dt: datetime) -> str:
@@ -110,9 +112,21 @@ def count(value: object) -> int:
     return value
 
 
-def _category(kind: str) -> str:
-    # Storage/search and media have priority over the generic word "tokens".
-    line = (kind or "").lower().replace("_", " ").replace("-", " ")
+# Cost exports use labels such as "model, cache writes - 12hr". The API can
+# additionally supply a quantity unit and token type. Keep unfamiliar fees
+# separate, even if the name contains a word like "input" in another context.
+_TOKEN_FEE = re.compile(
+    r"(?:input|output|total tokens?|cached input|input cached|cache(?:d)? (?:reads?|writes?)(?: input)?"
+    r"|input cache (?:read|write))(?: (?:\d+\s*(?:m|min|h|hr|hour)s?))?"
+)
+
+
+def _category(kind: str | None, unit: str | None = None, token_type: str | None = None) -> str:
+    line = re.sub(r"[\s_()\-]+", " ", (kind or "").lower()).strip()
+    unit = (unit or "").strip().lower()
+    if unit == "images":
+        return "image"
+    # A token-priced image, tool or embedding is still that service.
     for cat, parts in (
         ("storage", ("storage", "vector store", "file hosting")),
         ("search", ("search", "retrieval", "web fetch", "browser")),
@@ -120,10 +134,14 @@ def _category(kind: str) -> str:
         ("embedding", ("embedding",)),
         ("image", ("image", "dall e")),
         ("media", ("audio", "speech", "transcri", "whisper", "video", "sora")),
-        ("language", ("token", "completion", "language", "chat")),
     ):
         if any(part in line for part in parts):
             return cat
+    label = line.rsplit(",", 1)[-1].strip()
+    token = re.sub(r"[\s_-]+", " ", (token_type or "").lower()).strip()
+    if (unit in {"token", "tokens", "1000_tokens"} or token == "total" or _TOKEN_FEE.fullmatch(token)
+            or _TOKEN_FEE.fullmatch(label) or re.search(r"\b(?:tokens?|completions?|language|chat)\b", line)):
+        return "language"
     return "other"
 
 
@@ -135,6 +153,8 @@ class Bucket:
     requests: int = 0
     images: int = 0
     embedding: int = 0
+    embedding_requests: int = 0
+    image_requests: int = 0
     cost: dict[str, Decimal] = field(default_factory=dict)
     workloads: dict[str, Decimal] = field(default_factory=dict)
     documents: int = 0
@@ -153,6 +173,9 @@ class Bucket:
             "total_tokens": self.input + self.output,
             "cached_input_tokens": self.cached, "images": self.images,
             "embedding_tokens": self.embedding, "document_requests": self.documents,
+            "embedding_requests": self.embedding_requests, "image_requests": self.image_requests,
+            "metered_requests": self.requests + self.embedding_requests + self.image_requests,
+            "metered_tokens": self.input + self.output + self.embedding,
             "cost_usd": str(sum(self.cost.values(), Decimal(0))) if self.cost_rows else None,
             "categories_usd": {k: str(v) for k, v in self.cost.items()},
             "workloads_usd": {k: str(v) for k, v in self.workloads.items()},
@@ -218,11 +241,14 @@ async def read_openai(client, account, start, end) -> dict:
                             amount = row["amount"]
                             if (amount.get("currency") or "").upper() != "USD":
                                 raise ValueError("expected USD")
-                            meter.add_cost(number(amount["value"]), _category(row.get("line_item")), target.purpose)
+                            category = _category(row.get("line_item"), row.get("quantity_unit"), row.get("token_type"))
+                            meter.add_cost(number(amount["value"]), category, target.purpose)
                         elif kind == "usage/images":
                             meter.images += count(row["images"])
+                            meter.image_requests += count(row.get("num_model_requests", 0))
                         elif kind == "usage/embeddings":
                             meter.embedding += count(row["input_tokens"])
+                            meter.embedding_requests += count(row.get("num_model_requests", 0))
                         else:
                             requests = count(row["num_model_requests"])
                             inputs = count(row["input_tokens"])
@@ -267,15 +293,17 @@ async def read_anthropic(client, account, start, end) -> dict:
                         if charge["currency"].upper() != "USD":
                             raise ValueError("expected USD")
                         # Anthropic Analytics reports decimal cents, not dollars.
-                        meter.add_cost(number(charge["amount"]) / 100, _category(group.get("cost_type")), target.purpose)
+                        category = _category(group.get("cost_type"), token_type=group.get("token_type"))
+                        meter.add_cost(number(charge["amount"]) / 100, category, target.purpose)
                     else:
                         u = row["usage"]
-                        inputs = count(u["total_tokens"]) - count(u["output_tokens"])
+                        outputs = count(u["output_tokens"])
+                        inputs = count(u["total_tokens"]) - outputs
                         cached = count(u.get("cache_read_input_tokens") or 0)
                         if inputs < cached:
                             raise ValueError("invalid input breakdown")
                         meter.input += inputs
-                        meter.output += u["output_tokens"]
+                        meter.output += outputs
                         meter.cached += cached
                         meter.requests += count(u["requests"])
                         if target.purpose == "documents":
@@ -374,13 +402,17 @@ class UsageSync:
                     AttributeError, TimeoutError, OSError) as err:
                 error = _error_code(err)
                 # A revoked permission must also hide any last-known vendor data.
-                stale = last and last[2].get("checked_at") and error != "access"
+                checked = last and last[2].get("checked_at")
+                stale = (checked and error != "access" and
+                         0 <= (now - datetime.fromisoformat(checked.replace("Z", "+00:00"))).total_seconds() <= STALE_SECONDS)
                 snapshot = {
                     **(last[2] if stale else {}),
                     "state": "stale" if stale else "unavailable",
                     "error": error, "attempted_at": stamp(now),
                 }
-            ttl = 60 if provider == "fx" else 300
+            ttl = 60 if provider == "fx" else REPORT_SECONDS
+            if snapshot.get("error") == "rate_limit":
+                ttl = 300
             self._memo[provider] = (now.timestamp() + ttl, month, snapshot)
             return snapshot
 
@@ -402,33 +434,39 @@ class UsageSync:
         # subtract "savings", or add the document-allocation subtotal on top.
         if current_month != self.clock().astimezone(UTC).strftime("%Y-%m"):
             return {"scope": scope, "month": current_month, "timezone": "UTC",
-                    "refresh_seconds": 300, "sources": [], "rollup": [], "state": "month_changed"}
+                    "refresh_seconds": REPORT_SECONDS, "sources": [], "rollup": [], "state": "month_changed"}
         combined = {}
         for result in data:
             for row in result["departments"]:
                 bucket = combined.setdefault(row["dept_id"], {
                     "dept_id": row["dept_id"], "reported_usd": Decimal(0), "input_tokens": 0,
                     "output_tokens": 0, "images": 0, "embedding_tokens": 0,
-                    "documents_usd": Decimal(0), "document_requests": 0, "has_amount": False,
+                    "metered_tokens": 0, "metered_requests": 0,
+                    "documents_usd": Decimal(0), "document_requests": 0, "all_costs_present": True,
                 })
-                for key in ("input_tokens", "output_tokens", "images", "embedding_tokens", "document_requests"):
+                for key in ("input_tokens", "output_tokens", "images", "embedding_tokens", "document_requests",
+                            "metered_tokens", "metered_requests"):
                     bucket[key] += row[key]
                 if row["cost_usd"] is not None:
                     bucket["reported_usd"] += Decimal(row["cost_usd"])
-                    bucket["has_amount"] = True
+                else:
+                    bucket["all_costs_present"] = False
                 bucket["documents_usd"] += Decimal(row["workloads_usd"].get("documents", "0"))
         rollup = []
         for dept, entry in sorted(combined.items()):
-            entry["reported_usd"] = str(entry["reported_usd"]) if entry.pop("has_amount") else None
-            entry["documents_usd"] = str(entry["documents_usd"])
+            priced = entry.pop("all_costs_present")
+            entry["reported_usd"] = str(entry["reported_usd"]) if priced else None
+            entry["documents_usd"] = str(entry["documents_usd"]) if priced else None
             rollup.append(entry)
         complete = all(source["state"] == "ok" for source in data)
         state = ("ok" if complete else "partial") if data else "unconfigured"
         return {"scope": scope, "month": current_month, "timezone": "UTC", "state": state,
-                "refresh_seconds": 300, "sources": data, "rollup": rollup if complete else []}
+                "refresh_seconds": REPORT_SECONDS, "sources": data, "rollup": rollup if complete else []}
 
     async def refresh_forever(self):
         """Lifecycle-owned, read-only refresh. No work when no report account is set."""
         while self.config.accounts:
+            started = asyncio.get_running_loop().time()
             await self.reports("fleet")
-            await asyncio.sleep(300)
+            elapsed = asyncio.get_running_loop().time() - started
+            await asyncio.sleep(max(1, REPORT_SECONDS - elapsed))

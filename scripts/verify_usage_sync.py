@@ -27,7 +27,7 @@ from app.mock_llm.main import MockState
 from scripts.run_live_local import _LocalTTLRedisClient, _demo_model, _loopback_server
 
 
-def verify(live_fx: bool) -> None:
+def verify(live_fx: bool, evidence_dir: Path | None = None) -> None:
     logging.basicConfig(level=logging.WARNING)
     token = "local-only-demo"
     with (
@@ -56,29 +56,48 @@ def verify(live_fx: bool) -> None:
             headers = {"X-API-Key": demo_key("mkt")}
             body = {"model": "frontier", "prompt": "월별 업무 계획에서 핵심 세 문장을 요약해 주세요."}
             url = base + "/v1/chat/completions"
-            a = caller.post(url, headers=headers, json=body).raise_for_status().json()
-            b = caller.post(url, headers=headers, json=body).raise_for_status().json()
+            def next_watch():
+                page.wait_for_event("request", predicate=lambda r: r.url.endswith("/v1/usage/month?watch=true"),
+                                    timeout=12000)
+
+            next_watch()
             c = caller.post(url, headers={"X-API-Key": demo_key("dev")}, json=body).raise_for_status().json()
+            a = caller.post(url, headers=headers, json=body).raise_for_status().json()
+            t0 = time.monotonic()
+            page.locator('#scope-month[aria-pressed="true"]').wait_for(timeout=8000)
+            page.locator("#total-served").filter(has_text="1건").wait_for(timeout=3000)
+            first_delay = round(time.monotonic() - t0, 3)
+            next_watch()
+            b = caller.post(url, headers=headers, json=body).raise_for_status().json()
             assert b["usage"]["total_tokens"] == 0 and c["usage"]["total_tokens"] > 0
             # No click or browser reload between the requests and the check.
             t0 = time.monotonic()
-            page.locator('#scope-month[aria-pressed="true"]').wait_for(timeout=25000)
-            page.locator("#total-served").filter(has_text="2건").wait_for(timeout=3000)
-            delay = round(time.monotonic() - t0, 2)
+            page.locator("#total-served").filter(has_text="2건").wait_for(timeout=8000)
+            delay = round(time.monotonic() - t0, 3)
             assert page.inner_text("#total-tokens") == str(a["usage"]["total_tokens"]) + "개"
             assert page.locator("#dept-grid .rank-row").count() == 1
             assert "개발팀" not in page.inner_text("#dept-grid")
             quote = caller.get(base + "/v1/usage/exchange", headers=headers).raise_for_status().json()
             assert not errors and not posts
-            print(json.dumps({
+            result = json.dumps({
                 "source": "isolated mock models; browser reads only",
+                "measurement": "seconds after each HTTP response until the waiting browser showed its count",
+                "first_delay": first_delay,
                 "rate": quote, "delay": delay, "first": a["usage"], "repeat": b["usage"],
                 "usd": a["modelport"]["token_cost_usd"], "display": page.inner_text("#total-cost"),
-            }, ensure_ascii=False, indent=2))
+            }, ensure_ascii=False, indent=2)
+            if evidence_dir:
+                evidence_dir.mkdir(exist_ok=True, parents=True)
+                page.click("#bill-trigger")
+                page.locator("#billing-dialog").screenshot(path=str(evidence_dir / "meter_fx_live.png"))
+                (evidence_dir / "meter_fx_live.json").write_text(result + "\n", encoding="utf-8")
+            print(result)
             browser.close()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live-fx", action="store_true")
-    verify(parser.parse_args().live_fx)
+    parser.add_argument("--evidence-dir", type=Path)
+    args = parser.parse_args()
+    verify(args.live_fx, args.evidence_dir)

@@ -2421,7 +2421,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
         <div class="note-body">
           <p><b>어떤 기록이 보이나요?</b> 연결한 회사 앱의 질문만 집계합니다. 운영 화면에는 부서별 합계가 보이고 질문 원문과 작성자 이름은 표시되지 않습니다. 개인 계정의 대화나 별도로 올린 파일은 확인하지 않습니다.</p>
           <p id="sample-explanation"><b>실습 예시</b> 가상 부서 네 곳에서 로컬 모의 AI에 보낸 161건의 결과입니다. 예시를 열어도 새 요청이나 비용은 발생하지 않습니다.</p>
-          <p><b>이번 달</b> 매월 1일 한국 시간 오전 9시부터 집계합니다. 부서별 예산과 같은 기준입니다. 연결한 부서의 기록을 요청 직후와 화면이 열려 있는 동안 15초마다 갱신합니다.</p>
+          <p><b>이번 달</b> 매월 1일 한국 시간 오전 9시부터 집계합니다. 새 기록이 들어오면 바로 갱신합니다. 다른 서버에서 처리한 기록도 약 5초마다 확인합니다.</p>
           <p><b>이번 시연</b> 이 페이지의 기능 시연에서 직접 보낸 요청만 모읍니다. 새로 열면 초기화됩니다. 로그인 거절이나 단순 미리보기는 질문에 포함하지 않습니다.</p>
           <p><b>질문과 답변</b> 새 답변과 다시 쓴 답변을 합친 값이 받은 답변입니다. 차단과 AI 응답 실패는 따로 셉니다. 같은 요청을 다시 조회해도 중복으로 세지 않습니다.</p>
           <p><b>토큰 사용료</b> 공급사가 반환한 토큰 수와 모델 단가를 기준으로 추정합니다. 모의 AI는 교육용 단가를 적용합니다. 공급사의 비용 보고서는 별도로 조회하므로 위 금액과 더하지 않습니다. 예산을 미리 잡아 두는 과정은 결제가 아닙니다.</p>
@@ -3705,6 +3705,11 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   // stands in for a company ledger. No questions or keys are copied into stats.
   var period = "month", focusId = "", loadedMonth = "", syncTime = "", pendingRefresh = 0;
   var syncFailure = "", monthlyRows = [], localTeams = Object.create(null);
+  var watchController = null, watchDenied = false;
+  function stopWatch() {
+    if (watchController) watchController.abort();
+    watchController = null;
+  }
   var sampleRate = 1;
   var showWon = false;
   function moneyLabel(n) {
@@ -3823,6 +3828,9 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   var billPurpose = {documents:"PDF·문서 전용",generation:"콘텐츠 생성 전용",images:"이미지 전용",audio:"음성 전용",search:"검색 전용"};
   function renderStatements() {
     var box = $("provider-content"), button = $("billing-access");
+    var expanded = new Set(Array.from(box.querySelectorAll(".vendor-row[open]"), function (r) { return r.dataset.group; }));
+    var active = document.activeElement && document.activeElement.closest(".vendor-row");
+    var focusGroup = active && active.dataset.group;
     box.replaceChildren();
     button.hidden = hasAdminSummary;
     $("bill-trigger").textContent = "요금 내역";
@@ -3848,10 +3856,10 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       var totalPanel = el("div","supplier-box");
       totalPanel.appendChild(el("h5","","연결된 부서별 합계 · " + statements.month));
       statements.rollup.forEach(function(row) {
-        var usageLabel=teamName(row)+" · " + tokenText(row.input_tokens + row.output_tokens) + " 토큰";
+        var usageLabel=teamName(row)+" · "+counted(row.metered_requests)+" · "+tokenText(row.metered_tokens)+" 토큰";
         addMeterLine(totalPanel,usageLabel,row.reported_usd === null ? "비용 자료 대기" : moneyLabel(row.reported_usd));
       });
-      totalPanel.appendChild(el("p","simple-note","토큰은 모델 입력과 출력의 합입니다. 이미지 수와 검색용 변환은 아래에서 따로 확인하세요."));
+      totalPanel.appendChild(el("p","simple-note","검색용 변환을 포함합니다. 재사용한 입력은 한 번만 셉니다. 이미지 장수는 별도입니다."));
       box.appendChild(totalPanel);
     }
     statements.sources.forEach(function (source) {
@@ -3859,7 +3867,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       var status = source.state === "stale" ? "이전 자료" : source.state === "ok" ? "연결됨" : "확인 필요";
       panel.appendChild(el("h5","",name + " · " + status));
       if (source.state !== "ok") {
-        var notes = {access:"권한이나 관리자 키를 확인하세요.",rate_limit:"공급사 조회 한도에 도달했습니다.",
+        var notes = {access:"권한이나 관리자 키를 확인하세요.",rate_limit:"공급사 조회 한도에 도달해 5분 후 다시 확인합니다.",
           invalid_data:"응답 형식이나 통화가 예상과 다릅니다."};
         panel.appendChild(el("p","meter-warn",notes[source.error] || "연결을 확인하세요. 다음 주기에 다시 조회합니다."));
       }
@@ -3868,13 +3876,16 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       }
       source.departments.forEach(function (team) {
         var d=el("details","vendor-row"), label=el("summary","meter-line");
+        d.dataset.group=source.provider+"-"+team.dept_id;
+        d.open=expanded.has(d.dataset.group);
         label.appendChild(el("b","",teamName(team)));
         label.appendChild(el("span","",team.cost_usd === null ? "비용 자료 대기" : moneyLabel(team.cost_usd)));
         d.appendChild(label);
+        addMeterLine(d,"모델 요청",counted(team.model_requests));
         addMeterLine(d,"입력 / 출력 토큰",tokenText(team.input_tokens)+" / "+tokenText(team.output_tokens));
         if (team.cached_input_tokens) addMeterLine(d,"입력 중 재사용",tokenText(team.cached_input_tokens)+" 토큰");
-        if (team.images) addMeterLine(d,"생성한 이미지",tokenText(team.images)+"장");
-        if (team.embedding_tokens) addMeterLine(d,"검색용 변환",tokenText(team.embedding_tokens)+" 토큰");
+        if (team.images || team.image_requests) addMeterLine(d,"이미지 생성",counted(team.image_requests)+" · "+tokenText(team.images)+"장");
+        if (team.embedding_tokens || team.embedding_requests) addMeterLine(d,"검색용 변환",counted(team.embedding_requests)+" · "+tokenText(team.embedding_tokens)+" 토큰");
         Object.keys(team.categories_usd).forEach(function(k) {addMeterLine(d,billCategory[k] || "미분류",moneyLabel(team.categories_usd[k]));});
         Object.keys(team.workloads_usd).forEach(function(k) {
           if (billPurpose[k]) addMeterLine(d,"이 중 " + billPurpose[k],moneyLabel(team.workloads_usd[k]));
@@ -3884,11 +3895,14 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       });
       box.appendChild(panel);
     });
-    box.appendChild(el("p","simple-note","공급사 사용 내역을 5분마다 확인합니다. 연결한 항목만 포함하며 최종 청구서는 공급사에서 확인하세요."));
+    box.appendChild(el("p","simple-note","1분마다 연결한 계정의 내역을 확인합니다. 공급사 집계에는 시간이 걸립니다. 최종 금액은 청구서에서 확인하세요."));
+    if (focusGroup) box.querySelectorAll(".vendor-row").forEach(function (d) {
+      if (d.dataset.group === focusGroup) d.querySelector("summary").focus({preventScroll:true});
+    });
   }
   async function refreshStatements() {
     if (document.hidden || reportPending || !hasAdminSummary || adminPollPaused) return;
-    if (reportReadAt && Date.now() - reportReadAt < 60000) return;
+    if (reportReadAt && Date.now() - reportReadAt < ($("billing-dialog").open ? 9500 : 55000)) return;
     var requestId = ++supplierSequence, version = accessVersion;
     reportPending = true;
     if (!statements) renderStatements();
@@ -3933,7 +3947,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   setInterval(function () { latestRate(false); refreshStatements(); },60000);
   function counted(n) { return Number(n).toLocaleString("ko-KR") + "건"; }
   function teamName(row) {
-    return DEPT_META[row.dept_id] ? DEPT_META[row.dept_id].name : row.display_name;
+    return DEPT_META[row.dept_id] ? DEPT_META[row.dept_id].name : row.display_name || "연결한 프로젝트";
   }
   function emptyTotals(id) {
     return {dept_id:id, requests_served:0, cache_hits:0, spent_usd:0, pii_blocked:0,
@@ -5367,6 +5381,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   // HTTP request succeeds later. A network response cannot establish a new role.
   var accessVersion = 0;
   function resetScope() {
+    stopWatch();
+    watchDenied = false;
     forgetStatements();
     if ($("team-dialog").open) $("team-dialog").close();
     accessVersion++;
@@ -5444,17 +5460,25 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     if (!adminInput.value.trim()) disconnectAdmin();
   });
 
-  async function refreshSummary() {
+  async function refreshSummary(watch) {
     if (document.hidden || adminPollPaused) return;
+    watch = watch === true;
+    stopWatch();
+    var controller = new AbortController();
+    if (watch) watchController = controller;
+    var deadline = setTimeout(function () { controller.abort(); },12000);
     var serial = ++pendingRefresh;
     var dept = deptSel.value;
     var adminKey = adminInput.value.trim();
     var btn = $("refresh-usage");
-    btn.disabled = true;
-    btn.setAttribute("aria-busy","true");
-    $("sync-btn").disabled = true;
+    if (!watch) {
+      btn.disabled = true;
+      btn.setAttribute("aria-busy","true");
+      $("sync-btn").disabled = true;
+    }
     try {
-      var response = await fetch("/v1/usage/month", { headers:buildReadAuthHeaders(), cache:"no-store" });
+      var response = await fetch("/v1/usage/month"+(watch ? "?watch=true" : ""),
+        {headers:buildReadAuthHeaders(),cache:"no-store",signal:controller.signal});
       var data = await response.json();
       if (serial !== pendingRefresh) return;
       if (!response.ok || data.scope !== (adminKey ? "fleet" : dept) || !Array.isArray(data.departments) ||
@@ -5471,6 +5495,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       loadedMonth = data.month.split("-")[0] + "년 " + Number(data.month.split("-")[1]) + "월";
       syncTime = formatNow();
       syncFailure = "";
+      watchDenied = false;
       monthlyRows = data.departments.map(function (row) {
         row.blocked = row.pii_blocked + row.budget_blocked;
         row.soft_downgrade_active = data.soft_budget_downgrade && row.budget_used_ratio >= data.soft_budget_ratio;
@@ -5490,6 +5515,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       var badAccess = err.message === "access";
       if (badAccess) {
         resetScope();
+        watchDenied = true;
         serial = pendingRefresh;
         $("signal-count").textContent = "접속 확인 필요";
         $("briefing-meta").textContent = "접속 확인 필요";
@@ -5501,6 +5527,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       $("access-message").textContent = syncFailure;
       if (badAccess) store.removeItem("mp.admin");
     } finally {
+      clearTimeout(deadline);
+      if (watchController === controller) watchController = null;
       if (serial === pendingRefresh) {
         btn.disabled = false;
         btn.setAttribute("aria-busy","false");
@@ -6014,15 +6042,20 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   probeReadyz();
   refreshSummary();
   refreshBriefing();
+  async function followLedger() {
+    if (!document.hidden && !isRunning && !adminPollPaused && !watchDenied && !$("refresh-usage").disabled) {
+      await refreshSummary(true);
+    }
+    setTimeout(followLedger, syncFailure ? 5000 : 300);
+  }
+  setTimeout(followLedger, 1100);
   setInterval(function () {
     if (!document.hidden && !isRunning && !adminPollPaused && !syncFailure &&
-        !$("refresh-usage").disabled) {
-      refreshSummary();
-      if (activeTab === "ops" && period === "month" && !$("briefing-refresh-btn").disabled) refreshBriefing();
-    }
+        activeTab === "ops" && period === "month" && !$("briefing-refresh-btn").disabled) refreshBriefing();
   }, 15000);
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && !isRunning) refreshSummary();
+    if (document.hidden) { if (watchController) { pendingRefresh++; stopWatch(); } }
+    else if (!isRunning && !watchDenied) refreshSummary();
   });
   setInterval(probeReadyz, 10000);
 })();

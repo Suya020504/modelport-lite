@@ -1,15 +1,17 @@
 {
-  "source": "local mock models; public FX; automatic refresh in an idle browser",
+  "source": "isolated mock models; browser reads only",
+  "measurement": "seconds after each HTTP response until the waiting browser showed its count",
+  "first_delay": 0.057,
   "rate": {
     "usd_krw": "1324.73",
     "as_of": "2026-12-13",
     "source": "Frankfurter",
     "delayed": false,
     "state": "ok",
-    "checked_at": "2026-12-13T15:43:11Z",
-    "attempted_at": "2026-12-13T15:43:11Z"
+    "checked_at": "2026-12-13T18:00:15Z",
+    "attempted_at": "2026-12-13T18:00:15Z"
   },
-  "delay": 13.14,
+  "delay": 0.037,
   "first": {
     "prompt_tokens": 7,
     "completion_tokens": 40,
@@ -21,5 +23,91 @@
     "total_tokens": 0
   },
   "usd": 0.000141,
-  "krw": "0.19원"
+  "display": "0.19원",
+  "runs": [
+    {
+      "source": "isolated mock models; browser reads only",
+      "measurement": "seconds after each HTTP response until the waiting browser showed its count",
+      "first_delay": 0.048,
+      "rate": {
+        "usd_krw": "1324.73",
+        "as_of": "2026-12-13",
+        "source": "Frankfurter",
+        "delayed": false,
+        "state": "ok",
+        "checked_at": "2026-12-13T17:59:46Z",
+        "attempted_at": "2026-12-13T17:59:46Z"
+      },
+      "delay": 0.04,
+      "first": {
+        "prompt_tokens": 7,
+        "completion_tokens": 40,
+        "total_tokens": 47
+      },
+      "repeat": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "usd": 0.000141,
+      "display": "0.19원"
+    },
+    {
+      "source": "isolated mock models; browser reads only",
+      "measurement": "seconds after each HTTP response until the waiting browser showed its count",
+      "first_delay": 0.031,
+      "rate": {
+        "usd_krw": "1324.73",
+        "as_of": "2026-12-13",
+        "source": "Frankfurter",
+        "delayed": false,
+        "state": "ok",
+        "checked_at": "2026-12-13T18:00:07Z",
+        "attempted_at": "2026-12-13T18:00:07Z"
+      },
+      "delay": 0.028,
+      "first": {
+        "prompt_tokens": 7,
+        "completion_tokens": 40,
+        "total_tokens": 47
+      },
+      "repeat": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "usd": 0.000141,
+      "display": "0.19원"
+    },
+    {
+      "source": "isolated mock models; browser reads only",
+      "measurement": "seconds after each HTTP response until the waiting browser showed its count",
+      "first_delay": 0.057,
+      "rate": {
+        "usd_krw": "1324.73",
+        "as_of": "2026-12-13",
+        "source": "Frankfurter",
+        "delayed": false,
+        "state": "ok",
+        "checked_at": "2026-12-13T18:00:15Z",
+        "attempted_at": "2026-12-13T18:00:15Z"
+      },
+      "delay": 0.037,
+      "first": {
+        "prompt_tokens": 7,
+        "completion_tokens": 40,
+        "total_tokens": 47
+      },
+      "repeat": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "usd": 0.000141,
+      "display": "0.19원"
+    }
+  ],
+  "min_seconds": 0.028,
+  "max_seconds": 0.057,
+  "krw": 0.19
 }
