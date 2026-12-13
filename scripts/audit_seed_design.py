@@ -271,7 +271,7 @@ def main() -> None:
 
                 # 2. Run real scenarios on Tab 1 and explicitly assert on every scenario's rendered proof!
                 # Inspecting a stage must never dispatch a demo or change the ledger.
-                page.fill("#prompt", "우리 팀의 AI 활용 교육 계획을 다섯 줄로 정리해 줘.")
+                page.fill("#prompt", "분기 보고서의 핵심 내용을 요약해 줘.")
                 for step in page.locator(".step-btn").all():
                     step.click()
                     assert page.is_visible("#stage-spec")
@@ -280,7 +280,10 @@ def main() -> None:
                 page.click("#empty-tour-btn")
                 page.wait_for_selector("#log .compare-time")
                 feed_after_cache = page.locator("#log").inner_text()
-                assert "첫 번째 질문" in feed_after_cache and "$0 캐시 HIT" in feed_after_cache
+                assert "저장된 답변을 다시 사용했습니다" in feed_after_cache
+                assert page.locator(".pair-card .compare-cost").last.inner_text() == "$0"
+                assert page.locator(".pair-card .compare-row").count() == 3
+                assert page.locator(".first-call").count() == 1
                 assert page.locator("#log .compare-time svg").count() == 2
                 assert "synthetic answer" not in feed_after_cache
                 page.wait_for_timeout(700)
@@ -288,6 +291,17 @@ def main() -> None:
                 page.evaluate("window.scrollTo(0, 0)")
                 # Avoid Playwright changing the inline caret style of every form field.
                 page.screenshot(caret="initial", path=str(evidence_dir / "console_paper_report.png"), full_page=False)
+                page.locator("#log .pair-card").screenshot(caret="initial", path=str(evidence_dir / "console_repeat_result.png"))
+                page.click(".first-call > summary")
+                assert "첫 번째 질문" in page.locator(".first-call-body").inner_text()
+                page.click(".first-call > summary")
+                page.click('.pair-card .json-toggle > summary')
+                assert "캐시 HIT ($0)" in page.locator(".pair-card .fc-chips").inner_text()
+                page.click('.pair-card .json-toggle > summary')
+                page.click('[data-filter="guard"]')
+                page.click("#filter-empty button")
+                assert page.locator("#log-count").inner_text() == "2건"
+                assert page.input_value("#prompt") == "분기 보고서의 핵심 내용을 요약해 줘."
 
                 page.click('[data-s="budget"]')
                 page.wait_for_selector("#send:enabled")

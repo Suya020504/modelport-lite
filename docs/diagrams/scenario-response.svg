@@ -2,7 +2,7 @@
 <title id="title">장애와 키 유출에 대응한 과정</title>
 <desc id="desc">S1의 서버와 모델 장애 대응은 채팅 성공률로 확인했다. S4는 예약한 키 교체와 경보 발령 시각을 따로 측정했다.</desc>
 <rect width="1200" height="424" rx="16" fill="#ffffff"/>
-<g font-family="Pretendard, Noto Sans KR, Malgun Gothic, sans-serif">
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
 <text x="18" y="34" font-size="25" fill="#135fcd" font-weight="700">S1    서버와 주력 모델의 동시 장애</text>
 <rect x="18" y="52" width="271" height="133" rx="11" fill="#eff6ff"/>
 <text x="33" y="87" font-size="23" fill="#135fcd" font-weight="700">장애 주입</text>

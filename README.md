@@ -30,7 +30,7 @@ python scripts/run_live_local.py --demo
 
 로컬 시연은 SQLite와 메모리 캐시를 사용합니다. 부하와 장애 실험은 Solid Cloud의 PostgreSQL 16과 Redis 환경에서 진행했습니다. 시연용 모의 모델은 실제 업무 문서를 요약하지 않습니다. 화면에는 처리 결과, 모의 비용과 응답 시간이 표시됩니다.
 
-[개인정보·예산 화면](evidence/console_graphite_live.png) · [운영 분석 화면](evidence/console_ops_insights.png) · [기능별 시연 순서](docs/INTERVIEW_FAQ.md)
+[첫 요청과 재사용 비교](evidence/console_repeat_result.png) · [개인정보·예산 화면](evidence/console_graphite_live.png) · [운영 분석 화면](evidence/console_ops_insights.png) · [기능별 시연 순서](docs/INTERVIEW_FAQ.md)
 
 ## 무엇을 확인했나
 

@@ -1432,12 +1432,36 @@ table.data-table {
 #empty-tour-btn:hover { background: var(--seed-brand-weak); }
 .feed-card[data-tone="bad"] .lens-col--after { border-color: var(--seed-critical); }
 .feed-card[data-tone="bad"] .lens-col--after .lens-k { color: var(--seed-critical); }
-.compare-time { display: grid; grid-template-columns: max-content 1fr minmax(64px, auto); align-items: center; gap: 5px 12px; font-size: var(--seed-font-t2); font-variant-numeric: tabular-nums; }
-.compare-time svg { width: 100%; height: 8px; fill: var(--seed-brand-solid); }
-.compare-time svg:last-of-type { fill: var(--seed-positive); }
-.compare-time .track { fill: var(--seed-stroke-neutral); }
-.compare-time b { text-align: right; }
+/* A single glance should compare the two calls in the same units. */
+.compare-time {
+  display: grid;
+  gap: var(--seed-space-3);
+  padding: 0;
+  font-size: var(--seed-font-t4);
+  font-variant-numeric: tabular-nums;
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0,1fr) 102px;
+  align-items: center;
+  column-gap: var(--seed-space-3);
+}
+.compare-row > :last-child { text-align: right; }
+.compare-header { color: var(--seed-fg-muted); font-size: var(--seed-font-t3); }
+.compare-duration {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(74px,auto);
+  text-align: right;
+  gap: var(--seed-space-3);
+  align-items: center;
+}
+.compare-row svg { width: 100%; height: 10px; border-radius: var(--seed-radius-r1); fill: var(--seed-brand-solid); }
+.compare-row:last-child svg { fill: var(--seed-positive); }
+.compare-row .track { fill: var(--seed-stroke-neutral); }
+.compare-duration b, .compare-cost { white-space: nowrap; font-weight: 700; }
+.compare-row:last-child { color: var(--seed-positive); font-weight: 700; }
 #hitl-impact { white-space: pre-line; }
+#filter-empty button { display: block; margin: 12px auto; }
 #filter-empty { color: var(--seed-fg-muted); padding: 16px; text-align: center; }
 @media (max-width: 1050px) { .stat-icon { display: none; } }
 .workspace-title p { margin-top: 5px; color: var(--seed-fg-muted); font-size: var(--seed-font-t3); }
@@ -1470,7 +1494,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 #adv-drawer[open] .adv-body { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 #adv-drawer .admin-row input { flex: 1; min-width: 0; }
 #adv-state { color: var(--seed-brand-solid); }
-.response-pane .feed-list { flex: 1; max-height: 415px; scroll-behavior: auto; }
+.response-pane .feed-list { flex: 1; max-height: 428px; scroll-behavior: auto; }
 .response-pane .empty-state { flex: 1; justify-content: center; padding-block: 32px; gap: 12px; border: 0; }
 .response-pane .empty-state strong { font-size: var(--seed-font-t5); }
 .response-pane .empty-state p, .fc-title, .fc-answer { font-size: var(--seed-font-t3); }
@@ -1479,7 +1503,101 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 .feed-card .compare-lens { gap: 12px; }
 .feed-card .lens-v { font-size: var(--seed-font-t2); overflow-wrap: anywhere; }
 .feed-card .fc-prompt { font-size: var(--seed-font-t2); overflow-wrap: anywhere; }
-.filter-bar button, .btn-xs { min-height: 29px; padding-inline: 9px; }
+.filter-bar button, .btn-xs { min-height: 32px; padding-inline: 10px; }
+#tour-btn[data-active="false"] { color: var(--seed-brand-solid); border: 1px solid var(--seed-stroke-neutral); background: var(--seed-bg-layer); }
+#tour-btn:hover:not(:disabled) { border-color: var(--seed-brand-solid); }
+#tour-btn, .theme-seg button { min-height: 32px; }
+.workspace-title p, .composer .field label, .composer .xray-label,
+.composer .adv summary, .account-cell small, .response-pane .filter-bar button,
+.response-pane .json-toggle summary { font-size: var(--seed-font-t3); }
+.composer .xray-box[data-risk="clean"] { background: var(--seed-bg-layer); border: none; padding: 2px 0; }
+.composer .xray-box[data-risk="clean"] .xray-label { display: inline-flex; gap: 6px; color: var(--seed-fg-muted); }
+.composer .xray-box[data-risk="clean"] .xray-label::before { content: "✓"; color: var(--seed-positive); font-weight: 700; }
+.account-cell { gap: var(--seed-space-1); }
+.account-cell strong, .account-cell .rem-pill { font-size: var(--seed-font-t9); }
+.response-pane .empty-state { gap: var(--seed-space-3); text-wrap: pretty; }
+.response-pane .empty-state p { font-size: var(--seed-font-t4); max-width: 368px; line-height: 1.65; }
+#empty-tour-btn { padding: 10px 16px; margin-top: var(--seed-space-2); min-height: 40px; }
+.response-pane .filter-bar { display: inline-flex; align-items: center; gap: 3px; }
+.response-pane .fbtn, .response-pane .fbtn-clear {
+  border: none; background: transparent; color: var(--seed-fg-muted); font-weight: 500;
+}
+.response-pane .fbtn[aria-pressed="true"] { background: var(--seed-brand-weak); color: var(--seed-brand-solid); font-weight: 700; }
+.response-pane .fbtn:hover, .response-pane .fbtn-clear:hover:enabled { background: var(--seed-bg-subtle); color: var(--seed-fg-neutral); }
+#log-clear:disabled { opacity: .55; cursor: not-allowed; }
+#log-clear:hover:enabled { color: var(--seed-critical); }
+#log { gap: var(--seed-space-3); }
+#log .feed-card {
+  border-color: var(--seed-stroke-neutral);
+  background: var(--seed-bg-layer);
+  gap: var(--seed-space-3);
+  padding: var(--seed-space-4);
+  flex-shrink: 0;
+}
+#log .feed-card[data-tone="bad"] { border-color: var(--seed-critical); }
+#log .feed-card .fc-title { font-size: var(--seed-font-t4); font-weight: 700; }
+#log .feed-card .fc-time { color: var(--seed-fg-muted); font-size: var(--seed-font-t2); font-variant-numeric: tabular-nums; }
+#log .feed-card .fc-prompt {
+  border: none; background: transparent; padding: 0; color: var(--seed-fg-muted);
+  font-size: var(--seed-font-t3); line-height: 1.55;
+}
+#log .fc-answer {
+  background: var(--seed-bg-subtle); border: 0; padding: 12px 14px;
+  font-size: var(--seed-font-t4); gap: 6px;
+}
+#log .fc-answer-head { align-items: center; gap: 6px; font-size: var(--seed-font-t2); flex-wrap: wrap; }
+#log .lens-col { border: 0; background: transparent; padding: 0; gap: 4px; }
+#log .lens-k { font-size: var(--seed-font-t2); }
+#log .lens-v { font-size: var(--seed-font-t3); font-weight: 500; }
+#log .fc-foot { border-top: 1px solid var(--seed-stroke-neutral); padding-top: 8px; }
+#log .json-toggle { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+#log .json-toggle summary { padding: 5px 0; font-weight: 500; }
+#log .json-toggle summary:hover { color: var(--seed-brand-solid); }
+#log .json-toggle[open] .fc-actions { margin: 12px 0 2px; }
+#log .json-toggle[open] .fc-chips { margin: 6px 0 10px; }
+#log .pair-card { background: var(--seed-bg-subtle); border-color: var(--seed-stroke-neutral); gap: 14px; padding: var(--seed-space-5); }
+#log .pair-card .fc-title { font-size: var(--seed-font-t5); }
+#log .pair-card .fc-prompt { margin-top: -6px; }
+.pair-summary { border-top: 1px solid var(--seed-stroke-neutral); padding: 16px 0 6px; }
+.pair-summary strong { font-size: var(--seed-font-t5); color: var(--seed-positive); }
+.pair-summary p { font-size: var(--seed-font-t4); line-height: 1.6; margin: 6px 0 0; word-break: keep-all; }
+#log .compare-time { padding: 0 0 8px; }
+#log .first-call-row { padding: 0; }
+.first-call > summary {
+  cursor: pointer; font-size: var(--seed-font-t3); font-weight: 600;
+  color: var(--seed-fg-muted); padding: 12px 16px;
+}
+.first-call > summary:hover { color: var(--seed-brand-solid); }
+.first-call-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+#log .pair-card { min-width: 0; }
+#log-clear:focus-visible, .first-call > summary:focus-visible { outline-offset: -2px; }
+@media (max-width: 980px) {
+  .account-strip .account-cell strong, .account-strip .account-cell .rem-pill { font-size: var(--seed-font-t7); }
+}
+@media (max-width: 410px) {
+  .account-strip .account-cell strong, .account-strip .account-cell .rem-pill { font-size: var(--seed-font-t5); }
+  .account-strip .account-cell small { font-size: var(--seed-font-t2); }
+}
+@media (max-width: 760px) {
+  .response-pane .filter-bar { width: 100%; gap: 2px; }
+  .response-pane .filter-bar button { min-height: 40px; padding-inline: 6px; flex: 1 1 auto; }
+  .response-pane .filter-bar #log-clear { flex: 0 0 auto; }
+  #log .feed-card { padding: var(--seed-space-3); }
+  #log .pair-card { padding: 14px; }
+  .compare-row { grid-template-columns: 52px minmax(0,1fr) 80px; column-gap: 6px; }
+  .compare-cost, .compare-header, .compare-row > span { font-size: var(--seed-font-t3); }
+  .compare-duration { grid-template-columns: 1fr; text-align: left; gap: 6px; }
+  .compare-duration svg { grid-row: 2; height: 7px; }
+  #log .json-toggle summary { padding: 8px 0; }
+  #log .compare-time { gap: var(--seed-space-3); }
+  .pair-summary { padding: 10px 0 0; }
+  .pair-summary p { margin-top: 5px; }
+}
+@media (max-width: 370px) {
+  .compare-row { grid-template-columns: 48px minmax(0,1fr) 78px; }
+  .compare-row > span, .response-pane .filter-bar button { font-size: var(--seed-font-t2); }
+  .response-pane .filter-bar button { padding-inline: 4px; }
+}
 .panel-tight { padding: 14px 18px; }
 .step-name, .pipe-title, .sbtn strong { font-size: var(--seed-font-t3); }
 .verdict-pill, .sbtn small { font-size: var(--seed-font-t2); }
@@ -1624,7 +1742,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
           <h2 id="page-title">AI에 질문하기</h2>
           <span id="mode-info" role="status">연결 확인 중</span>
         </div>
-        <p id="page-subtitle">부서를 선택하고 질문을 보내세요. AI에 전달하기 전에 개인정보와 예산을 확인합니다.</p>
+        <p id="page-subtitle">AI에 전달하기 전에 개인정보를 확인하고, 새 답변을 만들 때만 비용을 예약합니다.</p>
       </div>
           <details class="adv" id="adv-drawer">
             <summary>
@@ -1670,7 +1788,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         </div>
         <div class="account-cell">
           <svg class="stat-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8.6 8.6 0 0 1 15-1l2 3m0-6v6h-6M20 16a8.6 8.6 0 0 1-15 1l-2-3m0 6v-6h6"/></svg>
-          <span>재사용으로 아낀 금액</span>
+          <span>답변 재사용 절감액</span>
           <strong id="selected-saved">—</strong>
           <small id="selected-hits">캐시 적중 건수 확인 중</small>
         </div>
@@ -1706,7 +1824,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
               </select>
             </div>
             <div class="field">
-              <label for="model">사용할 AI</label>
+              <label for="model">AI 모델</label>
               <select id="model" class="ctrl">
                 <option value="frontier">고성능 모델</option>
                 <option value="sllm">경량 모델</option>
@@ -1716,7 +1834,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
 
           <div class="field">
             <label for="prompt">질문 내용</label>
-            <textarea id="prompt" class="ctrl" placeholder="AI에게 물어볼 내용을 입력하세요." aria-describedby="prompt-meta xray-label">우리 팀의 AI 활용 교육 계획을 다섯 줄로 정리해 줘.</textarea>
+            <textarea id="prompt" class="ctrl" placeholder="AI에게 물어볼 내용을 입력하세요." aria-describedby="prompt-meta xray-label prompt-error">분기 보고서의 핵심 내용을 요약해 줘.</textarea>
             <span class="field-error" id="prompt-error" role="alert" hidden></span>
             <div class="xray-box" id="xray-box" data-risk="clean" aria-live="polite">
               <div class="xray-top">
@@ -1776,24 +1894,24 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
                 </h3>
                 <span class="count-pill mono" id="log-count">0건</span>
               </div>
-              <div class="filter-bar" role="group" aria-label="트레이스 필터">
+              <div class="filter-bar" role="group" aria-label="처리 결과 필터">
                 <button type="button" class="fbtn" data-filter="all" aria-pressed="true">전체</button>
                 <button type="button" class="fbtn" data-filter="ok" aria-pressed="false">정상</button>
                 <button type="button" class="fbtn" data-filter="hit" aria-pressed="false">재사용</button>
                 <button type="button" class="fbtn" data-filter="guard" aria-pressed="false">차단·전환</button>
-                <button type="button" class="fbtn-clear" id="log-clear">비우기</button>
+                <button type="button" class="fbtn-clear" id="log-clear" title="이 화면의 기록만 지웁니다. 예산과 사용량은 그대로 유지됩니다." disabled>비우기</button>
               </div>
             </div>
 
-            <div class="feed-list" id="log" aria-live="polite" aria-relevant="additions">
+            <div class="feed-list" id="log" aria-live="polite" aria-relevant="additions" aria-busy="false">
               <div class="empty-state" id="log-empty">
                 <span class="empty-symbol" aria-hidden="true">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
                     <path d="M7 18l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v7M7 8h9M7 12h4M13 17l3 3 6-6"/>
                   </svg>
                 </span>
-                <strong>같은 질문에 두 번 비용을 낼까요?</strong>
-                <p>예시 질문을 두 번 보내고 응답 시간과 비용을 비교해 보세요.</p>
+                <strong>질문을 보내면 여기에 답변이 표시됩니다</strong>
+                <p>예시 질문으로 답변을 다시 썼을 때의 시간과 비용을 비교해 보세요.</p>
                 <button type="button" class="btn-tour" id="empty-tour-btn">같은 질문 두 번 보내기</button>
               </div>
             </div>
@@ -2683,7 +2801,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (focusTab) (isCtrl ? $("tab-control") : $("tab-ops")).focus();
     $("page-title").textContent = isCtrl ? "AI에 질문하기" : "운영 분석";
     $("page-subtitle").textContent = isCtrl
-      ? "부서를 선택하고 질문을 보내세요. AI에 전달하기 전에 개인정보와 예산을 확인합니다."
+      ? "AI에 전달하기 전에 개인정보를 확인하고, 새 답변을 만들 때만 비용을 예약합니다."
       : "부서별 사용량과 이상 신호를 확인하세요. 관리자 키를 연결하면 전 부서를 조회할 수 있습니다.";
     if (!isCtrl) refreshOpsHub();
     window.scrollTo(0, 0);
@@ -2943,7 +3061,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       if (cursor < scan.norm.length) prev.appendChild(document.createTextNode(scan.norm.slice(cursor)));
     } else {
       box.setAttribute("data-risk", "clean");
-      $("xray-label").textContent = "개인정보나 비밀키가 감지되지 않았습니다.";
+      $("xray-label").textContent = txt.trim() ? "개인정보나 비밀키가 감지되지 않았습니다." : "질문을 입력하면 개인정보를 검사합니다.";
       prev.textContent = txt.trim() ? "전송할 때 서버에서 한 번 더 검사합니다." : "질문을 입력하면 개인정보를 검사합니다.";
     }
   }
@@ -2985,12 +3103,14 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     var available = account ? Math.max(0, account.monthly_budget_usd - account.spent_usd - account.reserved_usd) : 0;
     var pct = account && account.monthly_budget_usd > 0 ? 1 - available / account.monthly_budget_usd : 0;
     $("balance-title").textContent = meta.name + " · 남은 예산";
-    pill.textContent = account ? "$" + (available < 1 ? available.toFixed(6) : available.toFixed(4)) : "—";
+    pill.textContent = account ? "$" + available.toLocaleString("en-US", {
+      minimumFractionDigits: 2, maximumFractionDigits: 6
+    }) : "—";
     $("budget-limit").textContent = account ? "월 한도 $" + account.monthly_budget_usd.toFixed(2) : (ledgerFailed[id] ? "부서 예산 조회 실패" : "부서 원장 확인 중");
     $("selected-cost").textContent = account ? "$" + fmtUsd(account.spent_usd) : "—";
     $("selected-reserved").textContent = account ? "정산 대기 $" + fmtUsd(account.reserved_usd) : "정산 대기";
     $("selected-saved").textContent = account ? "$" + fmtUsd(account.mock_saved_usd) : "—";
-    $("selected-hits").textContent = account ? "기존 답변 재사용 " + Number(account.cache_hits || 0).toLocaleString() + "건" : "기존 답변 재사용";
+    $("selected-hits").textContent = account ? "답변 재사용 " + Number(account.cache_hits || 0).toLocaleString() + "건" : "기존 답변 재사용";
     $("selected-pii").textContent = account ? Number(account.pii_blocked || 0).toLocaleString() + "건" : "—";
     $("selected-blocked").textContent = account ? "예산 초과 차단 " + Number(account.budget_blocked || 0).toLocaleString() + "건" : "예산 초과 차단";
     pill.className = "rem-pill mono" + (pct >= 0.90 ? " hot" : "");
@@ -3257,7 +3377,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         { st: 4, s: "idle", label: "예산 미차감" },
         { st: 5, s: "idle", label: "모델 호출 생략" }
       ]);
-      setVerdict("sky", "저장된 답변을 재사용해 " + elapsedMs + "ms 만에 $0 응답했습니다.");
+      setVerdict("sky", "저장된 답변을 찾아 예산 확인과 AI 호출을 건너뛰었습니다.");
       return;
     }
     var cacheLabel = { BYPASS: "캐시 우회", OFF: "캐시 꺼짐", MISS: "캐시 미스" }[cache] || "캐시 상태 미확인";
@@ -3621,11 +3741,19 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       if (show) visible++;
     });
     $("log-count").textContent = visible + "건";
+    $("log-clear").disabled = isRunning || entries.length === 0;
     var none = $("filter-empty");
     if (none) none.remove();
     if (entries.length && !visible) {
-      none = el("div", "", "조건에 맞는 요청이 없습니다. 전체를 눌러 다른 결과를 확인하세요.");
+      none = el("div", "", "조건에 맞는 요청이 없습니다.");
       none.id = "filter-empty";
+      var reset = el("button", "btn-xs", "전체 결과 보기");
+      reset.type = "button";
+      reset.addEventListener("click", function () {
+        showAllResults();
+        document.querySelector('[data-filter="all"]').focus();
+      });
+      none.appendChild(reset);
       $("log").appendChild(none);
     }
   }
@@ -3798,6 +3926,18 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   function presentResult(card) {
     var log = $("log");
     stopHighlights(log);
+    // Keep the original response available without repeating the comparison.
+    if (card.classList.contains("pair-card") && log.firstElementChild &&
+        log.firstElementChild.matches(".feed-card[data-first-call]")) {
+      var previous = log.firstElementChild;
+      var detail = el("details", "first-call");
+      detail.appendChild(el("summary", "", "첫 번째 질문과 응답 자세히 보기"));
+      var inner = el("div", "first-call-body");
+      while (previous.firstChild) inner.appendChild(previous.firstChild);
+      detail.appendChild(inner);
+      previous.appendChild(detail);
+      previous.classList.add("first-call-row");
+    }
     log.prepend(card);
     log.scrollTop = 0;
     applyLogFilter();
@@ -3837,19 +3977,16 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     card.setAttribute("data-tone", info.tone);
     card.setAttribute("data-cat", cats.join(" "));
 
+    var pair = Boolean(st === "200" && cache === "HIT" && pairedMiss && elapsedMs);
+    if (pair) card.classList.add("pair-card");
+    if (title.indexOf("첫 번째 질문") === 0) card.setAttribute("data-first-call", "true");
     var top = el("div", "fc-top");
-    top.appendChild(el("div", "fc-title", title + (isDryRun ? " (시뮬레이션 미리보기)" : "")));
+    var heading = pair ? "같은 질문의 두 응답" : title;
+    top.appendChild(el("div", "fc-title", heading + (isDryRun ? " (미리보기)" : "")));
 
     var spanRight = el("div", "fc-span-right");
-    if (elapsedMs !== undefined) {
-      var spSvg = svgEl("svg", { "class": "span-bar-svg", viewBox: "0 0 58 6", "aria-hidden": "true" });
-      spSvg.appendChild(svgEl("rect", { "class": "span-bar-bg", x: 0, y: 0, width: 58, height: 6 }));
-      var spW = Math.min(58, Math.max(4, (elapsedMs / 500) * 58));
-      var spCls = "span-bar-fg" + (info.tone === "ok" ? " ok" : info.tone === "bad" ? " bad" : "");
-      spSvg.appendChild(svgEl("rect", { "class": spCls, x: 0, y: 0, width: spW.toFixed(1), height: 6 }));
-      spanRight.appendChild(spSvg);
-    }
-    spanRight.appendChild(el("span", "fc-time mono", formatNow() + " · " + deptName + (elapsedMs !== undefined ? (" · " + elapsedMs + "ms") : "")));
+    spanRight.appendChild(el("span", "fc-time", deptName + " · " + formatNow() +
+      (elapsedMs !== undefined && !pair ? (" · " + elapsedMs + " ms") : "")));
     top.appendChild(spanRight);
     card.appendChild(top);
 
@@ -3860,7 +3997,9 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       if (maskQuestion) {
         pBox.textContent = "개인정보 보호를 위해 질문 전체를 숨겼습니다.";
       } else {
-        pBox.textContent = promptUsed.length > 105 ? promptUsed.slice(0, 105) + "…" : promptUsed;
+        var visiblePrompt = (pair || title.indexOf("첫 번째 질문") === 0) ? promptUsed.replace(/ \(예시 문서 [a-z0-9]+\)$/, "") : promptUsed;
+        pBox.textContent = (pair ? "예시 질문  ·  " : "") +
+          (visiblePrompt.length > 105 ? visiblePrompt.slice(0, 105) + "…" : visiblePrompt);
       }
       card.appendChild(pBox);
     }
@@ -3885,32 +4024,62 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
         else message = "모의 모델이 요청을 처리했습니다. 이 모드에서는 답변 내용 대신 비용과 처리 시간을 확인할 수 있습니다.";
       }
       ansBox.appendChild(el("div", "", message));
-      card.appendChild(ansBox);
+      if (!pair || !isMock) card.appendChild(ansBox);
     }
 
-    if (cache === "HIT" && pairedMiss && elapsedMs) {
+    if (pair) {
+      var result = el("div", "pair-summary");
+      result.appendChild(el("strong", "", "저장된 답변을 다시 사용했습니다"));
+      var difference = pairedMiss.ms - elapsedMs;
+      var timing = difference > 0 ? "첫 요청보다 " + difference + "ms 빨랐습니다." :
+        difference < 0 ? "첫 요청보다 " + (-difference) + "ms 더 걸렸습니다." : "두 요청의 응답 시간은 같았습니다.";
+      result.appendChild(el("p", "", "두 번째는 AI를 다시 호출하지 않았습니다. " + timing));
+      card.appendChild(result);
+
       var comparison = el("div", "compare-time");
-      comparison.setAttribute("aria-label", "같은 질문의 응답 시간 비교");
+      comparison.setAttribute("role", "table");
+      comparison.setAttribute("aria-label", "같은 질문의 처리 시간과 모의 비용");
+      var labels = el("div", "compare-row compare-header");
+      labels.setAttribute("role", "row");
+      ["요청", "응답 시간", "모의 비용"].forEach(function (name) {
+        var col = el("span", "", name);
+        col.setAttribute("role", "columnheader");
+        labels.appendChild(col);
+      });
+      comparison.appendChild(labels);
       [pairedMiss.ms, elapsedMs].forEach(function (ms, index) {
-        comparison.appendChild(el("span", "", index ? "재사용" : "첫 요청"));
-        var bar = svgEl("svg", {viewBox:"0 0 100 8", preserveAspectRatio:"none", "aria-hidden":"true"});
-        bar.appendChild(svgEl("rect", {"class":"track", width:100, height:8, rx:1}));
-        bar.appendChild(svgEl("rect", {width:(100 * ms / Math.max(pairedMiss.ms, elapsedMs)).toFixed(2), height:8, rx:1}));
-        comparison.appendChild(bar);
-        comparison.appendChild(el("b", "", ms + " ms"));
+        var row = el("div", "compare-row");
+        row.setAttribute("role", "row");
+        var label = el("span", "", index ? "재사용" : "첫 요청");
+        label.setAttribute("role", "rowheader");
+        row.appendChild(label);
+        var time = el("div", "compare-duration");
+        time.setAttribute("role", "cell");
+        var bar = svgEl("svg", {viewBox:"0 0 100 10", preserveAspectRatio:"none", "aria-hidden":"true"});
+        bar.appendChild(svgEl("rect", {"class":"track", width:100, height:10}));
+        bar.appendChild(svgEl("rect", {width:(100 * ms / Math.max(pairedMiss.ms, elapsedMs)).toFixed(3), height:10}));
+        time.appendChild(bar);
+        time.appendChild(el("b", "", ms + " ms"));
+        row.appendChild(time);
+        var amount = el("span", "compare-cost", "$" + fmtUsd(index ? cost : pairedMiss.cost));
+        amount.setAttribute("role", "cell");
+        row.appendChild(amount);
+        comparison.appendChild(row);
       });
       card.appendChild(comparison);
     }
-    var lens = el("div", "compare-lens");
-    var lb = el("div", "lens-col lens-col--before");
-    lb.appendChild(el("span", "lens-k", cache === "HIT" && pairedMiss ? "첫 요청 비용" : "확인한 내용"));
-    lb.appendChild(el("span", "lens-v", info.before));
-    var la = el("div", "lens-col lens-col--after");
-    la.appendChild(el("span", "lens-k", "처리 결과"));
-    la.appendChild(el("span", "lens-v", info.after));
-    lens.appendChild(lb);
-    lens.appendChild(la);
-    card.appendChild(lens);
+    if (!pair) {
+      var lens = el("div", "compare-lens");
+      var lb = el("div", "lens-col lens-col--before");
+      lb.appendChild(el("span", "lens-k", "확인한 내용"));
+      lb.appendChild(el("span", "lens-v", info.before));
+      var la = el("div", "lens-col lens-col--after");
+      la.appendChild(el("span", "lens-k", "처리 결과"));
+      la.appendChild(el("span", "lens-v", info.after));
+      lens.appendChild(lb);
+      lens.appendChild(la);
+      card.appendChild(lens);
+    }
 
     var chips = el("div", "fc-chips");
     var stCls = info.tone === "ok" ? "pill--ok" : info.tone === "sky" ? "pill--sky" : info.tone === "warn" ? "pill--warn" : "pill--bad";
@@ -3922,17 +4091,20 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     if (cache !== "HIT" && cost !== null && cost !== undefined) chips.appendChild(el("span", "pill mono " + (cache === "HIT" || replay ? "pill--sky" : ""), replay ? "$0 중복방지" : cache === "HIT" ? "$0 캐시" : ("$" + fmtUsd(cost))));
     chips.appendChild(el("span", "pill mono", "HTTP " + st));
     if (node) chips.appendChild(el("span", "pill mono", node));
-    card.appendChild(chips);
+    if (!pair) card.appendChild(chips);
 
     if (isPii422) chips.appendChild(el("span", "pill mono", "pii_detected"));
 
     var foot = el("div", "fc-foot");
     var det = el("details", "json-toggle");
-    det.appendChild(el("summary", "", "기술 정보와 원본 응답 보기"));
+    det.appendChild(el("summary", "", "기술 정보와 원본 응답"));
+    if (pair) {
+      det.appendChild(chips);
+      if (usageObj) det.appendChild(el("div", "sec-sub", "입력 " + (usageObj.prompt_tokens || 0) +
+        " · 출력 " + (usageObj.completion_tokens || 0) + " 토큰"));
+    }
     det.appendChild(el("div", "sec-sub mono", info.artifact));
     var jsonStr = typeof body === "string" ? body : JSON.stringify(body, null, 2);
-    det.appendChild(el("pre", "json-pre", jsonStr));
-    foot.appendChild(det);
 
     var acts = el("div", "fc-actions");
     if (promptUsed && !maskQuestion && !isDryRun) {
@@ -3947,7 +4119,9 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     jsonBtn.type = "button";
     jsonBtn.addEventListener("click", function () { copyText(jsonBtn, jsonStr, "JSON 복사"); });
     acts.appendChild(jsonBtn);
-    foot.appendChild(acts);
+    det.appendChild(acts);
+    det.appendChild(el("pre", "json-pre", jsonStr));
+    foot.appendChild(det);
     card.appendChild(foot);
 
     presentResult(card);
@@ -4119,14 +4293,16 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
   function setGlobalBusy(busy) {
     isRunning = busy;
     replayRoute.disabled = busy;
-    $("log-clear").disabled = busy;
+    $("log-clear").disabled = busy || !$("log").querySelector(".feed-card");
     deptSel.disabled = busy;
     $("model").disabled = busy;
     $("tour-btn").disabled = busy && !tourAbort;
     emptyLog.querySelector("button").disabled = busy;
     $("send").disabled = busy;
     $("send").setAttribute("aria-busy", String(busy));
-    $("send-label").textContent = busy ? "응답을 기다리는 중…" : "질문 보내기";
+    $("log").setAttribute("aria-busy", String(busy));
+    $("send-label").textContent = busy ? "처리 중…" : "질문 보내기";
+    emptyLog.querySelector("button").textContent = busy ? "응답을 기다리는 중…" : "같은 질문 두 번 보내기";
     document.querySelectorAll("button.sbtn[data-s]").forEach(function (b) { b.disabled = busy; });
   }
 
@@ -4157,7 +4333,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
     } catch (error) {
       resetStages();
       setVerdict("warn", "응답을 받지 못해 처리 경로를 확인할 수 없습니다.");
-      setPromptFieldError("결과를 받지 못했습니다. 연결 상태와 직전 요청의 비용을 확인하세요.");
+      setPromptFieldError("응답을 받지 못했습니다. 연결과 사용액을 확인한 뒤 다시 보내세요.");
     } finally {
       setGlobalBusy(false);
       fetchMyUsage();
@@ -4215,7 +4391,7 @@ main.workspace { padding-top: 22px; gap: var(--seed-space-4); }
       if (r1.status !== 200) return;
       var r2 = await chat(p, opts);
       var hit = r2.status === 200 && r2.headers.get("X-ModelPort-Cache") === "HIT";
-      addFeedCard("같은 질문 다시 보내기" + (hit ? " ($0 캐시 HIT)" : ""), r2.status, r2.headers, r2.body, r2.dept, r2.elapsedMs, p, false, "", firstMiss && hit && r1.headers.has("X-ModelPort-Cost-USD") ? { ms: r1.elapsedMs, cost: r1.headers.get("X-ModelPort-Cost-USD") } : null);
+      addFeedCard(hit ? "저장된 답변 재사용" : "두 번째 질문", r2.status, r2.headers, r2.body, r2.dept, r2.elapsedMs, p, false, "", firstMiss && hit && r1.headers.has("X-ModelPort-Cost-USD") && r2.headers.has("X-ModelPort-Cost-USD") ? { ms: r1.elapsedMs, cost: r1.headers.get("X-ModelPort-Cost-USD") } : null);
       updatePipelineFromResponse(r2, r2.elapsedMs);
     },
     pii: async function () {

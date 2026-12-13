@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="164" viewBox="0 0 1080 164" role="img" aria-labelledby="title description">
 <title id="title">앱 한 대에서 캐시를 켰을 때의 평균 및 p95 응답 시간</title>
 <desc id="description">동일한 0~500ms 축에서 캐시 사용 전후를 비교합니다. 수치는 k6의 75초 시험 결과입니다.</desc>
-<rect width="1080" height="164" fill="white"/><g font-family="Noto Sans KR, Malgun Gothic, sans-serif">
+<rect width="1080" height="164" fill="white"/><g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
 <text x="20" y="28" font-size="23" fill="#173d64" font-weight="700" text-anchor="start">평균</text>
 <text x="332" y="28" font-size="21" fill="#00745f" font-weight="700" text-anchor="start">약 121.1ms 감소</text>
 <text x="20" y="65" font-size="20" fill="#173d64" font-weight="500" text-anchor="start">캐시 끔</text>

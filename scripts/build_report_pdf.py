@@ -112,12 +112,24 @@ def _split_row(line: str) -> list[str]:
 
 
 def markdown_to_html(md_text: str, base_dir: Path) -> str:
+    """The title and each level-two heading start a printed page."""
+    parts = re.split(r"(?m)(?=^## )", md_text.strip())
+    pages = []
+    for number, section in enumerate(parts, 1):
+        density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18} else ""
+        contents = _render_page(section, base_dir, number)
+        pages.append(f'<section class="page{density}" data-page="{number}">{contents}</section>')
+    return "\n".join(pages)
+
+
+def _render_page(md_text: str, base_dir: Path, number: int) -> str:
     lines = md_text.replace("\r\n", "\n").split("\n")
     out: list[str] = []
     i = 0
     n = len(lines)
     in_ul = False
     in_ol = False
+    table_no = ""
 
     def close_lists() -> None:
         nonlocal in_ul, in_ol
@@ -164,8 +176,40 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
         if hm:
             close_lists()
             lvl = len(hm.group(1))
-            cls = ' class="chapter-break"' if (lvl == 2 and re.match(r"^[1257]\.|^부록", hm.group(2))) else ""
-            out.append(f"<h{lvl}{cls}>{_inline_md(hm.group(2), base_dir)}</h{lvl}>")
+            label = _inline_md(hm.group(2), base_dir)
+            if lvl == 1 and " · " in label:
+                product, subtitle = label.split(" · ", 1)
+                label = f'<span class="product">{product}</span>{subtitle}'
+            elif lvl == 2:
+                label = re.sub(r"^(\d+\.|부록\.) ", r'<span class="chapter-no">\1</span> ', label)
+            out.append(f"<h{lvl}>{label}</h{lvl}>")
+            i += 1
+            continue
+
+        # The caption and source also appear as text in the Markdown view.
+        pic = re.fullmatch(r"!\[([^\]]+)\]\(([^)]+)\)", stripped)
+        if pic and i + 4 < n and lines[i+2].startswith("그림 ") and lines[i+4].startswith("출처 · "):
+            close_lists()
+            image_path = (base_dir / pic.group(2)).resolve()
+            if not image_path.is_file() or not image_path.is_relative_to(base_dir.resolve().parent):
+                raise ValueError("Missing or unsafe local image")
+            label, description = lines[i+2].strip().split(". ", 1)
+            caption = _inline_md(description, base_dir)
+            source = _inline_md(lines[i+4].strip(), base_dir)
+            out.append(
+                f'<figure class="fig"><img src="{html.escape(image_path.as_uri())}" alt="{html.escape(pic.group(1))}"/>'
+                f'<figcaption><span class="label">{html.escape(label)}.</span> {caption}'
+                f'<span class="source">{source}</span></figcaption></figure>'
+            )
+            i += 5
+            continue
+
+        table_title = re.match(r"^표 (\d+)\. (.+)$", stripped)
+        if table_title:
+            close_lists()
+            table_no = table_title.group(1)
+            label = _inline_md(table_title.group(2), base_dir)
+            out.append(f'<p class="table-label"><span class="label">표 {table_no}.</span> {label}</p>')
             i += 1
             continue
 
@@ -209,7 +253,7 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
                     for idx, c in enumerate(r)
                 )
                 tbody_rows.append(f"<tr>{tds}</tr>")
-            out.append(f'<div class="tbl-wrap"><table><thead><tr>{thead}</tr></thead><tbody>{"".join(tbody_rows)}</tbody></table></div>')
+            out.append(f'<div class="tbl-wrap" data-table="{table_no}"><table><thead><tr>{thead}</tr></thead><tbody>{"".join(tbody_rows)}</tbody></table></div>')
             continue
 
         # Unordered list
@@ -221,7 +265,12 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
             if not in_ul:
                 out.append("<ul>")
                 in_ul = True
-            out.append(f"<li>{_inline_md(ulm.group(1), base_dir)}</li>")
+            item = _inline_md(ulm.group(1), base_dir)
+            if number == 1 and item.startswith("<strong>"):
+                # Keep the finding and its label together on one aligned row.
+                label, content = item.split("</strong>", 1)
+                item = f"{label}</strong><span>{content.strip()}</span>"
+            out.append(f"<li>{item}</li>")
             i += 1
             continue
 
@@ -256,7 +305,15 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
         if rendered.startswith('<figure class="fig">') and rendered.endswith("</figure>"):
             out.append(rendered)
         else:
-            out.append(f"<p>{rendered}</p>")
+            if number == 1 and joined.startswith("단국대학교"):
+                kind = "meta"
+            elif number == 1 and joined.startswith("[55초"):
+                kind = "front-links"
+            elif joined.startswith(("확인 자료 · ", "※ ", "기준 자료는 ")):
+                kind = "note"
+            else:
+                kind = ""
+            out.append(f'<p class="{kind}">{rendered}</p>')
 
     close_lists()
     return "\n".join(out)
@@ -268,191 +325,640 @@ HTML_TEMPLATE = """<!doctype html>
 <meta charset="utf-8" />
 <title>Suya AI Desk · 사내 AI 요청의 보안과 비용 관리</title>
 <style>
-  @page {
-    size: A4 portrait;
-    margin: 15mm 15mm 17mm 15mm;
-    @bottom-center {
-      content: "Suya AI Desk · 단국대학교 인프라 설계 및 구축 최종 보고서 · " counter(page) " / " counter(pages);
-      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
-      font-size: 8.5pt;
-      color: #64748b;
-    }
-  }
-  @page :first {
-    @bottom-center { content: none; }
-  }
-  * { box-sizing: border-box; }
-  body {
-    font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    font-size: 9.6pt;
-    line-height: 1.52;
-    color: #0f172a;
-    margin: 0;
-    padding: 0;
-  }
-  h1 {
-    font-size: 20pt;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #0f172a;
-    border-bottom: 2.5px solid #1d4ed8;
-    padding-bottom: 8px;
-    margin: 0 0 12px 0;
-  }
-  h2 {
-    font-size: 13.5pt;
-    font-weight: 700;
-    color: #1e3a8a;
-    border-left: 4px solid #2563eb;
-    padding: 3px 0 3px 10px;
-    margin: 22px 0 10px 0;
-    page-break-after: avoid;
-    break-after: avoid;
-  }
-  h2.chapter-break {
-    page-break-before: always;
-    break-before: page;
-    margin-top: 0;
-  }
-  h3 {
-    font-size: 11pt;
-    font-weight: 700;
-    color: #1e293b;
-    margin: 14px 0 6px 0;
-    page-break-after: avoid;
-    break-after: avoid;
-  }
-  h4 {
-    font-size: 10pt;
-    font-weight: 700;
-    color: #334155;
-    margin: 10px 0 4px 0;
-  }
-  p { margin: 0 0 8px 0; text-align: left; }
-  ul, ol { margin: 4px 0 10px 0; padding-left: 20px; }
-  li { margin: 2.5px 0; }
-  hr { border: 0; border-top: 1px solid #cbd5e1; margin: 14px 0; }
-  blockquote {
-    margin: 8px 0 12px 0;
-    padding: 8px 12px;
-    border-left: 3.5px solid #2563eb;
-    background: #f8fafc;
-    color: #334155;
-    font-size: 9.2pt;
-    border-radius: 0 4px 4px 0;
-    break-inside: avoid;
-  }
-  a { color: #1d4ed8; text-decoration: none; word-break: break-all; }
-  code {
-    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-    font-size: 8.5pt;
-    background: #f1f5f9;
-    color: #0f172a;
-    padding: 1px 4px;
-    border-radius: 3px;
-  }
-  pre.code-block {
-    background: #0f172a;
-    color: #e2e8f0;
-    padding: 9px 11px;
-    border-radius: 6px;
-    overflow-x: hidden;
-    white-space: pre-wrap;
-    word-break: break-word;
+@page {
+  size: A4 portrait;
+  margin: 18mm 17mm 18mm 17mm;
+
+  @top-left {
+    content: "Suya AI Desk";
+    font-family: "Malgun Gothic", sans-serif;
     font-size: 8pt;
-    line-height: 1.42;
-    margin: 8px 0 12px 0;
-    break-inside: avoid;
-  }
-  pre.code-block code {
-    background: transparent;
-    color: inherit;
-    padding: 0;
-    font-size: inherit;
-  }
-  .tbl-wrap {
-    margin: 8px 0 12px 0;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 8.6pt;
-    line-height: 1.42;
-  }
-  tr { break-inside: avoid; }
-  th, td { overflow-wrap: anywhere; }
-  th {
-    background: #f1f5f9;
-    color: #0f172a;
     font-weight: 700;
-    border: 1px solid #cbd5e1;
-    padding: 5px 6px;
+    color: #1b2c4f;
+    vertical-align: bottom;
+    padding-bottom: 4mm;
   }
-  td {
-    border: 1px solid #cbd5e1;
-    padding: 4px 6px;
+
+  @top-right {
+    content: "단국대학교  ·  인프라 설계 및 구축";
+    white-space: pre;
+    font-family: "Malgun Gothic", sans-serif;
+    font-size: 8pt;
+    color: #4a5263;
+    vertical-align: bottom;
+    padding-bottom: 4mm;
+  }
+
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-family: "Malgun Gothic", sans-serif;
+    font-size: 8pt;
+    color: #4a5263;
     vertical-align: top;
+    padding-top: 4.5mm;
   }
-  tbody tr:nth-child(even) { background: #fafafa; }
-  figure.fig {
-    margin: 10px 0 14px 0;
-    padding: 8px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+}
+
+@page :first {
+  @top-left { content: none; }
+  @top-right { content: none; }
+}
+
+/* ---------- 기본 ---------- */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+}
+
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  font-family: "Malgun Gothic", sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.62;
+  color: #000000;
+  word-break: keep-all;
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  box-shadow: none;
+  border-radius: 0;
+  text-shadow: none;
+}
+
+section.page {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  break-before: page;
+  page-break-before: always;
+  break-after: auto;
+}
+
+section.page:first-of-type {
+  break-before: auto;
+  page-break-before: auto;
+}
+
+section.page > :first-child {
+  margin-top: 0;
+}
+
+section.page > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- 제목 ---------- */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Malgun Gothic", sans-serif;
+  font-weight: 700;
+  word-break: keep-all;
+  break-after: avoid;
+  page-break-after: avoid;
+  break-inside: avoid;
+}
+
+h1 {
+  margin: 0 0 2.5mm 0;
+  padding: 5mm 0 0 0;
+  border-top: 3pt solid #1b2c4f;
+  font-size: 22pt;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: #1b2c4f;
+}
+
+h2 {
+  margin: 0 0 4mm 0;
+  padding: 0 0 2mm 0;
+  border-bottom: 1pt solid #1b2c4f;
+  font-size: 15pt;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  color: #1b2c4f;
+}
+
+h2 .chapter-no {
+  color: #1f4fbf;
+  margin-right: 0.3em;
+  font-weight: 700;
+}
+
+h3 {
+  margin: 4.5mm 0 1.6mm 0;
+  font-size: 11.5pt;
+  line-height: 1.45;
+  color: #1b2c4f;
+}
+
+h3::before {
+  content: "";
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin: 0 0.45em 0.12em 0;
+  vertical-align: middle;
+  background: #1f4fbf;
+}
+
+h2 + h3 {
+  margin-top: 0;
+}
+
+h4 {
+  margin: 3mm 0 1mm 0;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  color: #000000;
+}
+
+/* ---------- 본문 ---------- */
+
+p {
+  margin: 0 0 2.2mm 0;
+  orphans: 2;
+  widows: 2;
+  text-align: left;
+}
+
+strong,
+b {
+  font-weight: 700;
+  color: #000000;
+}
+
+a {
+  color: #000000;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+ul,
+ol {
+  margin: 0 0 2.4mm 0;
+  padding-left: 5mm;
+}
+
+li {
+  margin: 0 0 0.8mm 0;
+  padding-left: 0.5mm;
+}
+
+li > ul,
+li > ol {
+  margin: 0.8mm 0 0 0;
+}
+
+ul > li::marker {
+  color: #1b2c4f;
+}
+
+ol > li::marker {
+  color: #1b2c4f;
+  font-weight: 700;
+}
+
+code {
+  font-family: "Malgun Gothic", sans-serif;
+  font-size: inherit;
+  color: #000000;
+  background: none;
+  padding: 0;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 첫 장: 한쪽 요약 ---------- */
+
+section.page[data-page="1"] p.meta,
+p.meta {
+  margin: 0 0 5mm 0;
+  padding: 0 0 2.5mm 0;
+  border-bottom: 0.75pt solid #1b2c4f;
+  font-size: 9pt;
+  line-height: 1.5;
+  color: #333a47;
+  letter-spacing: 0.01em;
+}
+
+section.page[data-page="1"] blockquote {
+  margin: 0 0 5mm 0;
+  padding: 1mm 0 1mm 4.5mm;
+  border-left: 3pt solid #1f4fbf;
+  font-size: 11.5pt;
+  line-height: 1.55;
+  font-weight: 700;
+  color: #1b2c4f;
+}
+
+section.page[data-page="1"] h3 {
+  margin-top: 4mm;
+}
+
+/* ---------- 요약 · 한계 인용 ---------- */
+
+blockquote {
+  margin: 2.5mm 0 3mm 0;
+  padding: 0.6mm 0 0.6mm 4mm;
+  border-left: 2pt solid #1b2c4f;
+  background: none;
+  font-size: 10.5pt;
+  line-height: 1.58;
+  color: #000000;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+blockquote p {
+  margin: 0 0 1.2mm 0;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+blockquote strong {
+  color: #1b2c4f;
+}
+
+p.note {
+  margin: 1.2mm 0 2.6mm 0;
+  padding: 1.2mm 0 0 0;
+  border-top: 0.5pt solid #a7afbd;
+  font-size: 8.5pt;
+  line-height: 1.5;
+  color: #333a47;
+}
+
+/* ---------- 표 ---------- */
+
+p.table-label {
+  margin: 3.5mm 0 1.4mm 0;
+  font-size: 9.5pt;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #1b2c4f;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+div.tbl-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 3mm 0;
+  overflow: visible;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+div.tbl-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  table-layout: auto;
+  font-size: 9pt;
+  line-height: 1.42;
+  background: none;
+  border-top: 1.2pt solid #1b2c4f;
+  border-bottom: 1pt solid #1b2c4f;
+}
+
+div.tbl-wrap thead th {
+  padding: 1.5mm 2mm 1.4mm 2mm;
+  border-bottom: 0.9pt solid #1b2c4f;
+  background: none;
+  font-weight: 700;
+  color: #1b2c4f;
+  text-align: left;
+  vertical-align: bottom;
+  word-break: keep-all;
+}
+
+div.tbl-wrap tbody td {
+  padding: 1.15mm 2mm;
+  border-bottom: 0.5pt solid #b9c0cc;
+  background: none;
+  color: #000000;
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+div.tbl-wrap tbody tr:last-child td {
+  border-bottom: none;
+}
+
+div.tbl-wrap th:first-child,
+div.tbl-wrap td:first-child {
+  padding-left: 0.8mm;
+}
+
+div.tbl-wrap th:last-child,
+div.tbl-wrap td:last-child {
+  padding-right: 0.8mm;
+}
+
+div.tbl-wrap th[style*="right"],
+div.tbl-wrap td[style*="right"] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+div.tbl-wrap td code,
+div.tbl-wrap th code {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 코드 블록 ---------- */
+
+pre.code-block {
+  margin: 1.5mm 0 3mm 0;
+  padding: 2mm 3mm;
+  width: 100%;
+  max-width: 100%;
+  background: #f5f6f8;
+  border-top: 0.75pt solid #6e7787;
+  border-bottom: 0.75pt solid #6e7787;
+  border-left: none;
+  border-right: none;
+  overflow: visible;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+pre.code-block > code {
+  display: block;
+  font-family: "Malgun Gothic", sans-serif;
+  font-size: 8.5pt;
+  line-height: 1.5;
+  color: #000000;
+  background: none;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 그림 ---------- */
+
+figure.fig {
+  margin: 3mm 0 3.5mm 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+figure.fig img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 90mm;
+  object-fit: contain;
+  object-position: center center;
+  margin: 0 auto;
+  border: none;
+}
+
+figure.fig img[src*="console_repeat_result"] { max-height: 84mm; }
+figure.fig img[src*="service-layout"] { max-height: 80mm; }
+figure.fig img[src*="request-path"] { max-height: 68mm; }
+figure.fig img[src*="deploy-steps"] { max-height: 49mm; }
+figure.fig img[src*="terraform_static_ci"] { max-height: 50mm; }
+figure.fig img[src*="trivy_log_excerpt"] { max-height: 38mm; }
+figure.fig img[src*="response-comparison"] { max-height: 22mm; }
+figure.fig img[src*="grafana_"] { max-height: 78mm; }
+figure.fig img[src*="scenario-response"] { max-height: 47mm; }
+
+figure.fig figcaption {
+  margin: 1.6mm 0 0 0;
+  padding: 0;
+  font-size: 9pt;
+  line-height: 1.45;
+  color: #000000;
+  text-align: left;
+  break-before: avoid;
+  page-break-before: avoid;
+}
+
+figure.fig figcaption .label {
+  font-weight: 700;
+  color: #1b2c4f;
+  margin-right: 0.45em;
+}
+
+figure.fig figcaption .source {
+  display: block;
+  margin-top: 0.5mm;
+  font-size: 8pt;
+  line-height: 1.4;
+  color: #4a5263;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 밀도 높은 쪽 ---------- */
+
+section.page.compact {
+  line-height: 1.5;
+}
+
+section.page.compact h2 {
+  margin-bottom: 3mm;
+  padding-bottom: 1.6mm;
+}
+
+section.page.compact h3 {
+  margin-top: 3.2mm;
+  margin-bottom: 1.2mm;
+}
+
+section.page.compact h2 + h3 {
+  margin-top: 0;
+}
+
+section.page.compact p {
+  margin-bottom: 1.6mm;
+}
+
+section.page.compact ul, section.page.compact ol {
+  margin-bottom: 1.6mm;
+}
+
+section.page.compact li {
+  margin-bottom: 0.4mm;
+}
+
+section.page.compact div.tbl-wrap table {
+  font-size: 8.5pt;
+  line-height: 1.38;
+}
+
+section.page.compact div.tbl-wrap tbody td {
+  padding-top: 0.9mm;
+  padding-bottom: 0.9mm;
+}
+
+section.page.compact p.table-label {
+  margin-top: 2.6mm;
+  margin-bottom: 1.1mm;
+}
+
+section.page.compact div.tbl-wrap {
+  margin-bottom: 2.2mm;
+}
+
+section.page.compact figure.fig {
+  margin-top: 2.2mm;
+  margin-bottom: 2.6mm;
+}
+
+section.page.compact blockquote {
+  margin-top: 1.8mm;
+  margin-bottom: 2.2mm;
+  line-height: 1.5;
+}
+
+section.page.compact pre.code-block {
+  margin-top: 1.2mm;
+  margin-bottom: 2.2mm;
+  padding-top: 1.5mm;
+  padding-bottom: 1.5mm;
+}
+
+section.page.compact p.note {
+  margin-top: 1mm;
+  margin-bottom: 1.8mm;
+  padding-top: 1mm;
+}
+
+/* ---------- 인쇄 안전 ---------- */
+
+img,
+svg,
+table,
+pre {
+  max-width: 100%;
+}
+
+h2 + p,
+h3 + p,
+h3 + ul,
+h3 + ol,
+p.table-label + div.tbl-wrap {
+  break-before: avoid;
+  page-break-before: avoid;
+}
+
+@media print {
+  body {
     background: #ffffff;
-    text-align: center;
-    break-inside: avoid;
   }
-  figure.fig img {
-    max-width: 100%;
-    max-height: 190mm;
-    height: auto;
-    display: block;
-    margin: 0 auto;
-  }
-  figure.fig img[src*="console_paper"], figure.fig img[src*="console_graphite"] { max-height: 99mm; }
-  h4 { break-after: avoid; }
-  p, li { orphans: 2; widows: 2; }
-  figure.fig figcaption {
-    margin-top: 6px;
-    font-size: 8.4pt;
-    color: #475569;
-    font-weight: 500;
-  }
+}
 
-  @page {
-    margin: 17mm 17mm 17mm 17mm;
-    @bottom-left { content: "인프라 설계 및 구축    /    기말 개인 과제"; color: #61738a; font-size: 8.6pt; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; }
-    @bottom-right { content: counter(page) "   /   " counter(pages); font-size: 9pt; font-family: Arial, sans-serif; color: #365576; }
-    @bottom-center { content: none; }
-  }
-  body { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 10.4pt; line-height: 1.67; letter-spacing: -.015em; color: #1a2c40; word-break: keep-all; overflow-wrap: anywhere; }
-  h1 { color: #102f53; font-size: 21pt; line-height: 1.32; border-bottom: 2px solid #1b64bb; margin-bottom: 13px; }
-  h2 { break-before: page; page-break-before: always; font-size: 17pt; line-height: 1.32; color: #123a63; padding: 0 0 10px; margin: 0 0 14px; border-left: none; border-bottom:2px solid #1b64bb; letter-spacing: -.035em; }
-  h3 { font-size:12pt; line-height:1.45; margin:16px 0 7px; color:#115796; }
-  p { margin: 0 0 9px; }
-  p > strong { color: #153e6c; }
-  td, th { font-size: 9.5pt; line-height: 1.44; padding: 7px; word-break: keep-all; overflow-wrap:anywhere; }
-  th { color: #fff; background: #173d64; print-color-adjust: exact; }
-  tr:nth-child(even) { background: #f3f7fc; }
-  code { font-family: Consolas, 'Noto Sans KR', monospace; font-size: 9.2pt; color: #174677; background: none; padding: 0; }
-  pre code { color:#fff; }
-  blockquote { font-size:9.5pt; line-height:1.6; color:#193959; border-left:3px solid #1b64bb; background:#edf5fc; padding:10px 14px; }
-  figure.fig { border:1px solid #dae3ee; padding:6px 9px; margin:12px 0; border-radius:4px; }
-  figure.fig figcaption { font-size:8.6pt; margin-top:6px; color:#354f6e; }
-  figure.fig img[src*="console_paper"] { max-height:86mm; }
-  figure.fig img[src*="grafana_"] { max-height:80mm; }
-  figure.fig img[src*="terraform_static"] { max-height:56mm; }
-  figure.fig img[src*="trivy_log"] { max-height:38mm; }
-  table:has(td) td { font-variant-numeric: tabular-nums; }
-  tr > td[style*="right"] { white-space: nowrap; }
-  th:last-child, td:last-child { overflow-wrap: anywhere; }
-  table:has(td code) td code { font-size:8.5pt; }
-  table:has(td code) th:last-child { width: 30%; }
-  figure.fig img[src*="layout"] { max-height:81mm; }
-  figure.fig img[src*="request-path"] { max-height:73mm; }
-  figure.fig img[src*="scenario-response"] { max-height:49mm; }
+/* Reading hierarchy, sources and lead findings */
+section.page { letter-spacing: -.018em; }
+a { text-decoration: underline; text-underline-offset: 2pt; text-decoration-color: #7492b9; }
+h1 .product { display:block; font-size:14pt; line-height:1.4; letter-spacing:-.015em; color:#1558b0; margin-bottom:1.5mm; }
+h1 { font-size: 23pt; font-weight:700; line-height:1.25; padding-top:3.2mm; margin-bottom:3mm; }
+section.page[data-page="1"] p.meta { margin-bottom:3.6mm; }
+section.page[data-page="1"] h3 { margin-top: 3.5mm; }
+section.page[data-page="1"] figure.fig img { max-height:64mm; }
+section.page[data-page="1"] ul { list-style:none; padding:0; border-top:1pt solid #1b2c4f; border-bottom:.9pt solid #1b2c4f; }
+section.page[data-page="1"] ul li {
+  display:grid; grid-template-columns: 27mm minmax(0,1fr); column-gap: 3mm;
+  margin:0; padding: 1.8mm 1.1mm; font-size:10pt; line-height:1.52;
+}
+section.page[data-page="1"] ul li + li { border-top: .5pt solid #c3cad5; }
+section.page[data-page="1"] ul li strong:first-child { color:#173963; }
+section.page[data-page="1"] .front-links, p.note { font-size:9pt; line-height:1.48; margin:2.4mm 0 0; color:#34435a; }
+p.note { border-top:.6pt solid #c2cad7; padding-top:1.6mm; }
+figure.fig img { width:auto; height:auto; max-width:100%; }
+figure.fig figcaption .label, p.table-label .label { font-weight:700; color:#1954a3; margin-right:1mm; }
+figure.fig figcaption { font-size:9pt; font-weight:600; margin-top:1.4mm; }
+figure.fig figcaption .source { font-size:8.5pt; font-weight:400; margin-top:.4mm; }
+figure.fig img[src*="request-path"] { max-height:68mm; }
+div.tbl-wrap td, div.tbl-wrap th { overflow-wrap:anywhere; }
+div.tbl-wrap td:not([style*="right"]):first-child { min-width:18mm; }
+div.tbl-wrap td[style*="right"], div.tbl-wrap th[style*="right"] { white-space:nowrap; }
+div.tbl-wrap[data-table="5"] td:last-child { width:30%; }
+div.tbl-wrap[data-table="5"] td code { font-size:8.5pt; word-break:break-all; }
+div.tbl-wrap[data-table="13"] td:first-child { min-width:25mm; }
+p.table-label { color:#182d50; }
+section.page.compact div.tbl-wrap { margin-top:0; }
+section.page.compact h3 { margin-bottom:1.3mm; }
+section.page.compact h3 + p.table-label { margin-top:1.3mm; }
+pre.code-block > code { font-size:9pt; }
+p, li { text-wrap: pretty; }
 
+
+/* Preserve aligned units and enough room for Korean row headers on paper. */
+section.page[data-page="1"] figure.fig img { max-height: 72mm; }
+section.page[data-page="1"] ul li { padding: 2mm 1.1mm; }
+section.page[data-page="1"] ul li strong { white-space: nowrap; }
+section.page[data-page="1"] ul li strong:first-child { color:#142f55; }
+section.page[data-page="1"] ul { margin-bottom: 3.2mm; }
+section.page[data-page="1"] .front-links { margin-top: 2mm; color: #202d45; }
+section.page h2 .chapter-no { display:inline-block; min-width: 1.4em; margin-right: .24em; }
+h2 { font-size: 16pt; }
+h3 { font-size: 12pt; }
+p.table-label { font-size:10pt; }
+div.tbl-wrap table, section.page.compact div.tbl-wrap table { font-size:9.5pt; line-height:1.44; }
+div.tbl-wrap th, div.tbl-wrap td { font-variant-numeric:tabular-nums; }
+section.page.compact div.tbl-wrap tbody td { padding-top:1.1mm; padding-bottom:1.1mm; }
+div.tbl-wrap thead th { border-bottom: .9pt solid #536888; }
+div.tbl-wrap[data-table="1"] th:first-child { width: 20%; }
+div.tbl-wrap[data-table="1"] th:nth-child(2) { width: 43%; }
+div.tbl-wrap[data-table="2"] th:first-child { width: 23%; }
+div.tbl-wrap[data-table="3"] th:first-child { width: 21%; }
+div.tbl-wrap[data-table="3"] th:nth-child(2) { width: 25%; }
+div.tbl-wrap[data-table="3"] tbody td:nth-child(2) { white-space: nowrap; }
+div.tbl-wrap[data-table="6"] th:first-child { width: 19%; }
+div.tbl-wrap[data-table="6"] th:nth-child(2) { width: 38%; }
+div.tbl-wrap[data-table="10"] th:first-child { width: 33%; }
+div.tbl-wrap[data-table="12"] th:first-child { width: 18%; }
+div.tbl-wrap[data-table="14"] th:first-child { width: 22%; }
+div.tbl-wrap[data-table="15"] th:first-child { width: 25%; }
+div.tbl-wrap[data-table="16"] th:first-child { width: 25%; }
+div.tbl-wrap[data-table="19"] th:first-child { width: 21%; }
+div.tbl-wrap[data-table="19"] th:nth-child(2) { width: 30%; }
+div.tbl-wrap[data-table="20"] th:first-child { width: 50%; }
+div.tbl-wrap[data-table="5"] tr td:last-child code { white-space: nowrap; }
+figure.fig img[src*="terraform_static_ci"] { max-height: 55mm; }
+figure.fig img[src*="trivy_log_excerpt"] { max-height: 40mm; }
+figure.fig img[src*="grafana_"] { max-height: 86mm; }
+figure.fig img[src*="response-comparison"] { max-height: 25mm; }
+figure.fig img[src*="scenario-response"] { max-height: 53mm; }
+section.page.compact figure.fig { margin: 3mm 0; }
+section.page.compact h3 { margin-top: 3.5mm; }
+section.page.compact h2 + h3 { margin-top: 0; }
+p.note + p.note { border-top:0; padding-top:0; }
+section.page.compact p.note { font-size:9pt; }
+a { text-underline-offset: .2em; }
 </style>
 </head>
 <body>
