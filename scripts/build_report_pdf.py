@@ -139,7 +139,10 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
             continue
         density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18, 19, 20, 21, 27, 28, 29, 30} else ""
         contents = _render_page(section, base_dir, number)
-        pages.append(f'<section class="page{density}" data-page="{number}">{contents}</section>')
+        title = section.splitlines()[0].lstrip("# ")
+        pages.append(
+            f'<section class="page{density}" data-page="{number}" id="{anchor(title)}">{contents}</section>'
+        )
     return "\n".join(pages)
 
 

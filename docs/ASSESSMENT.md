@@ -37,8 +37,8 @@
 | 세부 기준 | 배점 | 쪽 | 확인한 내용 | 근거 |
 |---|---:|---|---|---|
 | 부하 테스트와 병목 분석 | 5 | 8~10·25 | 단계별 부하와 CPU 한도별 실험을 구분했습니다. 캐시 적중률 100% 조건에서 CPU 제한을 바꿨습니다. | [k6_baseline.json](../evidence/k6_baseline.json) · [k6_improved.json](../evidence/k6_improved.json) · [w13_cpu_throttling.log](../evidence/w13_cpu_throttling.log) |
-| 장애 주입과 페일오버 측정 | 4 | 11~12·29 | 복합 장애에서 채팅 881/905건 성공, DB 승격 4초와 첫 쓰기 12초를 확인했습니다. VIP 소유권 전환 완료 시점은 미측정입니다. | [s1_simultaneous_k6.json](../evidence/s1_simultaneous_k6.json) · [pg_replication_failover.log](../evidence/pg_replication_failover.log) |
-| SLI·SLO 정의와 달성 여부 | 3 | 9·11·29 | 단기 지연 목표 달성, 복합 장애 성공률 목표 미달, 별도 로컬 5분 구간 달성을 나눴습니다. 30일 가용성은 판정을 보류했습니다. | [alerts.yml](../config/prometheus/alerts.yml) · [service_window.json](../evidence/service_window.json) · [test_comparison_evidence.py](../tests/unit/test_comparison_evidence.py) |
+| 장애 주입과 페일오버 측정 | 4 | 11~12·29~30 | 9일에는 채팅 881/905건 성공, DB 첫 쓰기 12초를 확인했습니다. 14일에는 첫 쓰기 4.470초 뒤 503이 다시 나왔고 두 포트 모두 성공하기까지 8.572초가 걸렸습니다. 내부 가상 IP의 이전 완료 시점은 미측정입니다. | [s1_simultaneous_k6.json](../evidence/s1_simultaneous_k6.json) · [9일 DB](../evidence/pg_replication_failover.log) · [14일 DB](../evidence/solid_ha/round2-data_failover.json) |
+| SLI·SLO 정의와 달성 여부 | 3 | 9·11·29~30 | 9일 정상 부하의 지연은 목표 이내였고 동시 장애 성공률은 목표 미달이었습니다. 14일 정방향 전환 두 조건도 p95 500ms를 넘었습니다. 30일 가용성은 판정을 보류했습니다. | [alerts.yml](../config/prometheus/alerts.yml) · [service_window.json](../evidence/service_window.json) · [비교 시험](../tests/unit/test_comparison_evidence.py) · [14일 재계산](../scripts/check_rebuild.py) |
 | 백업·복구와 RPO·RTO | 3 | 12 | 사고 시점과 백업 시점 차이 3초, 별도 DB 복원 2초를 확인했습니다. 테이블 5개의 행 수와 해시를 대조했습니다. | [s1_backup_restore.log](../evidence/s1_backup_restore.log) · [backup.sh](../scripts/backup.sh) · [restore.sh](../scripts/restore.sh) |
 
 ## 5. 보안·DevSecOps · 10점

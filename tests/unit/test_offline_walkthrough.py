@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from scripts.check_rebuild import measure
+
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE = (ROOT / "00_먼저_열기.html").read_text(encoding="utf-8")
 RECORDED = json.loads((ROOT / "evidence/casebook.json").read_text(encoding="utf-8"))
@@ -47,6 +49,22 @@ def test_numbers_in_walkthrough_match_ledger_and_department_snapshot():
     assert len({row["case"] for row in cases}) == 18
     for row in cases:
         assert re.search(r"\b" + row["case"] + r":\[", GUIDE)
+
+
+def test_cloud_panel_uses_separate_round_two_measurements():
+    records = ROOT / "evidence/solid_ha"
+    result = measure(records, (ROOT / "docs/REPORT.md").read_text(encoding="utf-8"))
+    elapsed = int(re.search(r"삭제 완료부터 (\d+)초", result[1])[1])
+    minutes, seconds = divmod(elapsed, 60)
+    panel = GUIDE.split('class="cloud"', 1)[1].split("</a>", 1)[0]
+    assert f"{minutes}분 {seconds}초" in panel and "REPORT.pdf#page=30" in panel
+    comparisons = json.loads((records / "round2-paths.json").read_text(encoding="utf-8"))
+    fixed = sum(r["fixed"]["status"] == 200 for r in comparisons["observations"])
+    rows = json.loads((records / "round2-preferred.json").read_text(encoding="utf-8"))["requests"]
+    answered = [r for r in rows if r["status"] == 200]
+    fast = sum(r["ms"] < 500 for r in answered)
+    assert f"{fixed}건 → {len(answered)}건 성공" in panel
+    assert fast == 18 and f"0.5초 안에 답한 건 {fast}건" in panel
 
 
 def check_pairs(data):

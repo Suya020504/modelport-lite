@@ -38,6 +38,17 @@ def test_switch_temporarily_routes_new_requests_to_reachable_entry(routes):
     assert seen==[None,8443,8443,None]
 
 
+def test_first_entry_still_unavailable_at_preference_expiry(routes):
+    a, b, seen, bad, _ = routes
+    now = [0]
+    route = PreferredEntry(a, b, clock=lambda: now[0])
+    bad[None] = httpx.ConnectTimeout("synthetic first entry still offline")
+    for at, attempts in ((0, (1, 2)), (59, (2,)), (60, (1, 2)), (61, (2,)), (120, (1, 2))):
+        now[0] = at
+        assert route.chat(team_key="demo", prompt="test").attempts == attempts
+    assert seen == [None, 8443, 8443, None, 8443, 8443, None, 8443]
+
+
 def test_second_can_recover_to_first_before_timer(routes):
     a,b,seen,bad,statuses=routes
     route=PreferredEntry(a,b)

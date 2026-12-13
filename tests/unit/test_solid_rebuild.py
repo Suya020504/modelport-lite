@@ -3,8 +3,13 @@ import hashlib
 import json
 import math
 import statistics
+import shutil
 from datetime import datetime
 from pathlib import Path
+
+import pytest
+
+from scripts.check_rebuild import measure
 
 ROOT = Path(__file__).resolve().parents[2]
 E = ROOT / "evidence/solid_ha"
@@ -16,6 +21,27 @@ def read(name):
 
 def events(name):
     return [json.loads(s) for s in (E / name).read_text(encoding="utf8").splitlines()]
+
+
+def test_report_matches_individual_events_and_rejects_changed_claim():
+    report = (ROOT / "docs/REPORT.md").read_text(encoding="utf-8")
+    assert "316초" in measure(E, report)[1]
+    with pytest.raises(ValueError, match="표 28 불일치"):
+        measure(E, report.replace("533.08ms", "433.08ms"))
+    with pytest.raises(ValueError, match="DB 전환 시각"):
+        measure(E, report.replace("8.572초", "4.470초"))
+
+
+def test_changed_sample_rejected_even_when_summary_stays_the_same(tmp_path):
+    for name in ("lifecycle.jsonl", "round1-progress.jsonl", "round2-progress.jsonl",
+                 "round2-paths.json", "round2-preferred.json", "round2-reverse.json",
+                 "round2-data_failover.json"):
+        shutil.copyfile(E / name, tmp_path / name)
+    preferred = read("round2-preferred.json")
+    preferred["requests"][7]["ms"] = 1500
+    (tmp_path / "round2-preferred.json").write_text(json.dumps(preferred), encoding="utf-8")
+    with pytest.raises(ValueError, match="표 28 불일치"):
+        measure(tmp_path, (ROOT / "docs/REPORT.md").read_text(encoding="utf-8"))
 
 
 def test_fresh_terraform_rebuild_and_both_ready():
