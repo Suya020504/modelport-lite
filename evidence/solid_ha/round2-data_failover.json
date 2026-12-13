@@ -1,0 +1,60 @@
+{
+  "test_start": "both old services confirmed stopped",
+  "promote_s": 1.598,
+  "first_confirmed_response_s": 4.47,
+  "rows_sampled_before": 5,
+  "replayed_records": 5,
+  "new_success": 4,
+  "new_committed": 4,
+  "nodes_with_success": 2,
+  "first_recovered_entry_count": 2,
+  "redis_bypassed": 4,
+  "readiness_after": 503,
+  "liveness_after": 200,
+  "attempts": [
+    {
+      "entry": 1,
+      "start_s": 1.598,
+      "end_s": 3.674,
+      "status": 503
+    },
+    {
+      "entry": 2,
+      "start_s": 4.024,
+      "end_s": 4.47,
+      "status": 200,
+      "cache": "BYPASS",
+      "node": "edge-app-2"
+    },
+    {
+      "entry": 1,
+      "start_s": 4.82,
+      "end_s": 6.903,
+      "status": 503
+    },
+    {
+      "entry": 2,
+      "start_s": 7.254,
+      "end_s": 7.799,
+      "status": 200,
+      "cache": "BYPASS",
+      "node": "edge-app-1"
+    },
+    {
+      "entry": 1,
+      "start_s": 8.149,
+      "end_s": 8.572,
+      "status": 200,
+      "cache": "BYPASS",
+      "node": "edge-app-2"
+    },
+    {
+      "entry": 2,
+      "start_s": 8.922,
+      "end_s": 9.357,
+      "status": 200,
+      "cache": "BYPASS",
+      "node": "edge-app-2"
+    }
+  ]
+}

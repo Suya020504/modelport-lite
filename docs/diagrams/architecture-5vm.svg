@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="t d"><title id="t">Solid Cloud 인프라 아키텍처</title><desc id="d">Solid Cloud 서버 5대, 가상 IP는 내부에서만 전환. 외부 443과 8443은 각각 다른 서버로 연결됩니다. 두 앱 모두 평소에는 주 DB에 쓰고, 승격 후에는 대기 DB에 씁니다.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="t d"><title id="t">Solid Cloud 인프라 아키텍처</title><desc id="d">Solid Cloud 서버 5대, 접속에 실패하면 다른 주소로 한 번 더. 외부 포트는 고정입니다. 두 주소를 등록한 앱은 연결을 맺지 못할 때만 한 번 더 시도합니다. 내부에서는 가상 IP가 이동합니다.</desc>
 <!-- Lucide 0.469.0. ISC and MIT. See docs/licenses/LUCIDE-LICENSE.txt. -->
 <rect x="0" y="0" width="1600" height="1050" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
 <rect x="36" y="13" width="36" height="36" rx="10" fill="#181E27" stroke="none" stroke-width="1.5"/>
@@ -19,11 +19,11 @@
 <path d="M36 66 L1564 66" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="37" y="91" width="7" height="45" rx="4" fill="#145BCE" stroke="none" stroke-width="1.5"/>
 <text x="59" y="126" fill="#181E27" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">Solid Cloud 서버 5대,</text>
-<text x="466.0" y="126" fill="#145BCE" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">가상 IP는 내부에서만 전환</text>
-<text x="38" y="164" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">외부 443과 8443은 각각 다른 서버로 연결됩니다. 두 앱 모두 평소에는 주 DB에 쓰고, 승격 후에는 대기 DB에 씁니다.</text>
-<text x="1561" y="163" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">Solid Cloud  ·  2026. 12. 09</text>
+<text x="466.0" y="126" fill="#145BCE" font-family="'Paperlogy',Pretendard,'Malgun Gothic',sans-serif" font-weight="700" text-anchor="start" font-size="40">접속에 실패하면 다른 주소로 한 번 더</text>
+<text x="38" y="164" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">외부 포트는 고정입니다. 두 주소를 등록한 앱은 연결을 맺지 못할 때만 한 번 더 시도합니다. 내부에서는 가상 IP가 이동합니다.</text>
+<text x="1561" y="163" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">Solid Cloud  ·  2026. 12. 14</text>
 <path d="M36 987 L1564 987" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="36" y="1021" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="16">근거   ·   본문 3·5·11·12쪽     /     terraform/network.tf     /     config/nginx     /     config/keepalived     /     evidence/pg_replication_failover.log</text>
+<text x="36" y="1021" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="16">근거   ·   본문 3·5·30쪽     /     terraform/network.tf     /     config/edge-local-model.yml     /     app/dual_entry.py     /     evidence/solid_ha/</text>
 <text x="1564" y="1022" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="end" font-size="17">설계도   02 / 05</text>
 <text x="38" y="222" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">접속 경로 · 고정 포트와 내부 IP</text>
 <text x="465" y="222" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">요청 처리  ·  2대</text>
@@ -54,18 +54,19 @@
 <text x="541" y="349" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="23">VM 01    요청 서버 1</text>
 <text x="911" y="348" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">2 vCPU · 4 GiB</text>
 <path d="M500 366 L910 366" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="501" y="406" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">Nginx</text>
-<text x="589" y="406" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">두 앱에 분산</text>
-<g transform="translate(721 386) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+<text x="501" y="406" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">Nginx</text>
+<g transform="translate(570 385) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
   <path d="m12 5 7 7-7 7" /></g>
-<text x="761" y="406" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">FastAPI</text>
+<text x="603" y="406" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">FastAPI</text>
+<rect x="728.5" y="381.0" width="169" height="36" rx="18.0" fill="#EBF8F2" stroke="none" stroke-width="1.4"/>
+<text x="813" y="405.3" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="18">로컬 예비 모델</text>
 <rect x="36" y="553" width="292" height="116" rx="13" fill="#FFFFFF" stroke="#181E27" stroke-width="2"/>
 <rect x="52" y="588.0" width="46" height="46" rx="10" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
 <g transform="translate(61.2 597.2) scale(1.1500)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="6" cy="19" r="3" />
   <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
   <circle cx="18" cy="5" r="3" /></g>
 <text x="112" y="607.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">대체 접속</text>
-<text x="112" y="633.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">사용자가 주소 변경</text>
+<text x="112" y="633.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">연결 실패 시 앱이 선택</text>
 <path d="M328 611 L446.0 611.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M455 611 L445.0 605.4 L445.0 616.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="339.5" y="597.5" width="104" height="27" rx="13.5" fill="#FFFFFF" stroke="#181E27" stroke-width="1.4"/>
@@ -78,11 +79,12 @@
 <text x="541" y="590" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="23">VM 02    요청 서버 2</text>
 <text x="911" y="589" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="end" font-size="17">2 vCPU · 4 GiB</text>
 <path d="M500 607 L910 607" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="501" y="647" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">Nginx</text>
-<text x="589" y="647" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">두 앱에 분산</text>
-<g transform="translate(721 627) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
+<text x="501" y="647" fill="#145BCE" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">Nginx</text>
+<g transform="translate(570 626) scale(1.0000)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14" />
   <path d="m12 5 7 7-7 7" /></g>
-<text x="761" y="647" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">FastAPI</text>
+<text x="603" y="647" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="20">FastAPI</text>
+<rect x="728.5" y="622.0" width="169" height="36" rx="18.0" fill="#EBF8F2" stroke="none" stroke-width="1.4"/>
+<text x="813" y="646.3" fill="#087855" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="18">로컬 예비 모델</text>
 <rect x="36" y="450" width="292" height="82" rx="13" fill="#FFFFFF" stroke="#145BCE" stroke-width="2"/>
 <rect x="52" y="471.5" width="39" height="39" rx="10" fill="#EDF4FF" stroke="none" stroke-width="1.5"/>
 <g transform="translate(59.8 479.3) scale(0.9750)" stroke="#145BCE" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m12 14 4-4" />
@@ -148,8 +150,8 @@
 <text x="526" y="816" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="750" text-anchor="start" font-size="23">VM 05    모델·관측 서버</text>
 <text x="481" y="850" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="17">2 vCPU · 4 GiB</text>
 <path d="M790 790 L790 859" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="815" y="813" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">모의 AI 2개</text>
-<text x="815" y="847" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">주력 모델 · 경량 모델</text>
+<text x="815" y="813" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">중앙 모의 AI 2개</text>
+<text x="815" y="847" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">보완 시험은 주력만 사용</text>
 <path d="M1051 790 L1051 859" fill="none" stroke="#D4DBE4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1077" y="813" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="21">Prometheus  ·  Grafana  ·  k6</text>
 <text x="1077" y="847" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="18">지표 수집, 시각화와 부하 시험</text>
@@ -159,8 +161,8 @@
 <text x="392.0" y="830.6" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">상태 확인</text>
 <path d="M706 708 L706.0 762.0" fill="none" stroke="#6147B4" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M706 771 L711.6 761.0 L700.4 761.0 Z" fill="#6147B4" stroke="#6147B4" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="670.5" y="726.0" width="71" height="27" rx="13.5" fill="#FFFFFF" stroke="#6147B4" stroke-width="1.4"/>
-<text x="706.0" y="745.1" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">AI 요청</text>
+<rect x="664.0" y="726.0" width="84" height="27" rx="13.5" fill="#FFFFFF" stroke="#6147B4" stroke-width="1.4"/>
+<text x="706.0" y="745.1" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="middle" font-size="16">주력 호출</text>
 <path d="M1317 771 L1317.0 717.0" fill="none" stroke="#6147B4" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1317 708 L1311.4 718.0 L1322.6 718.0 Z" fill="#6147B4" stroke="#6147B4" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="1262.5" y="726.0" width="109" height="27" rx="13.5" fill="#FFFFFF" stroke="#6147B4" stroke-width="1.4"/>
@@ -169,8 +171,8 @@
 <g transform="translate(53 918) scale(1.0833)" stroke="#AF5A07" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
   <path d="M12 9v4" />
   <path d="M12 17h.01" /></g>
-<text x="92" y="940" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="19">단일 장애점</text>
-<text x="204" y="940" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="550" text-anchor="start" font-size="19">Redis 장애 때는 캐시를 건너뜁니다. VM 05가 멈추면 두 모델과 관측 기능이 함께 영향을 받습니다.</text>
+<text x="92" y="940" fill="#AF5A07" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="19">장애 대응</text>
+<text x="204" y="940" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="550" text-anchor="start" font-size="19">VM 05가 멈춰도 각 앱 안의 예비 모델이 답합니다. 공통망과 관측 서버 자체는 이중화하지 않았습니다.</text>
 <path d="M1194 932 L1239 932" fill="none" stroke="#181E27" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1251" y="939" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="17">평상시</text>
 <path d="M1360 932 L1405 932" fill="none" stroke="#AF5A07" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>

@@ -1,0 +1,17 @@
+{"utc": "2026-12-13T21:10:06+00:00", "stage": "fmt", "exit_code": 0}
+{"utc": "2026-12-13T21:10:06+00:00", "stage": "init", "exit_code": 0}
+{"utc": "2026-12-13T21:10:06+00:00", "stage": "validate", "exit_code": 0}
+{"utc": "2026-12-13T21:10:07+00:00", "stage": "build1", "command": "terraform plan create", "exit_code": 2, "add": 11, "change": 0, "destroy": 0, "types": {"cloudstack_egress_firewall": 1, "cloudstack_firewall": 2, "cloudstack_network": 1, "cloudstack_port_forward": 2, "cloudstack_instance": 5}, "safe": true}
+{"utc": "2026-12-13T21:10:22+00:00", "stage": "build1-begin", "approved_plan": true}
+{"utc": "2026-12-13T21:11:50+00:00", "stage": "build1-end", "exit_code": 0, "seconds": 87.36, "managed_remaining": 11, "created": 11, "removed": 0}
+{"utc": "2026-12-13T21:12:05+00:00", "stage": "unchanged1", "command": "terraform plan check", "exit_code": 0, "add": 0, "change": 0, "destroy": 0, "types": {}, "safe": true}
+{"utc": "2026-12-13T21:19:48+00:00", "stage": "retire1", "command": "terraform plan destroy", "exit_code": 2, "add": 0, "change": 0, "destroy": 11, "types": {"cloudstack_egress_firewall": 1, "cloudstack_firewall": 2, "cloudstack_network": 1, "cloudstack_port_forward": 2, "cloudstack_instance": 5}, "safe": true}
+{"utc": "2026-12-13T21:20:19+00:00", "stage": "retire1-begin", "approved_plan": true}
+{"utc": "2026-12-13T21:21:01+00:00", "stage": "retire1-end", "exit_code": 0, "seconds": 41.07, "managed_remaining": 0, "created": 0, "removed": 11}
+{"utc": "2026-12-13T21:21:01+00:00", "stage": "build2", "command": "terraform plan create", "exit_code": 2, "add": 11, "change": 0, "destroy": 0, "types": {"cloudstack_egress_firewall": 1, "cloudstack_firewall": 2, "cloudstack_network": 1, "cloudstack_port_forward": 2, "cloudstack_instance": 5}, "safe": true}
+{"utc": "2026-12-13T21:21:13+00:00", "stage": "build2-begin", "approved_plan": true}
+{"utc": "2026-12-13T21:22:30+00:00", "stage": "build2-end", "exit_code": 0, "seconds": 76.26, "managed_remaining": 11, "created": 11, "removed": 0}
+{"utc": "2026-12-13T21:22:30+00:00", "stage": "unchanged2", "command": "terraform plan check", "exit_code": 0, "add": 0, "change": 0, "destroy": 0, "types": {}, "safe": true}
+{"utc": "2026-12-13T21:31:13+00:00", "stage": "retire2", "command": "terraform plan destroy", "exit_code": 2, "add": 0, "change": 0, "destroy": 11, "types": {"cloudstack_egress_firewall": 1, "cloudstack_firewall": 2, "cloudstack_network": 1, "cloudstack_port_forward": 2, "cloudstack_instance": 5}, "safe": true}
+{"utc": "2026-12-13T21:31:29+00:00", "stage": "retire2-begin", "approved_plan": true}
+{"utc": "2026-12-13T21:32:17+00:00", "stage": "retire2-end", "exit_code": 0, "seconds": 48.01, "managed_remaining": 0, "created": 0, "removed": 11}

@@ -1,0 +1,1948 @@
+{
+  "start_entry": 8443,
+  "second_entry": 443,
+  "summary": {
+    "fresh": {
+      "success": 60,
+      "fallback": 60,
+      "first_ms": 1850.72,
+      "p95_ms": 335.64,
+      "median_ms": 302.14,
+      "max_ms": 1850.72,
+      "under500": 59
+    },
+    "keep": {
+      "success": 60,
+      "fallback": 60,
+      "first_ms": 1806.1,
+      "p95_ms": 298.82,
+      "median_ms": 246.98,
+      "max_ms": 1806.1,
+      "under500": 59
+    }
+  },
+  "pairs": [
+    {
+      "pair": 1,
+      "time": "2026-12-13T21:29:28.475+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 1850.72,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 37
+      },
+      "keep": {
+        "status": 200,
+        "ms": 1806.1,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 91
+      }
+    },
+    {
+      "pair": 2,
+      "time": "2026-12-13T21:29:32.132+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 242.42,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 46
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 267.94,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 131
+      }
+    },
+    {
+      "pair": 3,
+      "time": "2026-12-13T21:29:32.643+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 284.62,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 129
+      },
+      "keep": {
+        "status": 200,
+        "ms": 246.65,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 117
+      }
+    },
+    {
+      "pair": 4,
+      "time": "2026-12-13T21:29:33.174+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 267.75,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 108
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 318.74,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 84
+      }
+    },
+    {
+      "pair": 5,
+      "time": "2026-12-13T21:29:33.761+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 292.09,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 118
+      },
+      "keep": {
+        "status": 200,
+        "ms": 273.81,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 79
+      }
+    },
+    {
+      "pair": 6,
+      "time": "2026-12-13T21:29:34.327+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 251.74,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 121
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 309.25,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 33
+      }
+    },
+    {
+      "pair": 7,
+      "time": "2026-12-13T21:29:34.888+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 305.32,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 77
+      },
+      "keep": {
+        "status": 200,
+        "ms": 235.65,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 68
+      }
+    },
+    {
+      "pair": 8,
+      "time": "2026-12-13T21:29:35.429+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 231.27,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 91
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 312.76,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 43
+      }
+    },
+    {
+      "pair": 9,
+      "time": "2026-12-13T21:29:35.973+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 305.22,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 73
+      },
+      "keep": {
+        "status": 200,
+        "ms": 247.15,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 35
+      }
+    },
+    {
+      "pair": 10,
+      "time": "2026-12-13T21:29:36.525+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 246.81,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 100
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 303.63,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 132
+      }
+    },
+    {
+      "pair": 11,
+      "time": "2026-12-13T21:29:37.076+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 343.64,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 124
+      },
+      "keep": {
+        "status": 200,
+        "ms": 240.32,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 134
+      }
+    },
+    {
+      "pair": 12,
+      "time": "2026-12-13T21:29:37.660+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 274.25,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 65
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 302.41,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 44
+      }
+    },
+    {
+      "pair": 13,
+      "time": "2026-12-13T21:29:38.237+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 315.65,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 65
+      },
+      "keep": {
+        "status": 200,
+        "ms": 276.35,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 97
+      }
+    },
+    {
+      "pair": 14,
+      "time": "2026-12-13T21:29:38.829+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 279.82,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 121
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 325.13,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 73
+      }
+    },
+    {
+      "pair": 15,
+      "time": "2026-12-13T21:29:39.434+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 327.04,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 40
+      },
+      "keep": {
+        "status": 200,
+        "ms": 273.85,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 115
+      }
+    },
+    {
+      "pair": 16,
+      "time": "2026-12-13T21:29:40.035+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 228.27,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 86
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 280.76,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 86
+      }
+    },
+    {
+      "pair": 17,
+      "time": "2026-12-13T21:29:40.544+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 288.43,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 61
+      },
+      "keep": {
+        "status": 200,
+        "ms": 240.55,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 65
+      }
+    },
+    {
+      "pair": 18,
+      "time": "2026-12-13T21:29:41.073+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 266.62,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 95
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 306.9,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 53
+      }
+    },
+    {
+      "pair": 19,
+      "time": "2026-12-13T21:29:41.647+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 324.29,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 31
+      },
+      "keep": {
+        "status": 200,
+        "ms": 249.18,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 58
+      }
+    },
+    {
+      "pair": 20,
+      "time": "2026-12-13T21:29:42.220+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 254.96,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 70
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 304.05,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 103
+      }
+    },
+    {
+      "pair": 21,
+      "time": "2026-12-13T21:29:42.779+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 299.33,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 48
+      },
+      "keep": {
+        "status": 200,
+        "ms": 298.82,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 59
+      }
+    },
+    {
+      "pair": 22,
+      "time": "2026-12-13T21:29:43.377+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 299.63,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 46
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 326.56,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 70
+      }
+    },
+    {
+      "pair": 23,
+      "time": "2026-12-13T21:29:44.004+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 327.27,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 48
+      },
+      "keep": {
+        "status": 200,
+        "ms": 235.58,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 32
+      }
+    },
+    {
+      "pair": 24,
+      "time": "2026-12-13T21:29:44.567+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 252.33,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 103
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 264.22,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 74
+      }
+    },
+    {
+      "pair": 25,
+      "time": "2026-12-13T21:29:45.083+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 283.44,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 117
+      },
+      "keep": {
+        "status": 200,
+        "ms": 275.46,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 70
+      }
+    },
+    {
+      "pair": 26,
+      "time": "2026-12-13T21:29:45.642+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 253.68,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 62
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 269.36,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 64
+      }
+    },
+    {
+      "pair": 27,
+      "time": "2026-12-13T21:29:46.165+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 292.07,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 43
+      },
+      "keep": {
+        "status": 200,
+        "ms": 215.07,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 48
+      }
+    },
+    {
+      "pair": 28,
+      "time": "2026-12-13T21:29:46.673+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 236.61,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 95
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 281.67,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 109
+      }
+    },
+    {
+      "pair": 29,
+      "time": "2026-12-13T21:29:47.191+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 278.09,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 62
+      },
+      "keep": {
+        "status": 200,
+        "ms": 256.79,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 112
+      }
+    },
+    {
+      "pair": 30,
+      "time": "2026-12-13T21:29:47.726+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 228.57,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 72
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 313.02,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 85
+      }
+    },
+    {
+      "pair": 31,
+      "time": "2026-12-13T21:29:48.268+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 266.93,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 72
+      },
+      "keep": {
+        "status": 200,
+        "ms": 238.61,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 53
+      }
+    },
+    {
+      "pair": 32,
+      "time": "2026-12-13T21:29:48.773+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 264.24,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 82
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 320.74,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 96
+      }
+    },
+    {
+      "pair": 33,
+      "time": "2026-12-13T21:29:49.358+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 285.07,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 129
+      },
+      "keep": {
+        "status": 200,
+        "ms": 257.33,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 93
+      }
+    },
+    {
+      "pair": 34,
+      "time": "2026-12-13T21:29:49.901+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 228.69,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 79
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 292.1,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 112
+      }
+    },
+    {
+      "pair": 35,
+      "time": "2026-12-13T21:29:50.422+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 272.34,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 103
+      },
+      "keep": {
+        "status": 200,
+        "ms": 223.13,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 112
+      }
+    },
+    {
+      "pair": 36,
+      "time": "2026-12-13T21:29:50.917+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 230.35,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 111
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 327.12,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 66
+      }
+    },
+    {
+      "pair": 37,
+      "time": "2026-12-13T21:29:51.475+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 301.88,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 70
+      },
+      "keep": {
+        "status": 200,
+        "ms": 269.79,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 35
+      }
+    },
+    {
+      "pair": 38,
+      "time": "2026-12-13T21:29:52.046+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 218.44,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 103
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 310.02,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 94
+      }
+    },
+    {
+      "pair": 39,
+      "time": "2026-12-13T21:29:52.575+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 311.57,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 67
+      },
+      "keep": {
+        "status": 200,
+        "ms": 270.05,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 101
+      }
+    },
+    {
+      "pair": 40,
+      "time": "2026-12-13T21:29:53.157+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 268.46,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 134
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 311.64,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 116
+      }
+    },
+    {
+      "pair": 41,
+      "time": "2026-12-13T21:29:53.737+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 335.64,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 64
+      },
+      "keep": {
+        "status": 200,
+        "ms": 295.23,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 90
+      }
+    },
+    {
+      "pair": 42,
+      "time": "2026-12-13T21:29:54.368+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 305.21,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 102
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 279.74,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 91
+      }
+    },
+    {
+      "pair": 43,
+      "time": "2026-12-13T21:29:54.953+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 326.38,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 37
+      },
+      "keep": {
+        "status": 200,
+        "ms": 231.28,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 74
+      }
+    },
+    {
+      "pair": 44,
+      "time": "2026-12-13T21:29:55.511+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 256.76,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 58
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 277.25,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 58
+      }
+    },
+    {
+      "pair": 45,
+      "time": "2026-12-13T21:29:56.045+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 352.36,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 46
+      },
+      "keep": {
+        "status": 200,
+        "ms": 216.62,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 84
+      }
+    },
+    {
+      "pair": 46,
+      "time": "2026-12-13T21:29:56.614+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 232.28,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 42
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 288.51,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 96
+      }
+    },
+    {
+      "pair": 47,
+      "time": "2026-12-13T21:29:57.135+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 316.46,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 99
+      },
+      "keep": {
+        "status": 200,
+        "ms": 236.78,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 72
+      }
+    },
+    {
+      "pair": 48,
+      "time": "2026-12-13T21:29:57.688+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 243.63,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 75
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 333.92,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 73
+      }
+    },
+    {
+      "pair": 49,
+      "time": "2026-12-13T21:29:58.266+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 324.35,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 52
+      },
+      "keep": {
+        "status": 200,
+        "ms": 225.56,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 96
+      }
+    },
+    {
+      "pair": 50,
+      "time": "2026-12-13T21:29:58.816+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 234.25,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 88
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 312.76,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 89
+      }
+    },
+    {
+      "pair": 51,
+      "time": "2026-12-13T21:29:59.363+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 297.23,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 83
+      },
+      "keep": {
+        "status": 200,
+        "ms": 229.0,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 53
+      }
+    },
+    {
+      "pair": 52,
+      "time": "2026-12-13T21:29:59.889+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 217.04,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 134
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 284.25,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 59
+      }
+    },
+    {
+      "pair": 53,
+      "time": "2026-12-13T21:30:00.390+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 286.13,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 92
+      },
+      "keep": {
+        "status": 200,
+        "ms": 270.52,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 104
+      }
+    },
+    {
+      "pair": 54,
+      "time": "2026-12-13T21:30:00.947+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 267.06,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 86
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 263.29,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 131
+      }
+    },
+    {
+      "pair": 55,
+      "time": "2026-12-13T21:30:01.478+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 294.25,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 112
+      },
+      "keep": {
+        "status": 200,
+        "ms": 257.29,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 121
+      }
+    },
+    {
+      "pair": 56,
+      "time": "2026-12-13T21:30:02.029+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 240.74,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 50
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 292.92,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 67
+      }
+    },
+    {
+      "pair": 57,
+      "time": "2026-12-13T21:30:02.563+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 292.56,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 33
+      },
+      "keep": {
+        "status": 200,
+        "ms": 232.03,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 121
+      }
+    },
+    {
+      "pair": 58,
+      "time": "2026-12-13T21:30:03.088+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 246.13,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 56
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 297.66,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 101
+      }
+    },
+    {
+      "pair": 59,
+      "time": "2026-12-13T21:30:03.631+00:00",
+      "order": [
+        "fresh",
+        "keep"
+      ],
+      "fresh": {
+        "status": 200,
+        "ms": 301.24,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 36
+      },
+      "keep": {
+        "status": 200,
+        "ms": 251.43,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 34
+      }
+    },
+    {
+      "pair": 60,
+      "time": "2026-12-13T21:30:04.184+00:00",
+      "order": [
+        "keep",
+        "fresh"
+      ],
+      "keep": {
+        "status": 200,
+        "ms": 234.56,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 63
+      },
+      "fresh": {
+        "status": 200,
+        "ms": 283.46,
+        "entries": [
+          2
+        ],
+        "gateway": "edge-app-1",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 73
+      }
+    }
+  ]
+}

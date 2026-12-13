@@ -1,0 +1,70 @@
+{"utc": "2026-12-13T21:24:07+00:00", "event": "cloud_init_ready", "machine": "edge-app-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:24:07+00:00", "event": "cloud_init_ready", "machine": "data-core-1", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:24:07+00:00", "event": "cloud_init_ready", "machine": "data-core-2", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:24:14+00:00", "event": "cloud_init_ready", "machine": "edge-app-2", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:24:27+00:00", "event": "cloud_init_ready", "machine": "model-ops-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:24:27+00:00", "event": "bundle", "size": 162805, "sha256": "469545074d3cd5242747b5b5c37346e7ee2fe3313963d9fc3285de7373275eb0"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "uploaded", "machine": "model-ops-1"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "model_ops_start", "machine": "model-ops-1"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "uploaded", "machine": "edge-app-2"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "edge_start", "machine": "edge-app-2"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "uploaded", "machine": "edge-app-1"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "edge_start", "machine": "edge-app-1"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "uploaded", "machine": "data-core-2"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "standby_pull_start", "machine": "data-core-2"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "uploaded", "machine": "data-core-1"}
+{"utc": "2026-12-13T21:24:28+00:00", "event": "primary_start", "machine": "data-core-1"}
+{"utc": "2026-12-13T21:24:42+00:00", "event": "standby_pull_done", "machine": "data-core-2"}
+{"utc": "2026-12-13T21:24:57+00:00", "event": "primary_done", "machine": "data-core-1"}
+{"utc": "2026-12-13T21:24:57+00:00", "event": "replica_start", "machine": "data-core-2"}
+{"utc": "2026-12-13T21:25:20+00:00", "event": "replica_done", "machine": "data-core-2"}
+{"utc": "2026-12-13T21:25:28+00:00", "event": "model_ops_done", "machine": "model-ops-1"}
+{"utc": "2026-12-13T21:26:15+00:00", "event": "edge_done", "machine": "edge-app-1"}
+{"utc": "2026-12-13T21:26:16+00:00", "event": "edge_done", "machine": "edge-app-2"}
+{"utc": "2026-12-13T21:26:16+00:00", "event": "all_deployed", "seconds": 108.51}
+{"utc": "2026-12-13T21:26:17+00:00", "event": "readyz", "entry": 1, "status": 200, "store": "PostgreSQL", "cache": "Redis", "mode": "mock", "tls": true}
+{"utc": "2026-12-13T21:26:17+00:00", "event": "readyz", "entry": 2, "status": 200, "store": "PostgreSQL", "cache": "Redis", "mode": "mock", "tls": true}
+{"utc": "2026-12-13T21:26:19+00:00", "event": "db_replica", "streaming": 1, "standby_in_recovery": true}
+{"utc": "2026-12-13T21:26:20+00:00", "event": "chat_verified", "before_count": 0, "after_count": 2, "results": [{"team": "dev", "http": 200, "cache": "MISS", "tokens": 35}, {"team": "dev", "http": 200, "cache": "HIT", "tokens": 0}, {"team": "fin", "http": 200, "cache": "MISS", "tokens": 35}]}
+{"utc": "2026-12-13T21:26:22+00:00", "event": "edge_checks", "local_sllm": 2, "keepalived_active": 2}
+{"utc": "2026-12-13T21:26:23+00:00", "event": "internal_vip", "health": 200}
+{"utc": "2026-12-13T21:26:47+00:00", "event": "cloud_init_ready", "machine": "edge-app-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:26:47+00:00", "event": "cloud_init_ready", "machine": "edge-app-2", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:26:47+00:00", "event": "cloud_init_ready", "machine": "data-core-1", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:26:47+00:00", "event": "cloud_init_ready", "machine": "model-ops-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:26:47+00:00", "event": "cloud_init_ready", "machine": "data-core-2", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:26:48+00:00", "event": "test_goal", "pairs": 20, "required_success": 20, "limitations": "new requests only; HTTPS verified"}
+{"utc": "2026-12-13T21:26:49+00:00", "event": "baseline", "result": {"status": 200, "ms": 514.22, "entries": [1], "gateway": "edge-app-1", "fallback": false, "model": "frontier", "cache": "MISS", "tokens": 39}}
+{"utc": "2026-12-13T21:26:52+00:00", "event": "fault_active", "edge1_containers": 4, "ops_containers": 5, "keepalived1": "stopped"}
+{"utc": "2026-12-13T21:26:53+00:00", "event": "vip_during_fault", "owner": "edge-app-2"}
+{"utc": "2026-12-13T21:26:56+00:00", "event": "paired_checks", "n": 1, "control": null, "alt": 200, "secondary": "sllm"}
+{"utc": "2026-12-13T21:27:09+00:00", "event": "paired_checks", "n": 5, "control": null, "alt": 200, "secondary": "sllm"}
+{"utc": "2026-12-13T21:27:26+00:00", "event": "paired_checks", "n": 10, "control": null, "alt": 200, "secondary": "sllm"}
+{"utc": "2026-12-13T21:27:42+00:00", "event": "paired_checks", "n": 15, "control": null, "alt": 200, "secondary": "sllm"}
+{"utc": "2026-12-13T21:27:54+00:00", "event": "deployed_source_check", "files": 40, "machines": 5, "matching": 200}
+{"utc": "2026-12-13T21:27:59+00:00", "event": "paired_checks", "n": 20, "control": null, "alt": 200, "secondary": "sllm"}
+{"utc": "2026-12-13T21:27:59+00:00", "event": "comparison", "fixed": 0, "alternate": 20, "secondary": 20, "ledger_delta": 20, "model_calls": 20, "median_ms": 1799.48, "p95_ms": 1831.61}
+{"utc": "2026-12-13T21:28:07+00:00", "event": "preferred", "status_200": 20, "first_ms": 1834.71, "using_local": 20, "cooldown_s": 60, "median_ms": 295.31, "p95_ms": 533.08, "new_answers": 20, "model_calls": 20}
+{"utc": "2026-12-13T21:28:08+00:00", "event": "restored", "machine": "model-ops-1"}
+{"utc": "2026-12-13T21:28:09+00:00", "event": "restored", "machine": "edge-app-1"}
+{"utc": "2026-12-13T21:28:17+00:00", "event": "after_fault", "result": {"status": 200, "ms": 483.94, "entries": [1], "gateway": "edge-app-2", "fallback": false, "model": "frontier", "cache": "MISS", "tokens": 59}}
+{"utc": "2026-12-13T21:29:22+00:00", "event": "cloud_init_ready", "machine": "edge-app-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:29:22+00:00", "event": "cloud_init_ready", "machine": "edge-app-2", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:29:22+00:00", "event": "cloud_init_ready", "machine": "data-core-1", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:29:22+00:00", "event": "cloud_init_ready", "machine": "model-ops-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:29:22+00:00", "event": "cloud_init_ready", "machine": "data-core-2", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:29:28+00:00", "event": "reverse_begin", "entry": 8443, "secondary_entry": 443, "each": 60, "cooldown_s": 60, "goals": {"min_success_pct": 99, "p95_ms_below": 500}, "edge2_containers": 4, "ops_containers": 5}
+{"utc": "2026-12-13T21:30:04+00:00", "event": "reverse_end", "summary": {"fresh": {"success": 60, "fallback": 60, "first_ms": 1850.72, "p95_ms": 335.64, "median_ms": 302.14, "max_ms": 1850.72, "under500": 59}, "keep": {"success": 60, "fallback": 60, "first_ms": 1806.1, "p95_ms": 298.82, "median_ms": 246.98, "max_ms": 1806.1, "under500": 59}}}
+{"utc": "2026-12-13T21:30:07+00:00", "event": "reverse_end_restored", "host": "edge-app-2 and model-ops-1"}
+{"utc": "2026-12-13T21:30:20+00:00", "event": "pre_db_readiness", "both_https": [200, 200], "db_streaming": true, "targets": 13, "up": 10}
+{"utc": "2026-12-13T21:30:34+00:00", "event": "pre_db_readiness", "both_https": [200, 200], "db_streaming": true, "targets": 13, "up": 13}
+{"utc": "2026-12-13T21:30:40+00:00", "event": "cloud_init_ready", "machine": "edge-app-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:30:40+00:00", "event": "cloud_init_ready", "machine": "edge-app-2", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:30:40+00:00", "event": "cloud_init_ready", "machine": "data-core-1", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:30:40+00:00", "event": "cloud_init_ready", "machine": "model-ops-1", "cpus": 2, "status": "status: done"}
+{"utc": "2026-12-13T21:30:40+00:00", "event": "cloud_init_ready", "machine": "data-core-2", "cpus": 1, "status": "status: done"}
+{"utc": "2026-12-13T21:30:45+00:00", "event": "data_before", "replicated_before": 5, "request_type": "new chat", "mode": "async", "standby": "streaming"}
+{"utc": "2026-12-13T21:30:45+00:00", "event": "data_stop_requested", "services": ["postgres-primary", "redis"]}
+{"utc": "2026-12-13T21:30:47+00:00", "event": "data_stopped", "confirmed": true, "from_stop_request_s": 1.357}
+{"utc": "2026-12-13T21:30:48+00:00", "event": "replica_promoted", "seconds_after_fence": 1.598}
+{"utc": "2026-12-13T21:30:58+00:00", "event": "data_verified", "test_start": "both old services confirmed stopped", "promote_s": 1.598, "first_confirmed_response_s": 4.47, "rows_sampled_before": 5, "replayed_records": 5, "new_success": 4, "new_committed": 4, "nodes_with_success": 2, "first_recovered_entry_count": 2, "redis_bypassed": 4, "readiness_after": 503, "liveness_after": 200}

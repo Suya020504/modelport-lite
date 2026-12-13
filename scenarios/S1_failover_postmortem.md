@@ -88,3 +88,9 @@ Edge 한 대를 중단하고 주 모델이 503을 반환하게 했다. 내부 �
 - [고정 진입점](../evidence/s1_before_single_edge.log) · [내부 VIP](../evidence/s1_curl_probe.log) · [복합 장애와 Redis 우회](../evidence/s1_simultaneous_drill.log) · [k6 원본](../evidence/s1_simultaneous_k6.json)
 - [PostgreSQL 복제·승격·쓰기 복구](../evidence/pg_replication_failover.log) · [백업·복원 및 변조 검증](../evidence/s1_backup_restore.log)
 - [Grafana 개요](../evidence/grafana_ax_portal_overview.png) · [자원 지표](../evidence/grafana_ax_portal_infra.png)
+
+## 추가 검증 · 12월 14일 학교 클라우드
+
+[5대 재구축과 장애 전환 기록](../docs/REBUILD.md)에서 12월 9일 시험의 단일 접속 경로와 중앙 모델 의존성을 보완했다. VPN에서 443만 사용하면 두 회차 모두 0/20건이었다. 연결 전 실패가 생길 때 8443으로 재시도하면 두 번 모두 20/20건에 답변했다. 각 요청 서버에 별도 경량 모의 모델을 둔 결과다. 첫 실패 비용과 예비 모델을 쓰는 자원 비용이 추가된다. 고정 URL 또는 이미 전송한 요청은 이 전환의 적용 범위 밖이다.
+
+대기 DB 승격 시험은 주 DB와 Redis를 함께 중단한 뒤 따로 진행했다. 첫 200 응답 이후에도 503이 한 번 나왔다. 두 포트에서 각각 한 번 이상 성공을 관측한 시점은 정지 확인 후 8.572초였다. 모든 사용자의 복구 완료 시각으로 해석하지 않는다.

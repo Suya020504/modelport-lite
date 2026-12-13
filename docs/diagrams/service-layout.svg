@@ -28,13 +28,13 @@
   <line x1="6" x2="6.01" y1="6" y2="6" />
   <line x1="6" x2="6.01" y1="18" y2="18" /></g>
 <text x="498" y="98.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="24">VM 01  요청 서버</text>
-<text x="498" y="124.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">Nginx · FastAPI</text>
+<text x="498" y="124.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">Nginx · 앱 · 예비 모델</text>
 <rect x="26" y="265" width="276" height="104" rx="13" fill="#FFFFFF" stroke="#181E27" stroke-width="2"/>
 <rect x="42" y="294.0" width="46" height="46" rx="10" fill="#F4F5F7" stroke="none" stroke-width="1.5"/>
 <g transform="translate(51.2 303.2) scale(1.1500)" stroke="#181E27" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="6" cy="19" r="3" />
   <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
   <circle cx="18" cy="5" r="3" /></g>
-<text x="102" y="313.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="24">대체 주소</text>
+<text x="102" y="313.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="24">앱의 대체 주소</text>
 <text x="102" y="339.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="22">HTTPS 8443</text>
 <path d="M319 317 L396.0 317.0" fill="none" stroke="#181E27" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M405 317 L395.0 311.4 L395.0 322.6 Z" fill="#181E27" stroke="#181E27" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -47,7 +47,7 @@
   <line x1="6" x2="6.01" y1="6" y2="6" />
   <line x1="6" x2="6.01" y1="18" y2="18" /></g>
 <text x="498" y="313.0" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="24">VM 02  요청 서버</text>
-<text x="498" y="339.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="21">Nginx · FastAPI</text>
+<text x="498" y="339.0" fill="#526173" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="500" text-anchor="start" font-size="20">Nginx · 앱 · 예비 모델</text>
 <rect x="26" y="168" width="276" height="83" rx="13" fill="#FFFFFF" stroke="#526173" stroke-width="2"/>
 <rect x="42" y="190.0" width="39" height="39" rx="10" fill="#F1F4F7" stroke="none" stroke-width="1.5"/>
 <g transform="translate(49.8 197.8) scale(0.9750)" stroke="#526173" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m12 14 4-4" />
@@ -107,7 +107,7 @@
   <path d="M9 2v2" />
   <path d="M9 20v2" /></g>
 <text x="470" y="486" fill="#6147B4" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="700" text-anchor="start" font-size="23">VM 05   모의 AI · 관측</text>
-<text x="732" y="485" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">두 모델 · Prometheus · Grafana · k6</text>
+<text x="732" y="485" fill="#181E27" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-weight="600" text-anchor="start" font-size="21">중앙 모델 · Prometheus · Grafana · k6</text>
 <path d="M319 479 L396.0 479.0" fill="none" stroke="#526173" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M405 479 L395.0 473.4 L395.0 484.6 Z" fill="#526173" stroke="#526173" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="335.0" y="465.5" width="54" height="27" rx="13.5" fill="#FFFFFF" stroke="#526173" stroke-width="1.4"/>

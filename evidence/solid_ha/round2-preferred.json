@@ -1,0 +1,253 @@
+{
+  "status_200": 20,
+  "first_ms": 1834.71,
+  "using_local": 20,
+  "cooldown_s": 60,
+  "median_ms": 295.31,
+  "p95_ms": 533.08,
+  "new_answers": 20,
+  "model_calls": 20,
+  "requests": [
+    {
+      "status": 200,
+      "ms": 1834.71,
+      "entries": [
+        1,
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 37
+    },
+    {
+      "status": 200,
+      "ms": 312.08,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 34
+    },
+    {
+      "status": 200,
+      "ms": 294.0,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 51
+    },
+    {
+      "status": 200,
+      "ms": 280.18,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 41
+    },
+    {
+      "status": 200,
+      "ms": 276.8,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 38
+    },
+    {
+      "status": 200,
+      "ms": 293.92,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 59
+    },
+    {
+      "status": 200,
+      "ms": 311.61,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 106
+    },
+    {
+      "status": 200,
+      "ms": 533.08,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 61
+    },
+    {
+      "status": 200,
+      "ms": 310.5,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 133
+    },
+    {
+      "status": 200,
+      "ms": 283.98,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 108
+    },
+    {
+      "status": 200,
+      "ms": 287.13,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 69
+    },
+    {
+      "status": 200,
+      "ms": 284.74,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 111
+    },
+    {
+      "status": 200,
+      "ms": 304.43,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 107
+    },
+    {
+      "status": 200,
+      "ms": 320.78,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 118
+    },
+    {
+      "status": 200,
+      "ms": 299.53,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 88
+    },
+    {
+      "status": 200,
+      "ms": 296.63,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 63
+    },
+    {
+      "status": 200,
+      "ms": 274.05,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 85
+    },
+    {
+      "status": 200,
+      "ms": 284.4,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 118
+    },
+    {
+      "status": 200,
+      "ms": 308.92,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 38
+    },
+    {
+      "status": 200,
+      "ms": 285.9,
+      "entries": [
+        2
+      ],
+      "gateway": "edge-app-2",
+      "fallback": true,
+      "model": "sllm",
+      "cache": "MISS",
+      "tokens": 132
+    }
+  ]
+}

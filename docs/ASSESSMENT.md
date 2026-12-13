@@ -4,7 +4,7 @@
 
 - [설치 없이 18개 사례 보기](../00_먼저_열기.html) · [시연 영상](demo.mp4) · [재실행 방법](VERIFICATION.md)
 - [GitHub 자동 검사](https://github.com/Suya020504/modelport-lite/actions) · [공개 저장소](https://github.com/Suya020504/modelport-lite)
-- 12월 9일 학교 클라우드, 12월 14일 로컬 시연, 월간 비용 가정을 구분했습니다. 실제 외부 자동 전환, 5대의 연속 재배포 시간, 30일 가용성은 확정하지 않았습니다.
+- 12월 9일 최초 실측과 [14일 클라우드 재구축](REBUILD.md), 로컬 시연, 도입 비용 가정을 구분했습니다. 고정 포트 자체는 전환되지 않습니다. 복수 주소를 사용하는 앱만 연결 실패 때 대체 경로를 시도합니다. 30일 가용성은 미측정입니다.
 
 ## 1. 기획·요구사항 · 8점
 
@@ -19,7 +19,7 @@
 | 세부 기준 | 배점 | 쪽 | 확인한 내용 | 근거 |
 |---|---:|---|---|---|
 | 아키텍처·워크플로우와 구현 일치 | 4 | 3~5·13·22~26 | 요청·배포·대응을 코드와 대조했습니다. 외부 두 포트는 고정이고, 내부 가상 IP만 담당 서버가 바뀝니다. | [architecture-5vm.svg](../docs/diagrams/architecture-5vm.svg) · [network.tf](../terraform/network.tf) · [request-path.svg](../docs/diagrams/request-path.svg) · [deploy-steps.svg](../docs/diagrams/deploy-steps.svg) · [scenario-response.svg](../docs/diagrams/scenario-response.svg) |
-| 이중화와 단일 장애점 제거 | 5 | 3·11~12·23 | 두 요청 서버 간 내부 전환과 대기 DB 승격을 확인했습니다. 외부 443 고정, 단일 모델·관측 서버, DB 수동 승격은 남습니다. | [s1_simultaneous_drill.log](../evidence/s1_simultaneous_drill.log) · [pg_replication_failover.log](../evidence/pg_replication_failover.log) · [keepalived.conf.tmpl](../config/keepalived/keepalived.conf.tmpl) |
+| 이중화와 단일 장애점 제거 | 5 | 3·11~12·23·30 | 한 요청 서버와 중앙 모델을 동시에 중단해 양방향의 신규 요청 전환을 확인했습니다. 주 DB와 Redis를 같이 멈춘 뒤 대기 DB를 승격했습니다. 공통망, 수동 승격과 관측의 한계도 기록했습니다. | [전환 코드](../app/dual_entry.py) · [예비 모델](../config/edge-local-model.yml) · [정방향](../evidence/solid_ha/round2-paths.json) · [역방향](../evidence/solid_ha/round2-reverse.json) · [DB](../evidence/solid_ha/round2-data_failover.json) |
 | 부하 분산·확장·캐시 | 5 | 4·8·25 | Nginx가 두 앱에 요청을 나누고 Redis가 부서별로 답변을 보관합니다. 확장과 캐시 유무를 네 조건으로 나눴습니다. | [nginx.conf](../config/nginx/nginx.conf) · [w13_factorial_2x2.log](../evidence/w13_factorial_2x2.log) · [w05_cache_miss_vs_hit.log](../evidence/w05_cache_miss_vs_hit.log) |
 | 네트워크·접근 경로 분리 | 3 | 3·6·23 | 사용자용 포트, 관리자 VPN과 SSH 접근, DB와 캐시의 내부망 접근을 분리했습니다. | [network.tf](../terraform/network.tf) · [vm_hardening_ufw_sshd.log](../evidence/vm_hardening_ufw_sshd.log) |
 | 대안과 트레이드오프 | 3 | 2~4·12 | 예산 확인이 불가능하면 거절하고 답변 저장소만 멈추면 우회합니다. 비용과 가용성의 우선순위에 따라 다르게 처리했습니다. | [ADR.md](../docs/ADR.md) · [s1_app_redis_drill.log](../evidence/s1_app_redis_drill.log) · [casebook.json](../evidence/casebook.json) |
@@ -29,7 +29,7 @@
 | 세부 기준 | 배점 | 쪽 | 확인한 내용 | 근거 |
 |---|---:|---|---|---|
 | 서비스 동작 | 4 | 18·20·27 | 사내 앱과 같은 별도 프로그램에서 호출하고 결과와 비용을 기록했습니다. 저장한 18개 사례와 직접 실행 경로를 모두 제공합니다. | [00_먼저_열기.html](../00_먼저_열기.html) · [demo.mp4](../docs/demo.mp4) · [verify_casebook.py](../scripts/verify_casebook.py) |
-| Terraform 배포와 삭제 후 재생성 | 5 | 5·21 | 실제 4대는 삭제 후 다시 만들었습니다. 5대는 확장·재계획·삭제를 따로 확인했고, 두 차례 재생성 비교는 모의 공급자로만 진행했습니다. | [terraform_repro_rto.log](../evidence/4vm_baseline_archive/terraform_repro_rto.log) · [terraform_apply.log](../evidence/terraform_apply.log) · [terraform_plan_nochange.log](../evidence/terraform_plan_nochange.log) · [terraform_destroy_5vm.log](../evidence/terraform_destroy_5vm.log) · [terraform_mock_cycles.json](../evidence/terraform_mock_cycles.json) |
+| Terraform 배포와 삭제 후 재생성 | 5 | 5·21·30 | 11개 생성 → 11개 삭제 → 관리 자원 0개 → 11개 재생성 → 두 주소에서 HTTP 200 → 최종 반납. 삭제 완료부터 준비 확인까지 약 316초입니다. | [생성·삭제](../evidence/solid_ha/lifecycle.jsonl) · [1차 배포](../evidence/solid_ha/round1-progress.jsonl) · [2차 배포](../evidence/solid_ha/round2-progress.jsonl) · [대조 시험](../tests/unit/test_solid_rebuild.py) |
 | fmt·validate 통과와 변수 분리 | 3 | 5·7·21 | 형식과 유효성 확인 단계, 입력 변수와 출력 파일을 함께 확인합니다. | [variables.tf](../terraform/variables.tf) · [outputs.tf](../terraform/outputs.tf) · [terraform_static_ci.png](../evidence/terraform_static_ci.png) |
 
 ## 4. 검증·수치 · 15점
@@ -78,5 +78,5 @@
 ## 재현 기록
 
 - [로컬 300건과 조건별 20건](../evidence/service_window.json)에서 `samples`는 순서·시작 초·주력 장애 여부·HTTP 상태·왕복 시간(ms)·모델 전환 여부입니다. 매초 응답이 완료된 뒤 대기하므로 제시한 부하에서 한 요청이 1초를 넘지 않았는지도 확인했습니다.
-- [같은 장애에서 두 접속 방법 비교](../evidence/edge_paths.json)에서 첫 주소의 연결 실패는 HTTP 응답이 없으므로 `null`로 표시했습니다. 대체 주소 시도는 클라이언트의 선택이며 외부 네트워크 자동 전환은 아닙니다.
+- [같은 장애에서 두 접속 방법 비교](../evidence/edge_paths.json)에서 첫 주소의 연결 실패는 HTTP 응답이 없으므로 `null`로 표시했습니다. 별도 학교 실측에서는 두 주소를 쓰는 클라이언트의 전환을 검증했습니다. [비교 조건](REBUILD.md)을 함께 봐 주세요.
 - [로컬 모의 공급자](../tests/terraform/rebuild.tftest.hcl)로 두 번의 독립 생성·정리를 확인했습니다. [두 차례 결과](../evidence/terraform_mock_cycles.json)의 해시는 정렬한 자원 이름에만 적용합니다. ID, 실제 배포 성공, 복구 시간의 일치를 뜻하지 않습니다.

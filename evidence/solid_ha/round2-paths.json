@@ -1,0 +1,489 @@
+{
+  "start_utc": "2026-12-13T21:26:49.347+00:00",
+  "completed_utc": "2026-12-13T21:27:59.264+00:00",
+  "sample_pairs": 20,
+  "cache": "unique per pair",
+  "alternating_order": true,
+  "before": {
+    "status": 200,
+    "ms": 514.22,
+    "entries": [
+      1
+    ],
+    "gateway": "edge-app-1",
+    "fallback": false,
+    "model": "frontier",
+    "cache": "MISS",
+    "tokens": 39
+  },
+  "successful_fixed": 0,
+  "successful_alternate": 20,
+  "observed_secondary": 20,
+  "new_answers": 20,
+  "model_calls_charged": 20,
+  "connect_timeout_s": 1.5,
+  "median_alternate_ms": 1799.48,
+  "p95_alternate_ms": 1831.61,
+  "observations": [
+    {
+      "pair": 1,
+      "first": "fixed",
+      "start": "2026-12-13T21:26:53.071+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1507.6,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1808.24,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 68
+      }
+    },
+    {
+      "pair": 2,
+      "first": "alternate",
+      "start": "2026-12-13T21:26:56.387+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1830.84,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 93
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1506.84,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 3,
+      "first": "fixed",
+      "start": "2026-12-13T21:26:59.725+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1512.71,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1790.32,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 119
+      }
+    },
+    {
+      "pair": 4,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:03.028+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1761.94,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 71
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1502.82,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 5,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:06.293+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1506.89,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1791.16,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 93
+      }
+    },
+    {
+      "pair": 6,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:09.591+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1778.04,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 105
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1511.7,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 7,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:12.881+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1505.48,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1764.15,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 57
+      }
+    },
+    {
+      "pair": 8,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:16.150+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1800.03,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 38
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1510.92,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 9,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:19.461+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1501.93,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1799.11,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 36
+      }
+    },
+    {
+      "pair": 10,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:22.762+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1769.99,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 97
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1503.74,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 11,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:26.037+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1503.03,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1815.32,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 44
+      }
+    },
+    {
+      "pair": 12,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:29.355+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1831.61,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 40
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1512.43,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 13,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:32.699+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1505.47,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1760.32,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 46
+      }
+    },
+    {
+      "pair": 14,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:35.965+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1789.73,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 125
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1501.97,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 15,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:39.257+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1503.4,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1805.1,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 58
+      }
+    },
+    {
+      "pair": 16,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:42.565+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1820.15,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 64
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1505.86,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 17,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:45.892+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1511.47,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1799.85,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 103
+      }
+    },
+    {
+      "pair": 18,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:49.203+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1843.47,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 117
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1508.46,
+        "reason": "ConnectTimeout"
+      }
+    },
+    {
+      "pair": 19,
+      "first": "fixed",
+      "start": "2026-12-13T21:27:52.555+00:00",
+      "fixed": {
+        "status": null,
+        "ms": 1508.12,
+        "reason": "ConnectTimeout"
+      },
+      "alternate": {
+        "status": 200,
+        "ms": 1814.11,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 124
+      }
+    },
+    {
+      "pair": 20,
+      "first": "alternate",
+      "start": "2026-12-13T21:27:55.877+00:00",
+      "alternate": {
+        "status": 200,
+        "ms": 1789.35,
+        "entries": [
+          1,
+          2
+        ],
+        "gateway": "edge-app-2",
+        "fallback": true,
+        "model": "sllm",
+        "cache": "MISS",
+        "tokens": 85
+      },
+      "fixed": {
+        "status": null,
+        "ms": 1511.14,
+        "reason": "ConnectTimeout"
+      }
+    }
+  ]
+}

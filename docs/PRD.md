@@ -144,7 +144,7 @@
 | 보안·예산 | 합성 개인정보 요청의 HTTP 200 응답과 동시 요청 예산 초과를 각각 0건으로 유지한다. | S4의 합성 요청 330건과 별도의 예산 동시성 테스트로 확인한다. |
 | 부하·병목 | 110초 시험은 10→30→60 VU로 앱 1대·캐시 OFF와 앱 2대·캐시 ON을 비교한다. | 두 변경을 합친 결과다. 75초 시험은 30→60 VU로 앱 1·2대와 캐시 OFF·ON 조합별 1회씩 실행했다. [실험 기록](../evidence/w13_factorial_2x2.log) |
 | 백업 복원 | 마지막 백업부터 사고까지의 구간과 사고부터 별도 DB 복원까지의 시간을 측정한다. | 시험에서 각각 3초와 2초였다. 감사 원장 31,059행을 포함한 5개 테이블의 해시를 대조했다. |
-| 인프라 재현성 | Terraform 생성·재계획·삭제와 삭제 후 재구축을 구분한다. | v2 5대는 생성, 재계획 변경 0건, 자원 11개 삭제를 확인했다. 삭제 후 재구축 과정의 506초는 v1 4대의 생성·초기화·배포 및 준비 확인에 걸린 시간이다. |
+| 인프라 재현성 | 5대 전체를 삭제하고 같은 코드에서 재생성한다. | [12월 14일 실측](REBUILD.md)에서 11→0→11→0개, 첫 삭제 완료부터 양쪽 준비 확인까지 약 316초였다. |
 
 ### 6.2 시나리오별 목표와 판정
 
@@ -159,7 +159,7 @@
 |---|---:|---|
 | 기획·요구사항 | 8 | 이 문서 1~3절의 사용자·규모 가정·우선순위 |
 | 인프라 설계 | 20 | [5대 구성도](diagrams/architecture-5vm.svg) · [설계 대안](ADR.md) |
-| 구축·재현성 | 12 | [5대 생성](../evidence/terraform_apply.log) · [재계획](../evidence/terraform_plan_nochange.log) · [11개 자원 삭제](../evidence/terraform_destroy_5vm.log) · [4대 재생성](../evidence/4vm_baseline_archive/terraform_repro_rto.log) |
+| 구축·재현성 | 12 | [5대 재생성](../evidence/solid_ha/lifecycle.jsonl) · [5대 생성](../evidence/terraform_apply.log) · [재계획](../evidence/terraform_plan_nochange.log) · [11개 자원 삭제](../evidence/terraform_destroy_5vm.log) · [4대 재생성](../evidence/4vm_baseline_archive/terraform_repro_rto.log) |
 | 검증·수치 | 15 | [부하 실험](../evidence/w13_factorial_2x2.log) · [백업 복구](../evidence/s1_backup_restore.log) · [DB 승격](../evidence/pg_replication_failover.log) |
 | 보안·DevSecOps | 10 | [정적 검사](../evidence/terraform_static_ci.png) · [작업 로그](../evidence/ci_5c0bffb.log) · [접근 제어](../evidence/vm_hardening_ufw_sshd.log) · [라이선스](../THIRD_PARTY.md) |
 | AI 활용 | 8 | [오류 원인과 교정 기록](../ai-log.md) |

@@ -13,7 +13,7 @@
 | 직원이 질문하면 어디에서 비용이 생길까? | 첫 화면의 **질문과 비용** · 보고서 18쪽 | 5건 중 새 답변은 2건, 재사용은 1건, 전송 전 차단은 2건입니다. |
 | 예산이 남았는데 왜 멈췄을까? | **부서별 사용액 비교 → 인사팀** | 한도 14원 중 1.90원이 남아도 다음 답변의 비용을 미리 확보할 수 없었습니다. |
 | 장애가 발생해도 질문할 수 있을까? | **장애와 복구** · 보고서 11~12쪽 | 모의 AI 한 대가 멈추면 다른 모델을 호출합니다. 예산 장부가 멈추면 추가 지출을 막습니다. |
-| 왜 서버가 5대일까? | [클라우드 구성도](docs/diagrams/architecture-5vm.svg) · 보고서 23쪽 | 요청 서버 2대와 DB 2대로 장애에 대비했습니다. 모의 모델과 관측 도구를 둔 한 대는 단일 장애점으로 남았습니다. |
+| 왜 서버가 5대일까? | [구성도](docs/diagrams/architecture-5vm.svg) · [실측](docs/REBUILD.md) · 보고서 30쪽 | 첫 주소와 중앙 모델이 같이 멈춰도 새 요청 20건은 두 번째 서버의 예비 모델로 처리했습니다. |
 
 첫 화면의 **18개 사례**는 저장한 모의 시험 결과입니다. 부서별 비교는 별도 실습 161건을 보여줍니다. 직접 요청을 보내거나 다른 컴퓨터에서 재측정하려면 아래 실행 방법을 사용하세요.
 
@@ -23,7 +23,7 @@
 
 ![부서별 AI 사용액과 처리 결과를 보여 주는 대시보드](evidence/console_start.png)
 
-> 수업용 모의 AI와 합성 자료를 사용했습니다. 모의 비용은 실제 청구액이 아닙니다. 12월 9일 Solid Cloud 실험 후 [자원 11개를 삭제](evidence/terraform_destroy_5vm.log)했습니다. 화면은 로컬에서 촬영했습니다. 코드와 로그에는 개발 단계 이름인 `modelport`가 남아 있습니다.
+> 모의 AI와 합성 자료를 썼습니다. 12월 9일 실험과 14일 보완 시험은 학교 클라우드에서 진행했습니다. 14일에는 [서버 5대를 삭제 후 재생성](docs/REBUILD.md)했고 [마지막 반납까지 확인](evidence/solid_ha/lifecycle.jsonl)했습니다. 첫 화면과 영상은 로컬에서 촬영했습니다.
 
 ## 바로 실행하기
 
@@ -89,7 +89,7 @@ python scripts/verify_request_path.py
 
 ![가상머신 5대의 역할과 접속 경로](docs/diagrams/service-layout.svg)
 
-CPU 8개와 메모리 16GiB 안에서 요청 서버 두 대, 데이터베이스 두 대, 모의 AI와 관측용 서버 한 대를 배치했습니다. 내부 가상 IP는 자동 전환을 확인했습니다. 외부 443번과 8443번은 각각 한 서버에 고정된 경로입니다. 대기 DB는 비동기 복제 후 수동으로 승격합니다. Redis와 관측 서버는 각각 한 대입니다.
+8 vCPU와 메모리 16 GiB에 요청 서버 2대, DB 2대, 모델·관측 서버 1대를 배치했습니다. 12월 14일에는 [요청 서버별 예비 모델](config/edge-local-model.yml)과 [두 접속 경로를 쓰는 앱](app/dual_entry.py)을 시험했습니다. 443과 8443의 고정 매핑을 유지하고 연결 실패 때만 다른 주소를 선택합니다. 고정 URL을 쓰는 브라우저, 전송 중 요청, 공통망 장애는 별도 과제입니다.
 
 [요청 경로](docs/diagrams/request-path.svg) · [배포 절차](docs/diagrams/deploy-steps.svg) · [장애와 키 유출 대응](docs/diagrams/scenario-response.svg) · [설계 대안](docs/ADR.md)
 
@@ -102,7 +102,7 @@ CPU 8개와 메모리 16GiB 안에서 요청 서버 두 대, 데이터베이스 
 | 5 | 부서별 캐시 조회, 장애 시 우회 | [캐시 구현](app/gateway/cache.py) · [테스트](tests/unit/test_cache.py) |
 | 6~7 | 모니터링·경보와 최소 권한 | [경보 기록](evidence/s4_alert_transitions.log) · [방화벽 및 SSH 확인](evidence/vm_hardening_ufw_sshd.log) |
 | 8 | 설계 선택과 시행착오를 설명하는 방법 | [설계 기록](docs/ADR.md) · [검증 기록](ai-log.md) |
-| 9 | Terraform 적용, 재계획, 정리와 재구축 | [5대 적용](evidence/terraform_apply.log) · [변경 없음](evidence/terraform_plan_nochange.log) · [4대 재구축](evidence/4vm_baseline_archive/terraform_repro_rto.log) |
+| 9 | Terraform 생성·정리·재구축 | [5대 두 번 생성 및 정리](evidence/solid_ha/lifecycle.jsonl) · [두 번째 배포 검증](evidence/solid_ha/round2-progress.jsonl) · [4대 기준선](evidence/4vm_baseline_archive/terraform_repro_rto.log) |
 | 10~12 | 이미지 빌드, 자원 상한, 서버 상태와 준비 상태 구분 | [빌드](evidence/docker_multistage_metrics.log) · [CPU 제한 실험](evidence/w13_cpu_throttling.log) |
 | 13~14 | 부하 시험, 서비스 수준 목표, 백업 복원과 장애 기록 | [도착률 시험](evidence/k6_open_model.json) · [백업 복원](evidence/s1_backup_restore.log) |
 
