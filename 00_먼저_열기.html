@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-p4bYy0Rn4HjkLyY02LjhKF038xcWdrorGoXQzHUKof0='; script-src 'sha256-PMoMEAh1SWiHkdQ2Phenh7czf/KhPKQL11/8gJvzi4g='; base-uri 'none'; form-action 'none'">
+<title>Suya AI Desk · 부서별 AI 사용량과 비용 관리</title>
+<style>
+:root {
+  color-scheme: light;
+  /* Karrot SEED v3 Semantic Color Budget: Strictly 12 Unique Colors per Theme */
+  --seed-bg-canvas: #f3f4f5;
+  --seed-bg-layer: #ffffff;
+  --seed-bg-subtle: #f7f8f9;
+  --seed-stroke-neutral: #dcdee3;
+  --seed-fg-neutral: #1a1c20;
+  --seed-fg-muted: #555d6d;
+  --seed-brand-solid: #135fcd;
+  --seed-brand-weak: #eff6ff;
+  --seed-positive: #00745f;
+  --seed-warning: #785806;
+  --seed-critical: #ca1d13;
+  --seed-critical-weak: #fdf0f0;
+  --seed-on-solid: var(--seed-bg-layer);
+
+  /* SEED v3 Static Typography Scale: Strictly 7 Sizes (Zero Half-Pixels) */
+  --seed-font-t1: 11px;
+  --seed-font-t2: 12px;
+  --seed-font-t3: 13px;
+  --seed-font-t4: 14px;
+  --seed-font-t5: 16px;
+  --seed-font-t7: 20px;
+  --seed-font-t9: 24px;
+
+  /* SEED v3 Corner Radius Scale: Strictly 4 Radii */
+  --seed-radius-r1: 4px;
+  --seed-radius-r2: 8px;
+  --seed-radius-r3: 12px;
+  --seed-radius-full: 9999px;
+
+  /* Spacing & Motion */
+  --seed-space-1: 4px;
+  --seed-space-2: 8px;
+  --seed-space-3: 12px;
+  --seed-space-4: 16px;
+  --seed-space-5: 20px;
+  --seed-space-6: 24px;
+  --font-ui: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Noto Sans KR", "Malgun Gothic", ui-monospace, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 140ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --seed-bg-canvas: #0e1014;
+  --seed-bg-layer: #16171b;
+  --seed-bg-subtle: #1d2025;
+  --seed-stroke-neutral: #2b2e35;
+  --seed-fg-neutral: #f3f4f5;
+  --seed-fg-muted: #b0b3ba;
+  --seed-brand-solid: #41a2f9;
+  --seed-brand-weak: #1e3352;
+  --seed-positive: #35ce9a;
+  --seed-warning: #dab156;
+  --seed-critical: #ff6e60;
+  --seed-critical-weak: #322323;
+  --seed-on-solid: var(--seed-bg-canvas);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--seed-fg-neutral);font:var(--seed-font-t4)/1.55 var(--font-ui);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;background:var(--seed-bg-canvas)}
+button,a{font:inherit;font-weight:600;color:inherit;cursor:pointer;text-decoration:none}
+a:hover,button:hover{color:var(--seed-brand-solid)}
+:focus-visible{outline:3px solid var(--seed-brand-solid);outline-offset:3px}
+button{padding:0;border:none;background:none}
+svg{width:20px;height:20px;flex:none;vertical-align:middle}
+header{background:var(--seed-bg-layer);border-bottom:1px solid var(--seed-stroke-neutral)}
+.wrap{max-width:1216px;margin:0 auto;padding:0 32px}
+nav,.logo,.links,.bar,.intro,.switch,.steps,.step,.values,.evidence a,.foot,.next{display:flex;align-items:center;gap:12px}
+nav,.bar,.intro,.foot,.next{justify-content:space-between}
+nav{min-height:66px}
+.logo{font-size:var(--seed-font-t5);font-weight:700;gap:9px}
+.logo svg{width:32px;height:32px}
+.logo small{margin-left:10px;font-size:var(--seed-font-t3);font-weight:500;color:var(--seed-fg-muted);border-left:1px solid var(--seed-stroke-neutral);padding-left:18px}
+.links{gap:8px}
+.links a,.links button,.next button,.intro a{display:inline-flex;gap:7px;align-items:center;min-height:38px;padding:7px 13px;border-radius:var(--seed-radius-r2)}
+.links svg,.next svg,.intro a svg,.evidence a>svg:last-child{width:16px;height:16px}
+.links a:hover,.links button:hover,.next button:hover,.intro a:hover{background:var(--seed-brand-weak)}
+.links a.video{background:var(--seed-brand-solid);color:white}
+.links a.video:hover{filter:brightness(.91)}
+.intro{margin:26px 0 19px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:var(--seed-font-t9);letter-spacing:-.04em;line-height:1.34}
+h2{font-size:var(--seed-font-t7);letter-spacing:-.03em}
+h3{font-size:var(--seed-font-t5)}
+p,small,dt,footer{color:var(--seed-fg-muted)}
+.intro p{margin-top:5px}
+.intro a{color:var(--seed-brand-solid);flex:none}
+.lab{background:white;border:1px solid var(--seed-stroke-neutral);border-radius:var(--seed-radius-r3);overflow:hidden}
+.bar{padding:14px 22px;border-bottom:1px solid var(--seed-stroke-neutral)}
+.switch{gap:5px}
+.switch button{padding:9px 13px;border-radius:var(--seed-radius-r2);font-size:var(--seed-font-t4)}
+.switch button:hover,.switch button[aria-pressed=true]{color:var(--seed-brand-solid);background:var(--seed-brand-weak)}
+.switch span{padding-left:6px;font-size:var(--seed-font-t2);font-weight:600}
+small,.tag,.foot{font-size:var(--seed-font-t3)}
+.labgrid{display:grid;grid-template-columns: .91fr 1.12fr}
+.left,.right{padding:22px 26px;min-width:0}
+.left{border-right:1px solid var(--seed-stroke-neutral)}
+.left>p{font-size:var(--seed-font-t3);margin-top:5px}
+#choices{display:grid;gap:5px;margin-top:14px}
+#choices button{display:grid;align-items:center;grid-template-columns:27px 1fr auto 16px;gap:9px;width:100%;border:1px solid transparent;padding:10px 11px;border-radius:var(--seed-radius-r2);text-align:left;line-height:1.5}
+#choices button:hover{background:var(--seed-bg-subtle)}
+#choices button[aria-pressed=true]{background:var(--seed-brand-weak);border-color:var(--seed-brand-solid);color:var(--seed-brand-solid)}
+#choices svg{width:16px;height:16px}
+#choices .num{color:var(--seed-fg-muted);font-size:var(--seed-font-t3)}
+#choices button[aria-pressed=true] .num{color:var(--seed-brand-solid)}
+.tag{display:inline-block;font-weight:600;background:var(--seed-bg-subtle);color:var(--seed-fg-muted);border-radius:var(--seed-radius-r1);padding:3px 8px;white-space:nowrap}
+.tag.stop{background:var(--seed-critical-weak);color:var(--seed-critical)}
+.tag.save{background:white;color:var(--seed-positive);box-shadow:inset 0 0 0 1px var(--seed-stroke-neutral)}
+.right{display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.why{color:var(--seed-brand-solid);font-weight:700;font-size:var(--seed-font-t3)}
+.steps{border-radius:var(--seed-radius-r3);background:var(--seed-bg-subtle);padding:16px 14px;gap:0;justify-content:center}
+.step{flex-direction:column;gap:6px;flex:1;min-width:0;text-align:center;font-size:var(--seed-font-t3);font-weight:650}
+.step .symbol{width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--seed-stroke-neutral);background:white;color:var(--seed-fg-neutral);border-radius:var(--seed-radius-r3)}
+.step .symbol svg{width:24px;height:24px}
+#gate{background:var(--seed-brand-solid);border-color:var(--seed-brand-solid);color:white}
+#dest[data-mode=save] .symbol{color:var(--seed-positive)}
+#dest[data-mode=stop] .symbol{background:var(--seed-critical-weak);color:var(--seed-critical);border-color:transparent}
+.steps>svg{color:var(--seed-fg-muted);flex:0 1 30px}
+#detail-title{margin:6px 0}
+#reason{min-height:44px}
+.values{border-top:1px solid var(--seed-stroke-neutral);border-bottom:1px solid var(--seed-stroke-neutral);padding:11px 0;gap:4px}
+.values>div{flex:1;min-width:0}
+.values>div+div{border-left:1px solid var(--seed-stroke-neutral);padding-left:14px}
+dt{font-size:var(--seed-font-t3)}
+dd{font-weight:700;font-size:var(--seed-font-t5)}
+.next a, .foot a{color:var(--seed-fg-muted);text-decoration:underline;text-underline-offset:3px;font-size:var(--seed-font-t3)}
+.next button{color:var(--seed-brand-solid);min-height:32px;padding:4px 7px}
+.evidence{padding-top:22px}
+.evidence>div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.evidence a{background:white;border-radius:var(--seed-radius-r3);border:1px solid var(--seed-stroke-neutral);padding:14px 17px;gap:11px}
+.evidence a:hover{border-color:var(--seed-brand-solid)}
+.evidence a>svg:first-child{color:var(--seed-brand-solid)}
+.evidence a>span{flex:1}
+.evidence small{display:block;font-weight:400;margin-top:2px}
+.foot{margin:18px 0 32px;align-items:baseline;flex-wrap:wrap}
+.foot a:first-of-type{margin-left:auto}
+@media(max-width:980px){
+ .wrap{padding-inline:18px}.logo small{display:none}.bar{align-items:flex-start;flex-direction:column;gap:6px}.left,.right{padding:19px}.labgrid{grid-template-columns:1fr 1fr}.evidence>div{grid-template-columns:1fr}.intro a{display:none}
+}
+@media(max-width:760px){
+ nav,.intro{flex-wrap:wrap;gap:10px}nav{padding-block:12px}.links{flex-wrap:wrap;gap:3px}.links button,.links a{font-size:var(--seed-font-t3);padding:5px 8px;min-height:34px}
+ .labgrid{grid-template-columns:minmax(0,1fr)}.left{border:0;border-bottom:1px solid var(--seed-stroke-neutral)}.switch{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .switch button{font-size:var(--seed-font-t3);padding:9px 4px}.bar{padding:12px}.bar small{align-self:center}
+ .wrap{padding-inline:12px}.intro{margin:18px 0 14px}.left,.right{padding:15px}h2{font-size:var(--seed-font-t5)}
+ #choices button{grid-template-columns:20px 1fr auto 14px;gap:4px;padding:9px 5px;font-size:var(--seed-font-t3)}
+ .values dd{font-size:var(--seed-font-t3)}.values>div+div{padding-left:7px}.steps{padding-inline:4px}.step{font-size:var(--seed-font-t2)}.tag{font-size:var(--seed-font-t2);padding:3px 5px}.foot a:first-of-type{margin-left:0}.foot{justify-content:start}.next button,.next a{font-size:var(--seed-font-t2)}
+}
+@media(prefers-reduced-motion:no-preference){button,a{transition:color .14s,background .14s,border-color .14s}}
+.boards{max-width:min(700px,94vw);max-height:90vh;width:100%;border:1px solid var(--seed-stroke-neutral);border-radius:var(--seed-radius-r3);padding:23px;color:var(--seed-fg-neutral);margin:auto}
+.boards::backdrop{background:rgb(16 30 49 / .35)}
+.boards .lineup{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.boards .lineup button{padding:8px;border-radius:var(--seed-radius-r2)}
+.boards #teams{display:grid;gap:4px;margin:14px 0}
+.boards #teams button{display:grid;align-items:center;grid-template-columns:62px minmax(20px,1fr) 76px;gap:10px;text-align:left;border-radius:var(--seed-radius-r2);padding:13px 10px;border:1px solid transparent}
+.boards #teams button span:last-child{text-align:right}
+.boards #teams button[aria-pressed=true]{color:var(--seed-brand-solid);border-color:var(--seed-brand-solid);background:var(--seed-brand-weak)}
+.boards #teams button:hover,.boards .lineup button:hover{background:var(--seed-bg-subtle)}
+progress{width:100%;height:11px;appearance:none;border:none;border-radius:var(--seed-radius-full);background:var(--seed-stroke-neutral)}
+progress::-webkit-progress-bar{background:var(--seed-stroke-neutral);border-radius:var(--seed-radius-full)}
+progress::-webkit-progress-value{background:var(--seed-brand-solid);border-radius:var(--seed-radius-full)}
+progress::-moz-progress-bar{background:var(--seed-brand-solid);border-radius:var(--seed-radius-full)}
+.boards #team-result{margin:16px 0 6px}
+.boards #interpret{margin:8px 0 14px}
+.boards a,#board-open{color:var(--seed-brand-solid);display:inline-flex;align-items:center;gap:6px;font-weight:650}
+#board-open{padding:8px 0;white-space:nowrap}
+#board-open:hover,.boards a:hover{text-decoration:underline}
+@media(max-width:760px){.boards{padding:14px}#board-open{padding-block:3px}}
+@media(max-height:800px) and (min-width:981px){.intro{margin:18px 0 14px}.left,.right{padding:16px 20px}.steps{padding-block:11px}.evidence{padding-top:16px}.bar{padding:10px 18px}#choices button{padding-block:8px}.evidence a{padding:12px}.foot{margin-top:12px}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="과제 자료">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#135fcd"/><path d="M8 21v-5m8 5V8m8 13v-9" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>Suya AI Desk<small>인프라 설계 및 구축</small></div>
+  <div class="links">
+    <a href="docs/REPORT.pdf" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></svg>보고서 PDF</a>
+    <a href="https://github.com/Suya020504/modelport-lite" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+  <path d="M9 18c-4.51 2-5-2-7-2" /></svg>GitHub</a>
+    <a class="video" href="docs/demo.mp4" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><polygon points="6 3 20 12 6 21 6 3" /></svg>시연 영상 1:06</a>
+  </div>
+</nav></header>
+<main class="wrap">
+ <div class="intro"><div>
+  <h1>우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?</h1>
+  <p>사내 앱과 AI 사이에서 개인정보와 예산을 먼저 확인합니다. 관리자는 질문 원문 없이 부서별 비용과 차단 이유를 봅니다.</p>
+ </div><button id="board-open" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3v16a2 2 0 0 0 2 2h16" />
+  <path d="M18 17V9" />
+  <path d="M13 17V5" />
+  <path d="M8 17v-3" /></svg> 부서별 사용액 비교 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="m9 18 6-6-6-6" /></svg></button></div>
+ <div class="lab">
+  <div class="bar"><div class="switch" role="group" aria-label="시험 주제"></div><small>모의 AI · 로컬 시험 18건 · 저장된 결과</small></div>
+  <div class="labgrid">
+   <section class="left"><h2 id="question"></h2><p id="context"></p><div id="choices" role="group" aria-label="사례 선택"></div></section>
+   <section class="right" id="detail" aria-labelledby="detail-title" aria-live="polite">
+    <div class="steps">
+     <div class="step"><div class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+  <path d="M10 6h4" />
+  <path d="M10 10h4" />
+  <path d="M10 14h4" />
+  <path d="M10 18h4" /></svg></div><span id="origin"></span></div>
+     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></svg>
+     <div class="step"><div id="gate" class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" /></svg></div><span>Suya AI Desk</span></div>
+     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></svg>
+     <div class="step" id="dest"><div class="symbol" id="mark"></div><span id="outcome"></span></div>
+    </div>
+    <div><div class="why" id="eyebrow"></div><h2 id="detail-title"></h2><p id="reason"></p></div>
+    <dl class="values">
+      <div><dt>AI 호출 시도</dt><dd id="calls"></dd></div>
+      <div><dt id="ledger-title">모의 비용 증가액</dt><dd id="ledger"></dd></div>
+      <div><dt>서버 응답</dt><dd id="http"></dd></div>
+    </dl>
+    <div class="next"><a href="evidence/casebook.json" target="_blank" rel="noopener">시험 기록 보기</a><button id="advance" type="button">다음 사례 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></svg></button></div>
+   </section>
+  </div>
+ </div>
+ <section class="evidence">
+  <h3>Solid Cloud 서버 5대에서 확인한 결과</h3>
+  <div>
+   <a href="docs/REPORT.pdf#page=23" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><rect x="16" y="16" width="6" height="6" rx="1" />
+  <rect x="2" y="16" width="6" height="6" rx="1" />
+  <rect x="9" y="2" width="6" height="6" rx="1" />
+  <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+  <path d="M12 12V8" /></svg><span>요청 2대 · DB 2대 · 모델과 관측 1대<small>내부 자동 전환과 외부 고정 경로 · 23쪽</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7h10v10" />
+  <path d="M7 17 17 7" /></svg></a>
+   <a href="docs/REPORT.pdf#page=25" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><line x1="10" x2="14" y1="2" y2="2" />
+  <line x1="12" x2="15" y1="14" y2="11" />
+  <circle cx="12" cy="14" r="8" /></svg><span>답변 재사용으로 평균 지연 29.6% 감소<small>앱 한 대에서 캐시를 끄고 켠 결과 · 25쪽</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7h10v10" />
+  <path d="M7 17 17 7" /></svg></a>
+   <a href="docs/REPORT.pdf#page=11" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg><span>상태 점검은 모두 통과했지만 채팅 24건 실패<small>서버와 모델의 동시 장애 · 11쪽</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7h10v10" />
+  <path d="M7 17 17 7" /></svg></a>
+  </div>
+ </section>
+ <footer class="foot"><span>화면에서 고르는 사례는 외부 AI로 전송되지 않으며 요금이 발생하지 않습니다.</span>
+  <a href="docs/REPORT.pdf#page=27" target="_blank" rel="noopener">실험 조건과 한계</a>
+  <a href="docs/REPORT.pdf#page=28" target="_blank" rel="noopener">수업·평가 기준별 근거</a>
+  <a href="README.md" target="_blank" rel="noopener">서버 실행 안내</a></footer>
+</main>
+<dialog class="boards" id="board" aria-labelledby="board-title">
+ <div class="lineup"><h2 id="board-title">어느 팀에서 얼마나 썼을까요?</h2><button id="dismiss" aria-label="부서별 사용액 닫기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></svg></button></div>
+ <p>가상 부서 4곳의 별도 실습 161건입니다. 부서별 사용료는 1달러당 1,400원으로 환산했습니다.</p>
+ <div id="teams" role="group" aria-label="부서별 모의 사용료"></div>
+ <div aria-live="polite">
+  <h3 id="team-result"></h3><p id="interpret"></p>
+  <dl class="values"><div><dt>새 답변</dt><dd id="fresh"></dd></div><div><dt>답변 재사용</dt><dd id="reuse"></dd></div><div><dt>개인정보 차단</dt><dd id="pii"></dd></div><div><dt>예산 차단</dt><dd id="budget"></dd></div></dl>
+ </div>
+ <div class="foot"><span>위의 18개 사례와 합산하지 않습니다.</span><a href="evidence/console_start.png" target="_blank" rel="noopener">대시보드 전체 화면 보기</a></div>
+</dialog>
+<template id="send"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" /></svg></template><template id="stop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="M12 8v4" />
+  <path d="M12 16h.01" /></svg></template><template id="save"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="m2 9 3-3 3 3" />
+  <path d="M13 18H7a2 2 0 0 1-2-2V6" />
+  <path d="m22 15-3 3-3-3" />
+  <path d="M11 6h6a2 2 0 0 1 2 2v10" /></svg></template><template id="read"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></svg></template><template id="arrow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="m9 18 6-6-6-6" /></svg></template>
+<script>
+"use strict";
+const observations=[{"case":"first","team":"mkt","http":200,"primary":1,"secondary":0,"result":"MISS","new_usd":"0.000183000"},{"case":"repeat","team":"mkt","http":200,"primary":0,"secondary":0,"result":"HIT","new_usd":"0.000000000"},{"case":"privacy","team":"mkt","http":422,"primary":0,"secondary":0,"result":"pii_detected","new_usd":"0.000000000"},{"case":"other_team","team":"dev","http":200,"primary":1,"secondary":0,"result":"MISS","new_usd":"0.000183000"},{"case":"budget","team":"hr","http":429,"primary":0,"secondary":0,"result":"budget_exceeded","new_usd":"0.000000000"},{"case":"fallback","team":"fin","http":200,"primary":1,"secondary":1,"result":"FALLBACK","new_usd":"0.000027600"},{"case":"unavailable","team":"fin","http":502,"primary":1,"secondary":1,"result":"upstream_unavailable","new_usd":"0.000000000"},{"case":"restored","team":"fin","http":200,"primary":1,"secondary":0,"result":"MISS","new_usd":"0.000141000"},{"case":"bypass","team":"fin","http":200,"primary":1,"secondary":0,"result":"BYPASS","new_usd":"0.000141000"},{"case":"db_offline","team":"fin","http":503,"primary":0,"secondary":0,"result":"store_unavailable","new_usd":"0.000000000"},{"case":"team_only","http":200,"result":"DEPARTMENT","primary":0,"secondary":0,"visible":["dev"]},{"case":"admin_denied","http":401,"result":"DENIED","primary":0,"secondary":0,"visible":[]},{"case":"admin_all","http":200,"result":"FLEET","primary":0,"secondary":0,"visible":["dev","fin","hr","mkt"]},{"case":"revoked","team":"mkt","http":401,"primary":0,"secondary":0,"result":"unauthorized","new_usd":"0.000000000"},{"case":"renewed","team":"mkt","http":200,"primary":0,"secondary":0,"result":"HIT","new_usd":"0.000000000"},{"case":"submit","team":"dev","http":200,"primary":1,"secondary":0,"result":"MISS","new_usd":"0.000369000"},{"case":"retry","team":"dev","http":200,"primary":0,"secondary":0,"result":"REPLAY","new_usd":"0.000000000"},{"case":"conflict","team":"dev","http":422,"primary":0,"secondary":0,"result":"idempotency_payload_mismatch","new_usd":"0.000000000"}];
+const $=id=>document.getElementById(id);
+const groups=[
+ ["질문과 비용","질문은 5건인데 왜 AI는 두 번만 호출했을까요?","질문을 선택하면 AI에 보낸 경우와 멈춘 이유를 볼 수 있습니다.",0,5,1],
+ ["장애와 복구","어디가 멈추면 답변을 멈춰야 할까요?","모델, 답변 저장소, 예산 장부에 각각 장애를 냈습니다.",5,10,5],
+ ["접근 권한","다른 팀의 사용 내역도 보일까요?","부서와 관리자의 조회 범위, 키 교체 전후를 비교했습니다.",10,15,10],
+ ["중복 요청","전송을 두 번 눌러도 두 번 청구될까요?","같은 요청 번호로 내용까지 같을 때와 다를 때를 비교했습니다.",15,18,16]
+];
+const cases={
+ first:["마케팅팀","첫 요약 요청","새 답변","send","처음 받은 질문은 AI가 처리합니다","사용 권한을 확인하고 예산을 먼저 확보합니다. 답변을 받으면 실제로 사용한 토큰 수에 모의 단가를 곱해 기록합니다."],
+ repeat:["마케팅팀","같은 질문 한 번 더","답변 재사용","save","두 번째 답변은 추가 비용이 없습니다","같은 부서에서 같은 조건으로 보낸 질문입니다. 보관해 둔 답변을 돌려줘 AI를 다시 부르지 않았습니다."],
+ privacy:["마케팅팀","이메일을 넣은 질문","개인정보 차단","stop","이메일이 있어 전송을 멈췄습니다","예시 이메일 형식을 감지해 저장된 답변도 조회하기 전에 멈췄습니다. 첨부 파일이나 문맥 속 기밀까지 검사하는 기능은 없습니다."],
+ other_team:["개발팀","마케팅팀과 같은 질문","새 답변","send","부서가 바뀌면 새로 답합니다","질문과 모델은 같지만 개발팀에는 마케팅팀의 답변을 보여주지 않습니다. 별도로 AI를 호출해 개발팀 비용으로 기록했습니다."],
+ budget:["인사팀","예산이 부족한 요청","예산 차단","stop","한도 안에서 답변 비용을 확보하지 못했습니다","이 시험에서만 인사팀 한도를 0.000001달러로 낮췄습니다. 예상 비용이 한도를 넘어 AI에 보내기 전에 거절했습니다."],
+ fallback:["재무팀","주력 모델 중단","경량 모델 전환","send","두 번 시도했지만 답변은 한 번 받았습니다","주력 모델이 오류를 반환해 경량 모델로 한 번 더 요청했습니다. 이 시험에서는 성공한 경량 모델의 사용량만 정산했습니다."],
+ unavailable:["재무팀","두 모델 모두 중단","예약 해제","stop","두 모델 모두 실패해 비용을 돌려놨습니다","두 서버에 한 번씩 요청했지만 답변을 받지 못했습니다. 예약해 둔 금액을 풀어 예산이 묶이지 않도록 했습니다."],
+ restored:["재무팀","두 모델 복구 후 재시도","정상 응답","send","같은 질문에 다시 답할 수 있습니다","두 모델의 오류 설정을 해제하고 직전 질문을 다시 보냈습니다. 주력 모델 한 번으로 처리했고 예산 장부에 비용이 남았습니다."],
+ bypass:["재무팀","답변 저장소 중단","새 답변","send","저장소를 건너뛰면 답변은 계속됩니다","저장했던 답변을 읽지 못해 모델을 다시 호출했습니다. 답변을 계속 제공할 수 있지만 새 호출 비용이 발생합니다."],
+ db_offline:["재무팀","예산 장부 중단","요청 중단","stop","지출을 확인할 수 없으면 멈춥니다","데이터베이스를 사용할 수 없을 때는 부서 권한과 한도를 검증할 수 없습니다. 두 모델 모두 호출하지 않았습니다."],
+ team_only:["개발팀","부서 사용량 조회","자기 부서만","read","개발팀의 기록만 반환했습니다","서버가 접속 키에서 부서를 확인합니다. 다른 부서의 기록은 응답에 들어가지 않았습니다."],
+ admin_denied:["개발팀","회사 전체 요금 조회","권한 없음","stop","부서 키로는 회사 요금을 열 수 없습니다","관리자용 공급사 비용 화면에 부서 키로 접근했습니다. 서버가 권한을 먼저 확인해 내역을 돌려주지 않았습니다."],
+ admin_all:["관리자","네 부서 사용량 조회","전체 집계","read","관리자는 부서별 합계를 비교합니다","관리자 권한으로 마케팅팀, 개발팀, 인사팀, 재무팀의 월별 집계를 확인했습니다. 질문 원문은 집계에 포함하지 않습니다."],
+ revoked:["마케팅팀","교체 전 키로 요청","인증 거부","stop","이전 키로는 저장된 답변도 볼 수 없습니다","모의 키를 교체한 뒤 첫 번째 사례와 같은 질문을 보냈습니다. 이전 키는 답변 저장소에 닿기 전에 거부됐습니다."],
+ renewed:["마케팅팀","교체한 키로 같은 질문","답변 재사용","save","새 키로 부서 권한을 확인했습니다","교체한 키는 같은 부서에 속합니다. 유효한 키로 다시 요청하니 이전 답변을 찾아 돌려줬습니다."],
+ submit:["개발팀","요청 번호를 붙여 전송","첫 처리","send","처음 받은 번호에는 결과를 기록합니다","네트워크가 끊겨 같은 요청이 다시 올 수 있습니다. 개발팀이 붙인 요청 번호와 질문 내용의 일치 여부를 확인할 수 있게 했습니다."],
+ retry:["개발팀","같은 번호와 내용 재전송","결과 재전달","save","한 요청을 두 번 정산하지 않습니다","첫 처리 결과를 그대로 돌려줬습니다. 응답에는 처음 비용이 보이지만 실제 장부의 증가액은 0달러입니다."],
+ conflict:["개발팀","같은 번호로 내용 변경","번호 충돌","stop","같은 오류 번호라도 원인이 다릅니다","다른 내용에 같은 요청 번호를 써서 거절됐습니다. 개인정보 차단과 같은 422 응답이어도 별도 오류로 구분합니다."]
+};
+const chip=(text,cls)=>{const tag=document.createElement("span");tag.textContent=text;tag.className=cls;return tag;};
+const text=(id,str)=>{$(id).textContent=str};
+const buttons=groups.map(([name,,,from,to],index)=>{
+ const el=document.createElement("button");el.type="button";el.textContent=name;el.append(chip(to-from,""));
+ el.onclick=()=>group(index);document.querySelector(".switch").append(el);return el;
+});
+let current,selected;
+function group(index,first){
+ const [name,q,sub,from,to,def]=groups[index];current=index;
+ buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+ text("question",q);text("context",sub);$('choices').replaceChildren();
+ for(let n=from;n<to;n++){
+  const [team,desc,sta,kind]=cases[observations[n].case];
+  const el=document.createElement("button");el.type="button";
+  el.append(chip(String(n+1).padStart(2,"0"),"num"),chip(team+" · "+desc,"label"),chip(sta,"tag "+kind),$("arrow").content.cloneNode(true));
+  el.onclick=()=>choose(n,true);$("choices").append(el);
+ }
+ choose(first?from:def,false);
+}
+function choose(n,manual){
+ selected=n;
+ const rec=observations[n];
+ const [org,,out,mode,why,desc]=cases[rec.case];
+ const [name,,,from,to]=groups[current];
+ Array.from($("choices").children).forEach((e,i)=>e.setAttribute("aria-pressed",String(i+from===n)));
+ text("origin",org);text("outcome",out);$("dest").dataset.mode=mode;
+ $("mark").replaceChildren($(mode).content.cloneNode(true));
+ text("eyebrow",name+" · "+String(n+1).padStart(2,"0")+" / 18");text("detail-title",why);text("reason",desc);
+ text("calls",rec.primary+rec.secondary+"회");text("http","HTTP "+rec.http);
+ text("ledger-title",rec.visible?"조회한 부서":"모의 비용 증가액");
+ text("ledger",rec.visible?rec.visible.length+"개":"$"+Number(rec.new_usd).toLocaleString("en-US",{maximumFractionDigits:9}));
+ $("advance").firstChild.textContent=n===17?"처음부터 보기 ":n+1===to?"다음 주제 ":"다음 사례 ";
+ if(manual&&matchMedia("(max-width:760px)").matches)$("detail").scrollIntoView({block:"nearest"});
+}
+$("advance").onclick=()=>{
+ if(selected+1===groups[current][4])group((current+1)%groups.length,true);
+ else choose(selected+1,false);
+};
+group(0);
+const depts=[{"dept_id":"dev","requests_served":60,"total_tokens":3711,"cache_hits":18,"model_calls":42,"pii_blocked":1,"budget_blocked":0,"token_cost_usd":0.011133,"monthly_budget_usd":100.0,"remaining_usd":99.988867},{"dept_id":"fin","requests_served":20,"total_tokens":884,"cache_hits":8,"model_calls":12,"pii_blocked":2,"budget_blocked":0,"token_cost_usd":0.002652,"monthly_budget_usd":30.0,"remaining_usd":29.997348},{"dept_id":"hr","requests_served":25,"total_tokens":2881,"cache_hits":6,"model_calls":19,"pii_blocked":1,"budget_blocked":5,"token_cost_usd":0.008643,"monthly_budget_usd":0.01,"remaining_usd":0.001357},{"dept_id":"mkt","requests_served":44,"total_tokens":2777,"cache_hits":13,"model_calls":31,"pii_blocked":3,"budget_blocked":0,"token_cost_usd":0.008331,"monthly_budget_usd":50.0,"remaining_usd":49.991669}];
+const deptNames={dev:"개발팀",hr:"인사팀",mkt:"마케팅팀",fin:"재무팀"};
+const won=n=>(n*1400).toLocaleString("ko-KR",{maximumFractionDigits:2})+"원";
+const sorted=depts.slice().sort((a,b)=>b.token_cost_usd-a.token_cost_usd);
+function teamDetails(row){
+ Array.from($("teams").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(row===sorted[i])));
+ const name=deptNames[row.dept_id];
+ text("team-result",name+" · 답변 "+row.requests_served+"건 · "+row.total_tokens.toLocaleString("ko-KR")+"토큰");
+ text("interpret",row.budget_blocked?
+   "한도 "+won(row.monthly_budget_usd)+" 중 "+won(row.remaining_usd)+"이 남았지만 요청 당시 답변 비용을 확보할 수 없어 "+row.budget_blocked+"건이 멈췄습니다.":
+   "답변 "+row.requests_served+"건 중 "+row.cache_hits+"건은 다시 사용했습니다. 새로 호출한 "+row.model_calls+"건에서 "+won(row.token_cost_usd)+"이 들었습니다.");
+ for(const [id,n] of [["fresh",row.model_calls],["reuse",row.cache_hits],["pii",row.pii_blocked],["budget",row.budget_blocked]]) text(id,n+"건");
+}
+sorted.forEach(d=>{
+ const btn=document.createElement("button"),bar=document.createElement("progress");
+ bar.max=sorted[0].token_cost_usd;bar.value=d.token_cost_usd;bar.setAttribute("aria-hidden","true");
+ btn.append(chip(deptNames[d.dept_id],""),bar,chip(won(d.token_cost_usd),""));btn.onclick=()=>teamDetails(d);
+ $("teams").append(btn);
+});
+$("board-open").onclick=()=>{teamDetails(sorted.find(d=>d.dept_id==="hr"));$("board").showModal()};
+$("dismiss").onclick=()=>$("board").close();
+</script>
+</body>
+</html>

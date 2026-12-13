@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ModelPort Lite — W05 Cross-Dept Cache Isolation + W13 Controlled 2x2 Factorial Load Test
-# Separates App Horizontal Scaling (1 vs 2 edges) from Cache Effect (OFF vs ON) with ZERO confounding.
+# Separates App Horizontal Scaling (1 vs 2 edges) from Cache Effect (OFF vs ON) under matched settings. One run per cell does not remove every confound.
 #
 # Conditions (identical prompt pool, REPEAT_RATIO=0.35, MODE=short 75s, Redis FLUSHDB before each run):
 #   A: 1 App  / Cache OFF

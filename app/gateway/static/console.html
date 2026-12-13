@@ -1979,7 +1979,11 @@ main.workspace { padding-top: 32px; gap: 18px; }
 .meta-actions { gap: 18px; }
 .period-stamp { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
 .period-stamp::before { content: ""; display: block; flex: 0 0 7px; height: 7px; border-radius: var(--seed-radius-full); background: var(--seed-brand-solid); }
-#overview-board { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; }
+#overview-board { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+#overview-board .next-action { padding:15px 20px; }
+#overview-board .next-action h3 { letter-spacing:0; }
+#overview-board .next-action p { margin-top:2px; }
+@media (max-width:680px) { #overview-board .next-action { padding:13px; } }
 #ops-keyfigures {
   display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); background: var(--seed-bg-layer); padding: 24px 0;
   border: 1px solid var(--seed-stroke-neutral); border-radius: var(--seed-radius-r3);
@@ -2318,7 +2322,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     <div class="workspace-title">
       <div>
         <h2 id="page-title">우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?</h2>
-        <p id="page-subtitle">연결한 회사 앱의 사용량만 집계합니다. 개인 대화나 첨부 파일 원문은 보지 않습니다.</p>
+        <p id="page-subtitle">사내 앱에서 AI로 보내기 전에 개인정보와 부서 예산을 확인합니다. 관리자는 질문 원문 없이 비용과 차단 이유를 봅니다.</p>
       </div>
       <div class="scope-choices" id="report-range" role="group" aria-label="분석할 기록">
         <button type="button" data-period="sample" aria-pressed="false" id="scope-sample" hidden>실습 예시</button>
@@ -2348,6 +2352,12 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
           <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></svg> 사용 토큰</span><strong id="total-tokens">—</strong><small id="token-split">집계 중</small></div>
           <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Zm-3 9 2 2 4-5"/></svg> 전송 전 차단</span><strong id="total-guard">—</strong><small id="total-guard-mix">집계 중</small></div>
         </div>
+        <section id="ops-main" class="next-action" aria-labelledby="ops-heading-title">
+          <div class="next-mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M19 17H5l2-3V9a5 5 0 0 1 10 0v5Zm-9 3q2 2 4 0M12 2v2"/></svg></div>
+          <div role="status"><h3 id="ops-heading-title">사용 내역을 확인하고 있습니다</h3><p id="ops-next"></p></div>
+          <button type="button" class="next-btn" id="action-detail" hidden><span>부서 상세 보기</span> <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          <button type="button" class="next-btn" id="ops-try" hidden>시연 열기 <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </section>
         <div id="analysis-layout" class="analysis-layout" hidden>
           <section class="panel usage-comparison" aria-labelledby="dept-title">
             <div class="chart-head">
@@ -2373,12 +2383,6 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
             <p id="outcome-note" class="chart-hint"></p>
           </section>
         </div>
-        <section id="ops-main" class="next-action" aria-labelledby="ops-heading-title">
-          <div class="next-mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M19 17H5l2-3V9a5 5 0 0 1 10 0v5Zm-9 3q2 2 4 0M12 2v2"/></svg></div>
-          <div role="status"><h3 id="ops-heading-title">사용 내역을 확인하고 있습니다</h3><p id="ops-next"></p></div>
-          <button type="button" class="next-btn" id="action-detail" hidden><span>부서 상세 보기</span> <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
-          <button type="button" class="next-btn" id="ops-try" hidden>시연 열기 <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
-        </section>
       </div>
       <dialog id="team-dialog" aria-labelledby="focus-team">
         <section class="team-focus">
@@ -3185,7 +3189,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   // ---- Workspace Tabs ----
   var views = ["ops","cost","control"];
   var titles = {
-    ops: ["우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?", "연결한 회사 앱에서 보낸 질문만 집계합니다. 개인 대화나 첨부 파일 원문은 보지 않습니다."],
+    ops: ["우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?", "사내 앱에서 AI로 보내기 전에 개인정보와 부서 예산을 확인합니다. 관리자는 질문 원문 없이 비용과 차단 이유를 봅니다."],
     cost: ["운영비를 더해도 이득일까요?", "사용량과 비용을 바꿔 직접 쓸 때와 비교해 보세요. 실제 사용 기록은 바뀌지 않습니다."],
     control: ["요청이 어디에서 멈출까요?", "가상 부서에서 요청을 보내 답변 재사용, 개인정보 검사, 예산 한도를 확인합니다."]
   };
@@ -4411,7 +4415,9 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
         allowExample ? "기능 시연에서 예시를 실행하면 여기에 결과가 표시됩니다." :
           "연결한 회사 앱에서 질문을 보내면 사용 내역이 표시됩니다."] : suggestion(primary);
     if (sample && primary && primary.budget_blocked) {
-      headline[1] = "남은 예산보다 다음 답변의 예상 비용이 컸습니다. 부서 상세에서 잔액을 확인하세요.";
+      headline[0] = teamName(primary) + " 질문 " + counted(primary.budget_blocked) + "이 예산 한도에 걸렸습니다";
+      headline[1] = "한도 " + moneyLabel(primary.monthly_budget_usd) + " 중 " + moneyLabel(primary.spent_usd) +
+        " 사용 · 잔액 " + moneyLabel(primary.remaining_usd) + "입니다. 요청 당시 답변 비용을 미리 확보할 수 없었습니다.";
     }
     $("ops-heading-title").textContent = headline[0];
     $("ops-next").textContent = headline[1];

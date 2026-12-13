@@ -1,0 +1,363 @@
+{
+  "scope": "loopback HTTP, mock, SQLite, in-memory cache, no provider traffic",
+  "hr_limit_usd": "0.000001",
+  "cases": [
+    {
+      "case": "first",
+      "team": "mkt",
+      "http": 200,
+      "primary": 1,
+      "secondary": 0,
+      "result": "MISS",
+      "new_usd": "0.000183000"
+    },
+    {
+      "case": "repeat",
+      "team": "mkt",
+      "http": 200,
+      "primary": 0,
+      "secondary": 0,
+      "result": "HIT",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "privacy",
+      "team": "mkt",
+      "http": 422,
+      "primary": 0,
+      "secondary": 0,
+      "result": "pii_detected",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "other_team",
+      "team": "dev",
+      "http": 200,
+      "primary": 1,
+      "secondary": 0,
+      "result": "MISS",
+      "new_usd": "0.000183000"
+    },
+    {
+      "case": "budget",
+      "team": "hr",
+      "http": 429,
+      "primary": 0,
+      "secondary": 0,
+      "result": "budget_exceeded",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "fallback",
+      "team": "fin",
+      "http": 200,
+      "primary": 1,
+      "secondary": 1,
+      "result": "FALLBACK",
+      "new_usd": "0.000027600"
+    },
+    {
+      "case": "unavailable",
+      "team": "fin",
+      "http": 502,
+      "primary": 1,
+      "secondary": 1,
+      "result": "upstream_unavailable",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "restored",
+      "team": "fin",
+      "http": 200,
+      "primary": 1,
+      "secondary": 0,
+      "result": "MISS",
+      "new_usd": "0.000141000"
+    },
+    {
+      "case": "bypass",
+      "team": "fin",
+      "http": 200,
+      "primary": 1,
+      "secondary": 0,
+      "result": "BYPASS",
+      "new_usd": "0.000141000"
+    },
+    {
+      "case": "db_offline",
+      "team": "fin",
+      "http": 503,
+      "primary": 0,
+      "secondary": 0,
+      "result": "store_unavailable",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "team_only",
+      "http": 200,
+      "result": "DEPARTMENT",
+      "primary": 0,
+      "secondary": 0,
+      "visible": [
+        "dev"
+      ]
+    },
+    {
+      "case": "admin_denied",
+      "http": 401,
+      "result": "DENIED",
+      "primary": 0,
+      "secondary": 0,
+      "visible": []
+    },
+    {
+      "case": "admin_all",
+      "http": 200,
+      "result": "FLEET",
+      "primary": 0,
+      "secondary": 0,
+      "visible": [
+        "dev",
+        "fin",
+        "hr",
+        "mkt"
+      ]
+    },
+    {
+      "case": "revoked",
+      "team": "mkt",
+      "http": 401,
+      "primary": 0,
+      "secondary": 0,
+      "result": "unauthorized",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "renewed",
+      "team": "mkt",
+      "http": 200,
+      "primary": 0,
+      "secondary": 0,
+      "result": "HIT",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "submit",
+      "team": "dev",
+      "http": 200,
+      "primary": 1,
+      "secondary": 0,
+      "result": "MISS",
+      "new_usd": "0.000369000"
+    },
+    {
+      "case": "retry",
+      "team": "dev",
+      "http": 200,
+      "primary": 0,
+      "secondary": 0,
+      "result": "REPLAY",
+      "new_usd": "0.000000000"
+    },
+    {
+      "case": "conflict",
+      "team": "dev",
+      "http": 422,
+      "primary": 0,
+      "secondary": 0,
+      "result": "idempotency_payload_mismatch",
+      "new_usd": "0.000000000"
+    }
+  ],
+  "paired": {
+    "model_base_ms": 20,
+    "jitter_ms": 0,
+    "seed": 42,
+    "pairs": [
+      {
+        "id": 1,
+        "first": "miss",
+        "miss_ms": 52.698,
+        "hit_ms": 12.438
+      },
+      {
+        "id": 2,
+        "first": "hit",
+        "hit_ms": 13.535,
+        "miss_ms": 54.637
+      },
+      {
+        "id": 3,
+        "first": "hit",
+        "hit_ms": 10.293,
+        "miss_ms": 54.981
+      },
+      {
+        "id": 4,
+        "first": "hit",
+        "hit_ms": 11.665,
+        "miss_ms": 62.111
+      },
+      {
+        "id": 5,
+        "first": "hit",
+        "hit_ms": 11.207,
+        "miss_ms": 56.423
+      },
+      {
+        "id": 6,
+        "first": "hit",
+        "hit_ms": 11.248,
+        "miss_ms": 65.69
+      },
+      {
+        "id": 7,
+        "first": "miss",
+        "miss_ms": 52.614,
+        "hit_ms": 17.686
+      },
+      {
+        "id": 8,
+        "first": "hit",
+        "hit_ms": 10.949,
+        "miss_ms": 50.757
+      },
+      {
+        "id": 9,
+        "first": "miss",
+        "miss_ms": 42.289,
+        "hit_ms": 10.085
+      },
+      {
+        "id": 10,
+        "first": "miss",
+        "miss_ms": 44.558,
+        "hit_ms": 9.021
+      },
+      {
+        "id": 11,
+        "first": "miss",
+        "miss_ms": 44.838,
+        "hit_ms": 9.738
+      },
+      {
+        "id": 12,
+        "first": "miss",
+        "miss_ms": 41.95,
+        "hit_ms": 9.857
+      },
+      {
+        "id": 13,
+        "first": "miss",
+        "miss_ms": 138.867,
+        "hit_ms": 25.21
+      },
+      {
+        "id": 14,
+        "first": "miss",
+        "miss_ms": 58.486,
+        "hit_ms": 10.411
+      },
+      {
+        "id": 15,
+        "first": "hit",
+        "hit_ms": 12.388,
+        "miss_ms": 51.779
+      },
+      {
+        "id": 16,
+        "first": "miss",
+        "miss_ms": 55.853,
+        "hit_ms": 11.334
+      },
+      {
+        "id": 17,
+        "first": "miss",
+        "miss_ms": 49.548,
+        "hit_ms": 11.643
+      },
+      {
+        "id": 18,
+        "first": "miss",
+        "miss_ms": 54.386,
+        "hit_ms": 13.025
+      },
+      {
+        "id": 19,
+        "first": "hit",
+        "hit_ms": 11.517,
+        "miss_ms": 57.113
+      },
+      {
+        "id": 20,
+        "first": "hit",
+        "hit_ms": 10.276,
+        "miss_ms": 53.242
+      },
+      {
+        "id": 21,
+        "first": "miss",
+        "miss_ms": 39.772,
+        "hit_ms": 10.29
+      },
+      {
+        "id": 22,
+        "first": "hit",
+        "hit_ms": 10.049,
+        "miss_ms": 56.905
+      },
+      {
+        "id": 23,
+        "first": "hit",
+        "hit_ms": 12.155,
+        "miss_ms": 55.103
+      },
+      {
+        "id": 24,
+        "first": "hit",
+        "hit_ms": 12.423,
+        "miss_ms": 52.249
+      },
+      {
+        "id": 25,
+        "first": "miss",
+        "miss_ms": 53.932,
+        "hit_ms": 12.004
+      },
+      {
+        "id": 26,
+        "first": "hit",
+        "hit_ms": 11.209,
+        "miss_ms": 52.272
+      },
+      {
+        "id": 27,
+        "first": "miss",
+        "miss_ms": 56.785,
+        "hit_ms": 11.084
+      },
+      {
+        "id": 28,
+        "first": "hit",
+        "hit_ms": 9.829,
+        "miss_ms": 44.863
+      },
+      {
+        "id": 29,
+        "first": "miss",
+        "miss_ms": 44.416,
+        "hit_ms": 14.177
+      },
+      {
+        "id": 30,
+        "first": "hit",
+        "hit_ms": 12.323,
+        "miss_ms": 53.164
+      }
+    ],
+    "median_miss_ms": 53.203,
+    "median_hit_ms": 11.291,
+    "median_paired_difference_ms": 41.083,
+    "hit_faster": 30
+  }
+}
