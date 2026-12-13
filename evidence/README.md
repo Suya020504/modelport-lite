@@ -24,7 +24,8 @@
 ## 사용량을 확인한 경로
 
 - [다섯 요청의 처리 결과](request_path_local.log)는 별도의 로컬 HTTP 시험입니다. 시연 화면과 다른 임시 저장소를 사용했으며, 인사팀 차단을 한 번에 확인하려고 이 시험에서만 한도를 0.000001달러로 정했습니다.
-- [첫 화면](console_start.png), [반복 질문](console_paper_report.png), [차단 결과](console_graphite_live.png), [운영 분석](console_ops_insights.png), [보고서의 부서 상세](console_team_detail.png)는 실제 브라우저에서 기록했습니다. 원화는 1달러당 1,400원으로 가정한 예시입니다.
+- [첫 화면](console_start.png)과 [보고서 그림 1](console_dashboard.png)은 가상 부서 4곳에서 모의 요청 161건을 처리한 예시입니다. [재현 스크립트](../scripts/record_dashboard_example.py)로 검증합니다. 이 기록은 월별 조회나 현재 페이지의 시연 기록에 더하지 않습니다.
+- [기능 시연](console_paper_report.png), [한도 확인](console_graphite_live.png), [이번 달](console_ops_insights.png), [보고서 그림 12](console_month.png), [인사팀 상세](console_team_detail.png)는 별도 실행으로 기록했습니다. 원화는 1달러당 1,400원으로 가정한 예시입니다.
 - [브라우저 검사 기록](seed_design_dom_audit.json)에는 밝은 화면과 어두운 화면, 좁은 화면에서의 잘림, 관리자 연결 해제 후 늦은 응답, 비용 비교와 다시 보기 검사가 담겨 있습니다. 접속 주소, 키, 개인 식별자는 기록하지 않습니다.
 
 ## 공개본의 식별 정보

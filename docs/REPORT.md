@@ -4,13 +4,13 @@
 
 ### 우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?
 
-마케팅팀 두 사람이 같은 분기 보고서를 요약하면 AI 요금도 두 번 내야 할까요? 같은 팀에서 같은 모델로 곧바로 다시 물으면 이전 답변을 돌려줍니다. 다른 팀에는 새 답변을 줍니다. 이 규칙을 지키기 위해 회사 앱과 AI 사이에 부서 권한과 개인정보, 예산을 확인하는 창구를 만들었습니다.
+여러 부서가 회사에서 계약한 AI를 함께 쓰면 어느 팀이 얼마를 썼고 왜 요청이 멈췄는지 확인하기 어렵습니다. 회사 앱과 AI 사이에 부서 권한과 예산을 확인하는 창구를 만들었습니다. 관리자는 질문 원문을 보지 않고도 부서별 사용액과 차단 이유를 확인할 수 있습니다.
 
-![같은 질문을 다시 보냈을 때의 응답 시간과 모의 비용](../evidence/console_repeat_result.png)
+![네 부서의 AI 사용량, 사용액, 전송 전 차단과 처리 결과](../evidence/console_dashboard.png)
 
-그림 1. 같은 질문을 다시 보냈을 때의 응답 시간과 모의 비용
+그림 1. 모의 질문 161건 중 149건에 답하고 12건은 전송 전에 차단했습니다.
 
-출처 · 마케팅팀 로컬 시연 · 환산 예시 1달러당 1,400원  /  [전체 대시보드](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_paper_report.png)
+출처 · [네 부서의 로컬 실습](https://github.com/Suya020504/modelport-lite/blob/main/scripts/record_dashboard_example.py) · 1달러당 1,400원으로 환산한 예시  /  [첫 화면](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_start.png)
 
 ### 가상머신 5대의 실험 결과와 도입 비용 추정
 
@@ -19,9 +19,9 @@
 - **장애 대응** 상태 점검은 55회 모두 성공했지만 채팅은 905건 중 24건이 실패했습니다. **성공률 97.35%**로 목표 99%에 미달했습니다.
 - **비용 추정** 월 110만 건이면 운영비를 포함해 1,518.62달러를 아끼지만, 1만 건이면 186.36달러가 더 듭니다. 같은 단가와 재사용률을 적용한 가정입니다.
 
-※ 2026년 12월 9일 Solid Cloud 2.0에서 모의 AI와 합성 자료로 시험했습니다. 그림 1과 영상은 각각 로컬에서 실행해 수치가 다릅니다. 30일 가용성 목표 99.5%는 장기 관측 자료가 없어 미측정입니다.
+※ 2026년 12월 9일 학교 클라우드에서 모의 AI와 합성 자료로 시험했습니다. 그림 1의 실습 예시와 이후 시연은 별도 기록입니다. 30일 가용성 목표 99.5%의 달성 여부는 측정하지 못했습니다.
 
-[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 부서별 운영 화면은 18쪽, 도입 비용 비교는 19쪽에 있습니다.
+[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 질문 전달 경로는 18쪽, 운영비를 포함한 도입 비용은 19쪽에서 확인할 수 있습니다.
 
 ## 1. 부서별 정보 보호를 비용 절감보다 앞에 둔 이유
 
@@ -564,15 +564,15 @@ AI가 정리한 초안에는 정상 정책 검사가 6건으로 적혀 있었지
 
 ※ 5번은 차단 여부를 한 번에 확인하려고 별도 시험에서만 한도를 0.000001달러로 낮췄습니다. 아래 화면의 인사팀 월 한도는 0.01달러입니다.
 
-### 관리자는 거절된 이유와 남은 예산을 함께 봅니다
+### 관리자는 인사팀에 예산이 남아도 왜 차단됐는지 확인합니다
 
-![실습 화면에서 부서별 사용 내역과 인사팀의 차단 원인을 확인한 모습](../evidence/console_team_detail.png)
+![월별 대시보드에서 인사팀의 한도 차단을 확인한 화면](../evidence/console_month.png)
 
-그림 12. 운영 분석에서 인사팀을 선택한 화면
+그림 12. 시연에서 보낸 질문을 이번 달 부서별 기록으로 확인한 결과
 
-출처 · 별도 로컬 시연 · 1달러당 1,400원을 가정한 예시  /  [전체 화면](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_ops_insights.png)
+출처 · 별도 로컬 실행 · 1달러당 1,400원 가정  /  [인사팀 상세](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_team_detail.png)  /  [관리자 화면](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_ops_insights.png)
 
-동시 요청은 미리 잡아 둔 비용 때문에 잔액이 남아도 거절될 수 있습니다. 그림 12의 인사팀은 30건 중 12건에 답했고 18건은 예산 한도에서 멈췄습니다. 사용액은 11.68원, 잔액은 2.32원입니다. 질문 원문과 작성자 이름은 보이지 않습니다. 영상은 따로 실행해 건수와 금액이 다릅니다.
+인사팀이 동시에 보낸 30건 중 12건에 답했고 18건은 예산 때문에 멈췄습니다. 사용액은 11.52원, 잔액은 2.48원입니다. 처리 중인 질문의 예상 비용부터 잡아 두므로, 나중에 잔액이 남아도 요청 당시에는 거절될 수 있습니다. 영상은 별도 실행이라 건수와 금액이 다릅니다.
 
 확인 자료 · [시연 프로그램](https://github.com/Suya020504/modelport-lite/blob/main/scripts/verify_request_path.py)  /  [호출 횟수](https://github.com/Suya020504/modelport-lite/blob/main/evidence/request_path_local.log)  /  [월별 집계](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/store.py)  /  [화면 검증](https://github.com/Suya020504/modelport-lite/blob/main/evidence/seed_design_dom_audit.json)
 
@@ -618,9 +618,9 @@ python scripts/verify_request_path.py
 python scripts/run_live_local.py --demo
 ```
 
-1. `http://127.0.0.1:8000/`에서 **같은 질문 두 번 보내기**를 눌러 첫 요청과 두 번째 요청의 응답 시간과 비용을 비교합니다.
-2. **개인정보 차단 확인**과 **예산 한도 확인**을 누릅니다. **이전 결과**로 돌아가 차단된 단계를 비교합니다.
-3. **운영 분석**에서 이번 달과 이번 체험을 구분합니다. **접속 설정**에 시연용 관리자 키를 입력하면 전체 부서가 보입니다. **운영비를 더해도 이득일까요?**를 열어 월 1만 건과 비교합니다.
+1. `http://127.0.0.1:8000/`의 **대시보드**에서 부서별 사용액과 답변 수를 비교합니다. 실습 예시 161건은 미리 측정한 값입니다. 부서 이름을 누르면 잔액과 차단 이유가 표시됩니다.
+2. **기능 시연**에서 같은 질문을 두 번 보내고, 개인정보와 예산 한도 예시를 실행합니다. **대시보드 → 이번 시연**에서 이 페이지에서 보낸 질문만 봅니다.
+3. **설정**에 시연용 관리자 키를 입력하고 연결하면 **이번 달**에서 전체 부서를 봅니다. **비용 비교**에서는 월 1만 건과 110만 건의 도입 비용을 비교합니다.
 
 ### Terraform을 다시 실행할 때
 

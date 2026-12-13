@@ -39,6 +39,12 @@
       1366,
       1440
     ],
+    "example": {
+      "requests": 161,
+      "served": 149,
+      "blocked": 12,
+      "posts_on_open": 0
+    },
     "control": [
       "empty",
       "two calls",
@@ -65,8 +71,8 @@
     "captured_hr": {
       "served": 12,
       "budget_blocked": 18,
-      "spent": "11.68원",
-      "remaining": "2.32원"
+      "spent": "11.52원",
+      "remaining": "2.48원"
     },
     "nested_result_scroll": false
   },
@@ -108,6 +114,80 @@
     }
   },
   "after_v7_seed": {
+    "dashboard_light": {
+      "unique_colors_count": 11,
+      "unique_colors": [
+        "rgb(0, 116, 95)",
+        "rgb(120, 88, 6)",
+        "rgb(19, 95, 205)",
+        "rgb(202, 29, 19)",
+        "rgb(220, 222, 227)",
+        "rgb(239, 246, 255)",
+        "rgb(243, 244, 245)",
+        "rgb(253, 240, 240)",
+        "rgb(255, 255, 255)",
+        "rgb(26, 28, 32)",
+        "rgb(85, 93, 109)"
+      ],
+      "unique_font_sizes_count": 7,
+      "unique_font_sizes": [
+        "11px",
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "20px",
+        "24px"
+      ],
+      "unique_font_families": [
+        "\"Pretendard Variable\""
+      ],
+      "unique_radii_count": 4,
+      "unique_radii": [
+        "4px",
+        "8px",
+        "12px",
+        "9999px"
+      ],
+      "inline_style_attrs": 0
+    },
+    "dashboard_dark": {
+      "unique_colors_count": 11,
+      "unique_colors": [
+        "rgb(14, 16, 20)",
+        "rgb(176, 179, 186)",
+        "rgb(218, 177, 86)",
+        "rgb(22, 23, 27)",
+        "rgb(243, 244, 245)",
+        "rgb(255, 110, 96)",
+        "rgb(30, 51, 82)",
+        "rgb(43, 46, 53)",
+        "rgb(50, 35, 35)",
+        "rgb(53, 206, 154)",
+        "rgb(65, 162, 249)"
+      ],
+      "unique_font_sizes_count": 7,
+      "unique_font_sizes": [
+        "11px",
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "20px",
+        "24px"
+      ],
+      "unique_font_families": [
+        "\"Pretendard Variable\""
+      ],
+      "unique_radii_count": 4,
+      "unique_radii": [
+        "4px",
+        "8px",
+        "12px",
+        "9999px"
+      ],
+      "inline_style_attrs": 0
+    },
     "tab1_control_light": {
       "unique_colors_count": 12,
       "unique_colors": [
@@ -185,14 +265,15 @@
       "inline_style_attrs": 0
     },
     "tab2_ops_insights_light": {
-      "unique_colors_count": 10,
+      "unique_colors_count": 11,
       "unique_colors": [
+        "rgb(0, 116, 95)",
+        "rgb(120, 88, 6)",
         "rgb(19, 95, 205)",
         "rgb(202, 29, 19)",
         "rgb(220, 222, 227)",
         "rgb(239, 246, 255)",
         "rgb(243, 244, 245)",
-        "rgb(247, 248, 249)",
         "rgb(253, 240, 240)",
         "rgb(255, 255, 255)",
         "rgb(26, 28, 32)",
@@ -209,7 +290,6 @@
         "24px"
       ],
       "unique_font_families": [
-        "\"JetBrains Mono\"",
         "\"Pretendard Variable\""
       ],
       "unique_radii_count": 4,
@@ -222,10 +302,11 @@
       "inline_style_attrs": 0
     },
     "tab2_ops_insights_dark": {
-      "unique_colors_count": 10,
+      "unique_colors_count": 12,
       "unique_colors": [
         "rgb(14, 16, 20)",
         "rgb(176, 179, 186)",
+        "rgb(218, 177, 86)",
         "rgb(22, 23, 27)",
         "rgb(243, 244, 245)",
         "rgb(255, 110, 96)",
@@ -233,6 +314,7 @@
         "rgb(30, 51, 82)",
         "rgb(43, 46, 53)",
         "rgb(50, 35, 35)",
+        "rgb(53, 206, 154)",
         "rgb(65, 162, 249)"
       ],
       "unique_font_sizes_count": 7,
@@ -246,7 +328,6 @@
         "24px"
       ],
       "unique_font_families": [
-        "\"JetBrains Mono\"",
         "\"Pretendard Variable\""
       ],
       "unique_radii_count": 4,

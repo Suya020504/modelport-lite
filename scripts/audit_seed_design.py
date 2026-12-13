@@ -6,16 +6,15 @@ Implements the quantitative browser computed-style audit methodology:
    - Strict Hash CSP (`default-src 'none'`), 0 CSP errors, 0 page errors, 0 inline `style=""` attributes,
      and 0 external network requests.
    - Inline field-level validation (`#prompt-error`, `aria-invalid="true"`) preserving user state.
-   - Tab 1 (`AI 요청`) live scenarios: Cache MISS->HIT, PII + Full-width 422 block, 30-cell Race Matrix.
-   - Tab 2 (`운영 분석`) 3 Pillars: Operational Briefing (`/v1/ops/briefing`), Cited Second Brain
-     (`/v1/brain/entries`), and Workflow Standardization Recommender (`/v1/recommendations/workflows`) ->
-     1-click apply into Tab 1 -> execution with `X-Workflow-ID` -> transition to `실측 표본 1건`.
-3. Runs the exact DOM computed-style counter across all visible elements in BOTH tabs and BOTH themes
+   - Dashboard: non-billable sample, department comparison, response breakdown and access change.
+   - Cost comparison: both more expensive and less expensive adoption scenarios.
+   - Demo: six scenarios, treatment of repeated prompts, and measured workflow execution.
+3. Runs the exact DOM computed-style counter across the dashboard and the scenario workspace in both themes
    (Light & Dark), asserting:
    - `unique_colors_count <= 12` (down from 26 Light / 27 Dark in v6)
    - `unique_font_sizes_count <= 7` (down from 12 in v6, zero half-pixel sizes)
    - `unique_radii_count <= 4` (down from 6 in v6)
-4. Saves `evidence/seed_design_dom_audit.json` and refreshes 3 high-DPI console screenshots in `evidence/`.
+4. Saves `evidence/seed_design_dom_audit.json` and refreshes high-DPI console screenshots in `evidence/`.
 """
 
 from __future__ import annotations
@@ -194,7 +193,6 @@ def _assert_dashboard_fits(page: Page, state: str) -> None:
           for (const el of document.querySelectorAll('body *:not(svg *)')) {
             const r = el.getBoundingClientRect();
             if (!r.height || !r.width || el.closest('.sr-only') || el.closest('svg')) continue;
-            if (el.matches('.team-data thead') && innerWidth <= 700) continue; // visually hidden; mobile row labels
             const cs = getComputedStyle(el);
             if (cs.visibility === "hidden") continue;
             const label = el.id || el.classList[0] || el.tagName;
@@ -222,17 +220,22 @@ def _assert_dashboard_fits(page: Page, state: str) -> None:
 
 
 def _check_usage_comparison(page: Page) -> None:
-    page.click("#cost-check > summary")
+    page.click("#tab-cost")
+    _assert_dashboard_fits(page, "cost")
     assert "2,126,068원" in page.inner_text("#cost-title")
+    page.click("#adv-drawer > summary")
     page.select_option("#currency", "usd")
+    page.click("#close-access")
     assert "$1,518.62" in page.inner_text("#cost-title")
     page.click("#cost-small-use")
     assert "$186.36" in page.inner_text("#cost-title") and "추가 부담" in page.inner_text("#cost-title")
     page.fill("#cost-reuse", "105")
     assert page.is_visible("#calc-problem") and page.is_hidden("#cost-output")
     page.click("#cost-reset")
+    page.click("#adv-drawer > summary")
     page.select_option("#currency", "krw")
-    page.click("#cost-check > summary")
+    page.click("#close-access")
+    page.click("#tab-ops")
 
 
 def _check_mock_admin_actions(page: Page) -> None:
@@ -262,8 +265,10 @@ def _check_mock_admin_actions(page: Page) -> None:
 def _check_late_diagnosis(page: Page) -> None:
     """Hold an otherwise successful diagnosis until the operator has disconnected."""
     page.click("#tab-ops")
-    page.wait_for_selector("#dept-grid tr:nth-child(4)")
-    page.click("#admin-tools > summary")
+    page.click("#scope-month")
+    page.wait_for_selector("#dept-grid .rank-row:nth-child(4)")
+    page.locator("#management-tools").evaluate("el => el.open = true")
+    page.locator("#admin-tools").evaluate("el => el.open = true")
     held = []
     page.route("**/admin/agent/diagnose", lambda route: held.append(route))
     with page.expect_request("**/admin/agent/diagnose"):
@@ -274,9 +279,9 @@ def _check_late_diagnosis(page: Page) -> None:
         status=200,
         json={"status": "completed", "diagnosis": "DELAYED_SAMPLE", "usage": {}, "tools_called": []},
     )
-    page.wait_for_selector("#dept-grid tr:first-child [data-drill]")
+    page.wait_for_selector("#dept-grid [data-drill]")
     page.wait_for_timeout(150)
-    assert page.locator("#dept-grid tr").count() == 1
+    assert page.locator("#dept-grid [data-drill]").count() == 1
     assert page.is_hidden("#agent-out") and "DELAYED_SAMPLE" not in page.text_content("#agent-diag")
     assert page.is_hidden("#hitl-gate")
     page.unroute("**/admin/agent/diagnose")
@@ -353,25 +358,70 @@ def main() -> None:
                     else None,
                 )
 
+                startup_sends = []
+                page.on("request", lambda req: startup_sends.append(req.method) if req.method == "POST" else None)
                 resp = page.goto(base_url + "/", wait_until="networkidle")
                 assert resp is not None and resp.status == 200
                 csp_header = resp.headers.get("content-security-policy", "")
                 assert "default-src 'none'" in csp_header and "unsafe-inline" not in csp_header
-
-                # Connect Admin Key so full fleet ledger, briefing, and HITL agent are live
+                # A fresh mock instance starts on an honest non-billable example.
+                evidence_dir = REPO_ROOT / "evidence"
+                assert page.is_visible("#view-ops") and not page.is_visible("#prompt")
+                assert page.locator("#scope-sample").get_attribute("aria-pressed") == "true"
+                assert page.inner_text("#total-served") == "149건"
+                assert page.inner_text("#total-cost") == "43.06원"
+                assert page.inner_text("#total-avoided") == "17.78원"
+                assert page.inner_text("#total-guard") == "12건"
+                assert page.inner_text("#outcome-count") == "161건"
+                assert page.locator("#outcome-list b").all_text_contents() == ["104건", "45건", "7건", "5건"]
+                assert page.locator("#outcome-ring circle").count() == 4
+                assert page.locator("#dept-grid .rank-name").all_text_contents() == ["개발팀", "인사팀", "마케팅팀", "재무팀"]
+                _assert_dashboard_fits(page, "dashboard-sample")
+                page.mouse.move(4, 4)
+                page.evaluate("window.scrollTo(0,0)")
+                page.screenshot(caret="initial", path=str(evidence_dir / "console_start.png"), full_page=True)
+                page.locator("#overview-board").screenshot(caret="initial", path=str(evidence_dir / "console_dashboard.png"))
+                board_light = page.evaluate(AUDIT_JS)
+                page.click("#theme-dark")
+                page.mouse.move(4, 4)
+                page.wait_for_timeout(150)
+                board_dark = page.evaluate(AUDIT_JS)
+                page.click("#theme-light")
+                page.click('[data-metric="requests_served"]')
+                assert page.locator("#dept-grid .rank-value").all_text_contents() == ["60건","44건","25건","20건"]
+                page.click('[data-metric="spent_usd"]')
+                page.click("#action-detail")
+                assert page.inner_text("#focus-team") == "인사팀 상세"
+                assert "예산 한도로 차단" in page.inner_text("#team-dialog")
+                page.keyboard.press("Escape")
+                page.click("#open-basis")
+                assert "개인 계정" in page.inner_text("#basis-dialog")
+                page.keyboard.press("Escape")
+                page.click("#scope-month")
+                page.wait_for_selector("#ops-try")
+                assert page.inner_text("#total-served") == "0건"
+                assert not page.is_visible("#analysis-layout")
+                page.click("#scope-session")
+                assert not page.is_visible("#ops-keyfigures")
+                assert page.is_visible("#ops-try")
+                page.click("#scope-sample")
+                _check_usage_comparison(page)
+                assert not startup_sends
+                # Connect the synthetic administrator for a fresh monthly view.
                 page.evaluate("document.getElementById('adv-drawer').open = true")
                 page.fill("#adminkey", admin_token)
                 page.click("#sync-btn")
                 page.wait_for_timeout(350)
                 page.evaluate("document.getElementById('adv-drawer').open = false")
-
+                page.wait_for_selector('#scope-month[aria-pressed="true"]')
+                page.click("#tab-control")
                 # 1. Test empty-prompt inline field error validation (must preserve state, no crash)
                 page.fill("#prompt", "   ")
                 page.click("#send")
                 assert page.is_visible("#prompt-error")
                 assert page.get_attribute("#prompt", "aria-invalid") == "true"
 
-                # 2. Run real scenarios on Tab 1 and explicitly assert on every scenario's rendered proof!
+                # 2. Run real scenarios in the demo tab and explicitly assert on every scenario's rendered proof!
                 # Inspecting a stage must never dispatch a demo or change the ledger.
                 page.fill("#prompt", "분기 보고서의 핵심 내용을 요약해 줘.")
                 for step in page.locator(".step-btn").all():
@@ -381,15 +431,18 @@ def main() -> None:
                 assert not page.locator("#log .feed-card").count()
                 _assert_dashboard_fits(page, "empty")
                 page.evaluate("window.scrollTo(0,0)")
-                page.screenshot(caret="initial", path=str(REPO_ROOT / "evidence" / "console_start.png"))
                 page.click("#empty-tour-btn")
                 page.wait_for_selector("#log .compare-time")
                 feed_after_cache = page.locator("#log").inner_text()
                 assert "저장된 답변을 다시 사용했습니다" in feed_after_cache
                 assert page.locator(".pair-card .compare-cost").last.inner_text() == "0원"
+                page.click("#adv-drawer > summary")
                 page.select_option("#currency", "usd")
+                page.click("#close-access")
                 assert page.locator(".pair-card .compare-cost").last.inner_text() == "$0"
+                page.click("#adv-drawer > summary")
                 page.select_option("#currency", "krw")
+                page.click("#close-access")
                 assert page.locator(".pair-card .compare-row").count() == 3
                 assert page.locator(".first-call").count() == 1
                 assert page.locator("#log .compare-time svg").count() == 2
@@ -444,31 +497,34 @@ def main() -> None:
                 page.wait_for_timeout(100)
                 tab1_light = page.evaluate(AUDIT_JS)
 
-                # Switch to Dark Mode on Tab 1 -> audit & screenshot
+                # Switch to Dark Mode in the demo tab -> audit & screenshot
                 page.click("#theme-dark")
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(200)
                 tab1_dark = page.evaluate(AUDIT_JS)
                 page.screenshot(caret="initial", path=str(evidence_dir / "console_graphite_live.png"), full_page=False)
 
-                # Switch back to Light Mode -> switch to Tab 2 (Operational Insights 3 Pillars)
+                # Look at the current ledger, then apply a workflow from the demo tab.
                 page.click("#theme-light")
                 page.click("#tab-ops")
+                page.click("#scope-month")
+                page.click("#management-tools > summary")
+                page.wait_for_selector("#dept-grid [data-drill]")
                 page.wait_for_timeout(600)
-
-                # Verify Briefing, Second Brain, and Workflow cards rendered
                 assert page.locator("#briefing-list .brief-card").count() >= 1
                 assert page.locator("#brain-list .brain-card").count() >= 4
                 assert page.locator("#wf-list .wf-card").count() >= 1
 
+                page.click("#tab-control")
                 page.click("#team-tools > summary")
-                # Apply workflow template -> switches to Tab 1 -> execute with X-Workflow-ID -> return to Tab 2
+                _assert_dashboard_fits(page, "demo-tools")
                 page.click('[data-apply-wf="mkt-campaign-brief-v1"]')
                 page.wait_for_timeout(200)
                 assert page.is_visible("#wf-active-bar")
                 page.click("#send")
                 page.wait_for_selector("#send:enabled")
                 page.click("#tab-ops")
+                page.click("#scope-month")
                 page.wait_for_timeout(500)
                 wf_text = page.locator("#wf-list").text_content()
                 assert "ID 태그 요청 1건" in wf_text
@@ -476,25 +532,24 @@ def main() -> None:
                 page.evaluate("""() => document.querySelectorAll('#view-ops details').forEach(e=>e.open=true)""")
                 _assert_dashboard_fits(page, "ops-all")
                 page.evaluate("""() => document.querySelectorAll('#view-ops details').forEach(e=>e.open=false)""")
-                page.click('#dept-grid [data-drill="hr"]')
-                assert "인사팀" in page.inner_text("#focus-team")
-                assert page.locator("#dept-grid tr").count() == 4
-                captured_hr = {
-                    "served": ok_cells, "budget_blocked": blk_cells,
-                    "spent": page.locator('#dept-grid tr').filter(has_text="인사팀").locator("td").last.inner_text(),
-                    "remaining": page.locator('#focus-budget strong').inner_text(),
-                }
-                _check_usage_comparison(page)
-                page.locator("#analysis-layout").evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
-                assert page.locator("#analysis-layout").evaluate(
-                    "el => el.getBoundingClientRect().top > document.querySelector('header').getBoundingClientRect().bottom"
-                )
-                page.locator("#analysis-layout").screenshot(caret="initial", path=str(evidence_dir / "console_team_detail.png"))
-                page.evaluate("window.scrollTo(0, 0); document.documentElement.setAttribute('data-capture', 'full')")
-                page.wait_for_timeout(100)
+                page.evaluate("window.scrollTo(0, 0)")
+                page.mouse.move(4, 4)
+                page.wait_for_timeout(160)
+                assert page.locator("#dept-grid [data-drill]").count() == 4
                 tab2_light = page.evaluate(AUDIT_JS)
                 page.screenshot(caret="initial", path=str(evidence_dir / "console_ops_insights.png"), full_page=True)
-                page.evaluate("document.documentElement.removeAttribute('data-capture')")
+                page.locator("#overview-board").screenshot(caret="initial", path=str(evidence_dir / "console_month.png"))
+                page.click('#dept-grid [data-drill="hr"]')
+                page.wait_for_selector("#team-dialog[open]")
+                assert "인사팀" in page.inner_text("#focus-team")
+                captured_hr = {
+                    "served": ok_cells, "budget_blocked": blk_cells,
+                    "spent": page.locator('#dept-grid [data-drill="hr"] .rank-value').inner_text(),
+                    "remaining": page.locator('#focus-budget strong').inner_text(),
+                }
+                assert page.locator("#team-dialog .analysis-line").filter(has_text="받은 답변").locator("strong").inner_text() == f"{ok_cells}건"
+                page.locator("#team-dialog").screenshot(caret="initial", path=str(evidence_dir / "console_team_detail.png"))
+                page.keyboard.press("Escape")
 
                 page.click("#theme-dark")
                 page.wait_for_timeout(250)
@@ -509,8 +564,10 @@ def main() -> None:
             srv_f.should_exit = True
             srv_s.should_exit = True
 
-    # Enforce strict SEED v3 thresholds across all 4 states
+    # Enforce strict SEED v3 thresholds across all dashboard and scenario states
     for state_name, audit in [
+        ("dashboard_light", board_light),
+        ("dashboard_dark", board_dark),
         ("after_tab1_light", tab1_light),
         ("after_tab1_dark", tab1_dark),
         ("after_tab2_light", tab2_light),
@@ -538,6 +595,7 @@ def main() -> None:
         "motion_checks": motion_checks,
         "usage_checks": {
             "widths": list(LAYOUT_WIDTHS),
+            "example": {"requests": 161, "served": 149, "blocked": 12, "posts_on_open": 0},
             "control": ["empty", "two calls", "four cards with both input drawers open", "oldest result and details"],
             "operations": ["all panels open", "team drilldown", "two cost scenarios", "invalid ratio"],
             "clipped_content": 0,
@@ -551,6 +609,8 @@ def main() -> None:
         "external_requests": 0,
         "baseline_v6_before_seed": BASELINE_V6,
         "after_v7_seed": {
+            "dashboard_light": board_light,
+            "dashboard_dark": board_dark,
             "tab1_control_light": tab1_light,
             "tab1_control_dark": tab1_dark,
             "tab2_ops_insights_light": tab2_light,
