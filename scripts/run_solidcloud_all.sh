@@ -13,7 +13,7 @@
 #   3. Smoke & PG16 replication check + W01 curl -w CSV + W02 4-step diag + W05 cache MISS vs HIT
 #   4. W13 k6 Baseline vs Improved + Open-Model (MODE=open) + W12/W13 cgroup v2 CPU Throttling Lab + 5-VM Peak Table
 #   5. S1 Before (single-edge HTTP 000) + S1 After SIMULTANEOUS Peak Load + Full edge-app-1 Halt + Frontier 503 + Redis BYPASS
-#   6. S4 Security Incident Drill (k6 s4_attack.js 85s) + Prometheus PENDING->FIRING transitions + DB/Redis 0-prompt + Egress
+#   6. S4 Security Incident Drill (k6 s4_attack.js 85s) + Prometheus PENDING->FIRING transitions + DB/Redis 0-prompt
 #   7. Live Grafana 29-panel screenshot capture over VPN (Chrome Playwright)
 #   8. W14 Backup/Restore (RPO/RTO + tamper exit 2) + Destructive PG16 Primary Halt -> Standby pg_promote() -> Auto-Failover Write RTO
 
@@ -471,7 +471,7 @@ scp "${SSH_OPTS[@]}" -P 2204 "ubuntu@${NAT_IP}:/tmp/s1_curl_probe.log" "${EV_DIR
 scp "${SSH_OPTS[@]}" -P 2204 "ubuntu@${NAT_IP}:/tmp/k6-out/s1_simultaneous_k6.json" "${EV_DIR}/s1_simultaneous_k6.json"
 
 # ------------------------------------------------------------------------------
-# 6. S4 Clean Security Drill (85s) + Prometheus PENDING->FIRING + Zero-Raw-Prompt + Egress
+# 6. S4 Clean Security Drill (85s) + Prometheus PENDING->FIRING + Zero-Raw-Prompt
 # ------------------------------------------------------------------------------
 echo "[6/8] Running S4 Security Incident Drill (85s) + 120s Prometheus PENDING->FIRING Poller ..."
 ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "nohup python3 - <<'PYEOF' > /tmp/s4_alert_transitions.log 2>&1 &
@@ -500,6 +500,7 @@ for _ in range(42):
     time.sleep(3)
 PYEOF"
 
+S4_FROM=$(python3 -c 'from datetime import datetime, timezone; print(datetime.now(timezone.utc).isoformat())')
 ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "
   docker run --rm --network host \
     -v /opt/modelport/tests/load:/scripts:ro \
@@ -509,6 +510,7 @@ ssh "${SSH_OPTS[@]}" -p 2204 "ubuntu@${NAT_IP}" "
     -e DURATION=85 \
     grafana/k6:0.53.0 run /scripts/s4_attack.js || true
 " | tee "${EV_DIR}/s4_attack_output.log"
+S4_UNTIL=$(python3 -c 'from datetime import datetime, timezone; print(datetime.now(timezone.utc).isoformat())')
 
 echo "[6/8] Waiting 40s for Prometheus alert poller to capture FIRING states cleanly ..."
 sleep 42
@@ -516,23 +518,20 @@ scp "${SSH_OPTS[@]}" -P 2204 "ubuntu@${NAT_IP}:/tmp/s4_alert_transitions.log" "$
 cat "${EV_DIR}/s4_alert_transitions.log"
 
 {
-  echo "# ModelPort Lite S4 Zero-Raw-Prompt & Egress Enforcement Proof"
+  echo "# S4 audit totals, observation-window breakdown and Redis checks"
   echo "captured_utc=$(date -u +%FT%TZ)"
-  echo "--- PostgreSQL audit_logs schema (no prompt column) & PII summary ---"
+  echo "--- Full ledger, then bounded UTC interval [${S4_FROM}, ${S4_UNTIL}) including SSH launch time ---"
   ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "
     docker exec modelport-data-postgres-1 psql -U modelport -d modelport -c '\\d audit_logs'
     docker exec modelport-data-postgres-1 psql -U modelport -d modelport -c \"SELECT dept_id, status_code, pii_type, count(*) FROM audit_logs GROUP BY 1,2,3 ORDER BY 1,2;\"
+    docker exec modelport-data-postgres-1 psql -U modelport -d modelport -c \"SELECT dept_id, status_code, pii_type, count(*) FROM audit_logs WHERE ts >= '${S4_FROM}' AND ts < '${S4_UNTIL}' GROUP BY 1,2,3 ORDER BY 1,2;\"
   "
   echo "--- Redis key pattern check (SHA-256 hashed keys only, 0 PII strings) ---"
   ssh "${SSH_OPTS[@]}" -p 2203 "ubuntu@${NAT_IP}" "
     docker exec modelport-data-redis-1 sh -c 'redis-cli --no-auth-warning --scan --pattern \"mp:*\" | head -n 10'
     docker exec modelport-data-redis-1 sh -c 'redis-cli --no-auth-warning --scan | xargs -r -n1 redis-cli --no-auth-warning GET | grep -cE \"900101-1234567|4111-1111|010-1234-5678|leak.test\" || true'
   "
-  echo "--- Egress Firewall enforcement (allowed HTTPS 443 vs blocked TCP 25 SMTP) ---"
-  ssh "${SSH_OPTS[@]}" -p 2201 "ubuntu@${NAT_IP}" "
-    curl -sI --connect-timeout 4 https://github.com | head -n 1 || echo 'HTTPS_443_CHECK'
-    if timeout 4 bash -c '</dev/tcp/1.1.1.1/25' 2>/dev/null; then echo 'UNEXPECTED_PORT_25_OPEN'; else echo 'BLOCKED_OK: TCP 25 egress dropped by CloudStack egress firewall'; fi
-  "
+  echo "Egress: see terraform/network.tf and policy tests. No remote port probes."
 } | tee "${EV_DIR}/s4_db_zero_raw_prompt.log"
 
 # ------------------------------------------------------------------------------

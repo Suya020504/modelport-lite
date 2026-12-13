@@ -1,0 +1,33 @@
+{
+  "scope": "two isolated mock apply and teardown cycles; not real cloud provisioning",
+  "rounds": [
+    {
+      "terraform": "1.17.2",
+      "provider": "mock",
+      "managed": 11,
+      "vms": 5,
+      "mappings": 8,
+      "resource_names_sha256": "9b09884d249f1aaeb750c1ebb8a6bce6d7192e0ecf945a5c40e3a106f9c735b9",
+      "test_file_progress": [
+        "starting",
+        "teardown",
+        "complete"
+      ],
+      "result": "pass"
+    },
+    {
+      "terraform": "1.17.2",
+      "provider": "mock",
+      "managed": 11,
+      "vms": 5,
+      "mappings": 8,
+      "resource_names_sha256": "9b09884d249f1aaeb750c1ebb8a6bce6d7192e0ecf945a5c40e3a106f9c735b9",
+      "test_file_progress": [
+        "starting",
+        "teardown",
+        "complete"
+      ],
+      "result": "pass"
+    }
+  ]
+}

@@ -137,7 +137,7 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
                 f'<img src="{html.escape(image.as_uri())}" alt="{html.escape(plate[1])}"></section>'
             )
             continue
-        density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18, 19, 20, 21, 27, 28} else ""
+        density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18, 19, 20, 21, 27, 28, 29} else ""
         contents = _render_page(section, base_dir, number)
         pages.append(f'<section class="page{density}" data-page="{number}">{contents}</section>')
     return "\n".join(pages)
@@ -990,6 +990,10 @@ div.tbl-wrap[data-table="24"] th:nth-child(2) { width: 32%; }
 div.tbl-wrap[data-table="26"] th:first-child { width: 23%; }
 div.tbl-wrap[data-table="26"] th:nth-child(2) { width: 18%; }
 section.page[data-page="27"] td, section.page[data-page="28"] td { word-break: keep-all; }
+div.tbl-wrap[data-table="27"] th:first-child { width: 19%; }
+div.tbl-wrap[data-table="27"] th:nth-child(2) { width: 28%; }
+div.tbl-wrap[data-table="27"] th:nth-child(3) { width: 24%; }
+figure.fig img[src*="five-minute-window"] { max-height: 50mm; }
 a { text-underline-offset: .2em; }
 @page atlas {
   size: A4 landscape;

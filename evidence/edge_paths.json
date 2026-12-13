@@ -1,0 +1,253 @@
+{
+  "measured_utc": "2026-12-13T20:42:58+00:00",
+  "scope": "loopback, no listener at A, gateway B healthy, primary returns 503, secondary available",
+  "connect_timeout_s": 0.4,
+  "cache_enabled": false,
+  "concurrency": 1,
+  "fixed_successes": 0,
+  "two_paths_successes": 20,
+  "primary_attempts": 20,
+  "secondary_attempts": 20,
+  "samples": [
+    {
+      "pair": 1,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 412.62
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 438.41
+      }
+    },
+    {
+      "pair": 2,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 436.17
+      },
+      "fixed": {
+        "http": null,
+        "ms": 413.3
+      }
+    },
+    {
+      "pair": 3,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 406.49
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 439.14
+      }
+    },
+    {
+      "pair": 4,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 448.48
+      },
+      "fixed": {
+        "http": null,
+        "ms": 410.85
+      }
+    },
+    {
+      "pair": 5,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 401.55
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 442.02
+      }
+    },
+    {
+      "pair": 6,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 448.17
+      },
+      "fixed": {
+        "http": null,
+        "ms": 412.51
+      }
+    },
+    {
+      "pair": 7,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 405.06
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 441.85
+      }
+    },
+    {
+      "pair": 8,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 449.02
+      },
+      "fixed": {
+        "http": null,
+        "ms": 414.43
+      }
+    },
+    {
+      "pair": 9,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 407.17
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 443.08
+      }
+    },
+    {
+      "pair": 10,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 448.73
+      },
+      "fixed": {
+        "http": null,
+        "ms": 400.59
+      }
+    },
+    {
+      "pair": 11,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 405.0
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 443.1
+      }
+    },
+    {
+      "pair": 12,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 446.32
+      },
+      "fixed": {
+        "http": null,
+        "ms": 414.66
+      }
+    },
+    {
+      "pair": 13,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 405.37
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 442.09
+      }
+    },
+    {
+      "pair": 14,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 449.79
+      },
+      "fixed": {
+        "http": null,
+        "ms": 414.88
+      }
+    },
+    {
+      "pair": 15,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 404.34
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 445.78
+      }
+    },
+    {
+      "pair": 16,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 451.11
+      },
+      "fixed": {
+        "http": null,
+        "ms": 411.36
+      }
+    },
+    {
+      "pair": 17,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 403.94
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 439.76
+      }
+    },
+    {
+      "pair": 18,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 445.42
+      },
+      "fixed": {
+        "http": null,
+        "ms": 401.35
+      }
+    },
+    {
+      "pair": 19,
+      "order": "A first",
+      "fixed": {
+        "http": null,
+        "ms": 402.23
+      },
+      "two_paths": {
+        "http": 200,
+        "ms": 443.34
+      }
+    },
+    {
+      "pair": 20,
+      "order": "AB first",
+      "two_paths": {
+        "http": 200,
+        "ms": 450.58
+      },
+      "fixed": {
+        "http": null,
+        "ms": 411.67
+      }
+    }
+  ]
+}

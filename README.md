@@ -17,7 +17,7 @@
 
 첫 화면의 **18개 사례**는 저장한 모의 시험 결과입니다. 부서별 비교는 별도 실습 161건을 보여줍니다. 직접 요청을 보내거나 다른 컴퓨터에서 재측정하려면 아래 실행 방법을 사용하세요.
 
-[보고서 원고](docs/REPORT.md) · [시연 영상 1분 6초](docs/demo.mp4) · [실험 조건과 재현 방법](docs/VERIFICATION.md) · [AI 활용과 오류 수정](ai-log.md) · [자동 검사](https://github.com/Suya020504/modelport-lite/actions)
+[보고서 원고](docs/REPORT.md) · [시연 영상 1분 6초](docs/demo.mp4) · [29개 평가 근거](docs/ASSESSMENT.md) · [실험 조건과 재현 방법](docs/VERIFICATION.md) · [AI 활용과 오류 수정](ai-log.md) · [자동 검사](https://github.com/Suya020504/modelport-lite/actions)
 
 **공개 저장소** [github.com/Suya020504/modelport-lite](https://github.com/Suya020504/modelport-lite)
 
