@@ -2,11 +2,11 @@
 
 **우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?** · 단국대학교 2026학년도 2학기 인프라 설계 및 구축
 
-Suya AI Desk는 연결한 회사 앱의 AI 사용량과 비용을 부서별로 보여 줍니다. 관리자는 어느 팀이 얼마를 썼고, 어떤 질문을 이전 답변으로 처리했으며, 몇 건이 전송 전에 멈췄는지 비교합니다. 개인용 ChatGPT 대화나 첨부 파일은 조회할 수 없습니다.
+Suya AI Desk는 회사 앱을 통해 들어온 질문의 토큰 수와 사용료를 부서별로 집계합니다. 회사 계정의 공급사 비용을 연결하면 이미지 생성, 검색, 파일 저장 항목도 확인할 수 있습니다. 두 자료는 겹칠 수 있어 더하지 않습니다. 개인용 채팅이나 문서 원문은 조회하지 않습니다.
 
 **공개 저장소** [github.com/Suya020504/modelport-lite](https://github.com/Suya020504/modelport-lite)
 
-[보고서 PDF](docs/REPORT.pdf) · [같은 원고의 Markdown](docs/REPORT.md) · [1분 시연 영상](docs/demo.mp4) · [자동 검사](https://github.com/Suya020504/modelport-lite/actions) · [AI 활용과 검증](ai-log.md)
+[보고서 PDF](docs/REPORT.pdf) · [같은 원고의 Markdown](docs/REPORT.md) · [1분 6초 시연 영상](docs/demo.mp4) · [자동 검사](https://github.com/Suya020504/modelport-lite/actions) · [AI 활용과 검증](ai-log.md) · [토큰과 공급사 비용 연동](docs/METERING.md)
 
 ![부서별 AI 사용액과 질문 처리 결과를 보여 주는 운영 대시보드](evidence/console_start.png)
 
@@ -14,15 +14,15 @@ Suya AI Desk는 연결한 회사 앱의 AI 사용량과 비용을 부서별로 �
 
 ## 바로 실행하기
 
-Python 3.12 또는 3.13 환경에서 압축을 푼 학번 폴더나 저장소 루트로 이동합니다. 필요한 패키지를 설치한 뒤 아래 명령으로 시연할 수 있습니다. 유료 모델이나 학교 클라우드에 접속하지 않습니다.
+Python 3.12 또는 3.13 환경에서 압축을 푼 학번 폴더나 저장소 루트로 이동합니다. 아래 명령은 모의 AI 두 대를 로컬에서 실행하고, 공개 환율 API에 달러·원화 통화쌍만 조회합니다. 유료 모델이나 회사 계정에는 연결하지 않습니다.
 
 ```bash
 python -m pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
-python scripts/run_live_local.py --demo
+python scripts/run_live_local.py --demo --live-fx
 ```
 
-1. [대시보드](http://127.0.0.1:8000/)에서 **사용액**과 **답변 수**를 바꿔 부서 순위를 비교합니다. **인사팀**을 누르면 남은 예산과 차단 사유가 열립니다. 첫 실습 예시는 가상 부서 4곳의 질문 161건을 별도 실행한 기록입니다. 화면을 열어도 요청이나 비용이 발생하지 않습니다.
-2. **이번 달**은 인증한 부서의 기록입니다. 전체 부서는 **설정**에서 터미널에 표시된 시연용 관리자 키를 입력해 연결합니다. 원화 예시는 1달러당 1,400원을 가정했습니다. 설정에서 달러로 전환할 수 있습니다.
+1. [대시보드](http://127.0.0.1:8000/)에서 **사용액**, **토큰**, **답변 수**를 바꿔 부서별로 비교합니다. **요금 내역**을 열면 입력과 출력 토큰, 환율과 기준일이 보입니다. 실습 예시 161건은 미리 측정한 결과입니다.
+2. **이번 달**은 접속한 부서의 기록입니다. 실습용 관리자 키를 설정에 입력하면 네 부서를 봅니다. 인터넷이 없을 때는 `--live-fx`를 빼면 됩니다. 오프라인 실습 화면은 1달러당 1,400원으로 고정합니다. 동영상에서는 공개 기준환율을 조회했습니다.
 3. **비용 비교**에서 **월 1만 건과 비교**를 누릅니다. 사용량이 적으면 아낀 금액보다 별도 서버 운영비가 더 커집니다. 시뮬레이션은 실제 사용 기록을 바꾸지 않습니다.
 4. **기능 시연**에서 같은 질문 두 번 보내기, 개인정보 차단 확인, 인사팀 예산 한도 확인을 실행합니다. **대시보드 → 이번 시연**에는 이 페이지에서 보낸 요청만 모입니다. **경로 다시 보기**는 추가 요청을 보내지 않습니다.
 
@@ -30,9 +30,17 @@ python scripts/run_live_local.py --demo
 
 로컬 시연은 SQLite와 메모리 캐시를 사용합니다. 부하와 장애 실험은 Solid Cloud의 PostgreSQL 16과 Redis 환경에서 진행했습니다. 시연용 모의 모델은 실제 업무 문서를 요약하지 않습니다. 화면에는 처리 결과, 모의 비용과 응답 시간이 표시됩니다.
 
-[실습 예시](evidence/console_dashboard.png) · [이번 달](evidence/console_ops_insights.png) · [인사팀 상세](evidence/console_team_detail.png) · [반복 질문](evidence/console_repeat_result.png) · [예산 한도](evidence/console_graphite_live.png) · [3분 시연 순서](docs/INTERVIEW_FAQ.md)
+[실습 예시](evidence/console_dashboard.png) · [이번 달](evidence/console_ops_insights.png) · [인사팀 상세](evidence/console_team_detail.png) · [반복 질문](evidence/console_repeat_result.png) · [예산 한도](evidence/console_graphite_live.png) · [3분 시연 순서](docs/INTERVIEW_FAQ.md) · [공개 환율을 적용한 화면](evidence/meter_overview_live.png)
 
 [실습 예시 재현](scripts/record_dashboard_example.py)은 모의 서버에 161건을 보내 새 답변 104건, 이전 답변 재사용 45건, 개인정보 차단 7건, 예산 차단 5건을 확인합니다. 1회 실행에서 얻은 교육용 예시입니다. 아래 다섯 요청과 학교 클라우드 실측은 각각 별도 시험입니다.
+
+## 자동 집계는 어떻게 확인하나요?
+
+- **회사 앱의 요청**은 응답을 받을 때 저장합니다. 이 창구에서 재사용한 답변, 전송 전 차단, 같은 요청의 재확인은 새 토큰으로 세지 않습니다. 화면은 15초 간격으로 갱신합니다.
+- **회사 계정의 보고서**는 운영자가 연결한 OpenAI 프로젝트와 Claude Console 워크스페이스를 5분마다 조회합니다. 문서 전용 프로젝트는 전체 비용 중 얼마인지를 따로 표시합니다. 연결 방법과 API별 시차는 [연동 안내](docs/METERING.md)에 있습니다.
+- **원화**는 활성 화면에서 1분마다 공개 환율 정보를 확인합니다. 환율 제공처의 공시 주기와 조회 주기는 다릅니다. 원래 달러 비용은 유지됩니다.
+
+[자동 집계 시험](scripts/verify_usage_sync.py)은 브라우저를 건드리지 않고 별도 앱에서 질문을 보냅니다. [공개 환율과 47토큰의 계산 결과](evidence/meter_fx_live.json)를 확인할 수 있습니다. 회사 계정과 유료 모델의 실제 내역은 사용하지 않았습니다. [공급사 형식 시험](tests/unit/test_metering.py)은 합성 응답을 사용합니다.
 
 ## 회사 앱에서 보낸 질문은 어디까지 갈까?
 

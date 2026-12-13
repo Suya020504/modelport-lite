@@ -79,6 +79,15 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     latency_ms        INTEGER       NOT NULL DEFAULT 0,
     node              VARCHAR(64)
 );
+-- Also suitable for an existing PostgreSQL database under the migration role.
+-- Existing records retain their original values and a "legacy" provenance.
+ALTER TABLE audit_logs
+    ADD COLUMN IF NOT EXISTS usage_source VARCHAR(20) NOT NULL DEFAULT 'legacy',
+    ADD COLUMN IF NOT EXISTS price_source VARCHAR(24) NOT NULL DEFAULT 'legacy',
+    ADD COLUMN IF NOT EXISTS estimated_charge_usd NUMERIC(18,9),
+    ADD COLUMN IF NOT EXISTS cached_input_tokens INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS cache_created_tokens INTEGER NOT NULL DEFAULT 0;
+
 CREATE INDEX IF NOT EXISTS audit_logs_dept_ts_idx ON audit_logs (dept_id, ts DESC);
 CREATE INDEX IF NOT EXISTS audit_logs_event_idx ON audit_logs (event_type, ts DESC);
 

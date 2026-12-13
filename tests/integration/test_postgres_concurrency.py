@@ -99,7 +99,9 @@ def test_real_postgres_20_thread_for_update_budget_invariant_as_app_role():
                     "hr",
                     Decimal("0.0022"),
                     Decimal("0.0022"),
-                    AuditRecord(rid, "hr", "completion", 200, mock_cost_usd=Decimal("0.0022")),
+                    AuditRecord(rid, "hr", "completion", 200, mock_cost_usd=Decimal("0.0022"),
+                                estimated_charge_usd=Decimal("0.0024"), prompt_tokens=700, completion_tokens=100,
+                                cached_input_tokens=200, usage_source="mock", price_source="mock"),
                     request_id=rid,
                 )
                 with lock:
@@ -125,6 +127,10 @@ def test_real_postgres_20_thread_for_update_budget_invariant_as_app_role():
         row, = store.monthly_usage("hr")["departments"]
         assert row["dept_id"] == "hr" and row["requests_served"] == 4
         assert row["spent_usd"] == 0.0088 and row["remaining_usd"] == 0.0012
+        assert row["model_calls"] == row["mock_calls"] == 4
+        assert row["input_tokens"] == 2800 and row["output_tokens"] == 400
+        assert row["total_tokens"] == 3200 and row["cached_input_tokens"] == 800
+        assert row["token_cost_usd"] == 0.0096  # Before the separate internal budget cap.
         assert len(store.monthly_usage(None)["departments"]) == 4
 
         # Least-privilege verification: modelport_app MUST NOT be allowed to DELETE audit_logs

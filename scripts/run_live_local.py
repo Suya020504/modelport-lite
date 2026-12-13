@@ -105,13 +105,14 @@ def _loopback_server(app, name: str):
             worker.join(timeout=5)
 
 
-def _run_demo(port: int = 8000) -> None:
+def _run_demo(port: int = 8000, *, live_fx: bool = False) -> None:
     import httpx
 
     from app.gateway.cache import RedisCache
     from app.gateway.config import Settings
     from app.gateway.main import create_app
     from app.mock_llm.main import MockState
+    from app.gateway.usage_sync import SyncSettings
 
     fault_token = secrets.token_urlsafe(24)
     small = MockState(model_name="mock-sllm", base_latency_ms=180, unit_price_per_1m=0.40)
@@ -122,6 +123,7 @@ def _run_demo(port: int = 8000) -> None:
     ):
         settings = Settings(
             node_name="local-demo",
+            sync=SyncSettings(fx="frankfurter" if live_fx else "offline"),
             store_backend="sqlite",
             sqlite_path=str(Path(temp_dir) / "demo.sqlite3"),
             admin_key="modelport-local-demo",  # Synthetic loopback demo only.
@@ -146,14 +148,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Suya AI Desk console locally.")
     parser.add_argument("--demo", action="store_true", help="Start an isolated, offline mock demo.")
     parser.add_argument("--demo-port", type=int, help="Loopback port for --demo (default 8000)")
+    parser.add_argument("--live-fx", action="store_true", help="Allow public USD/KRW quotes for the local demo.")
     args = parser.parse_args()
+    if args.live_fx and not args.demo:
+        parser.error("--live-fx requires --demo. For the regular gateway use METER_FX.")
     if args.demo_port is not None and not args.demo:
         parser.error("--demo-port requires --demo")
     if args.demo:
         port = args.demo_port if args.demo_port is not None else 8000
         if not 1 <= port <= 65535:
             parser.error("--demo-port must be between 1 and 65535")
-        _run_demo(port)
+        _run_demo(port, live_fx=args.live_fx)
         return
 
     loaded = _load_dotenv(REPO_ROOT / ".env")

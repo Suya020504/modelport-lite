@@ -43,7 +43,10 @@
       "requests": 161,
       "served": 149,
       "blocked": 12,
-      "posts_on_open": 0
+      "posts_on_open": 0,
+      "input_tokens": 2304,
+      "output_tokens": 7949,
+      "total_tokens": 10253
     },
     "control": [
       "empty",
@@ -69,10 +72,10 @@
       "after_rotation"
     ],
     "captured_hr": {
-      "served": 12,
-      "budget_blocked": 18,
-      "spent": "11.52원",
-      "remaining": "2.48원"
+      "served": 11,
+      "budget_blocked": 19,
+      "spent": "11.43원",
+      "remaining": "2.57원"
     },
     "nested_result_scroll": false
   },

@@ -5,6 +5,7 @@ Run (production):  uvicorn --factory gateway.main:create_app --host 0.0.0.0 --po
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -42,6 +43,7 @@ from .store import (
     money,
 )
 from .upstream import UpstreamClient, UpstreamFailed
+from .usage_sync import UsageSync
 
 log = logging.getLogger("modelport.gateway")
 
@@ -123,6 +125,7 @@ def create_app(
     cache=None,
     upstream_transport=None,
     ops_hub: OpsIntelligenceHub | None = None,
+    sync_transport=None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     if not logging.getLogger().handlers:
@@ -149,6 +152,7 @@ def create_app(
         anthropic_base_url=settings.anthropic_base_url,
         anthropic_model=settings.anthropic_model,
     )
+    usage_sync = UsageSync(settings.sync, transport=sync_transport)
     agent_controller = SREAgentController(settings)
     ops_hub = ops_hub if ops_hub is not None else OpsIntelligenceHub()
     console_html = _CONSOLE_PATH.read_text(encoding="utf-8") if _CONSOLE_PATH.exists() else "<h1>Suya AI Desk</h1>"
@@ -160,15 +164,25 @@ def create_app(
                  settings.node_name, settings.store_backend, settings.cache_enabled)
         if not settings.admin_key:
             log.warning("ADMIN_KEY not set: /admin/* endpoints are disabled")
-        yield
-        await upstream.aclose()
-        if cache is not None:
-            cache.close()
-        store.close()
+        # Reporting failures must not block serving chat requests or health checks.
+        poller = (asyncio.create_task(usage_sync.refresh_forever())
+                  if settings.sync.accounts and settings.admin_key else None)
+        try:
+            yield
+        finally:
+            if poller is not None:
+                poller.cancel()
+                await asyncio.gather(poller, return_exceptions=True)
+            await usage_sync.close()
+            await upstream.aclose()
+            if cache is not None:
+                cache.close()
+            store.close()
 
     app = FastAPI(title="Suya AI Desk AI Gateway", version=__version__, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
+    app.state.usage_sync = usage_sync
     app.state.store = store
     app.state.cache = cache
     app.state.metrics = metrics
@@ -412,16 +426,15 @@ def create_app(
                 await audit_best_effort(
                     AuditRecord(rid, dept, "cache_hit", 200, model_requested=model,
                                 model_used=hit.get("model_used"), cache_hit=True,
-                                prompt_tokens=int(hit.get("prompt_tokens", 0)),
-                                completion_tokens=int(hit.get("completion_tokens", 0)),
+                                prompt_tokens=0, completion_tokens=0,
+                                usage_source="reused", price_source="none",
                                 mock_cost_usd=Decimal(0), saved_usd=saved,
                                 latency_ms=elapsed_ms(), node=settings.node_name),
                     stage="audit_cache",
                 )
                 resp = _completion_response(
                     rid, dept, model, hit.get("model_used", model), hit.get("upstream", ""),
-                    hit.get("completion", ""), int(hit.get("prompt_tokens", 0)),
-                    int(hit.get("completion_tokens", 0)), "HIT", False, None, Decimal(0), Decimal(0),
+                    hit.get("completion", ""), 0, 0, "HIT", False, None, Decimal(0), Decimal(0),
                     settings, saved=saved,
                 )
                 if idem_claimed and idem_key:
@@ -526,9 +539,13 @@ def create_app(
 
         if result.fallback:
             metrics.fallback.labels(dept=dept).inc()
-        completion_tokens = min(result.completion_tokens, settings.max_completion_tokens)
+        # The reservation can cap the internal ledger, never the observed usage.
+        completion_tokens = result.completion_tokens
+        usage_source = "estimated" if result.estimated_usage else result.provider
         raw_calc_usd, pricing_source = settings.calculate_cost_usd(
-            result.model_used, result.upstream_name, result.prompt_tokens, completion_tokens
+            result.model_used, result.upstream_name, result.prompt_tokens, completion_tokens,
+            provider=result.provider, cached_input_tokens=result.cached_input_tokens,
+            cache_created_tokens=result.cache_created_tokens, cache_hour_tokens=result.cache_hour_tokens,
         )
         raw_actual_usd = money(raw_calc_usd)
         actual_usd = raw_actual_usd
@@ -551,6 +568,9 @@ def create_app(
                              fallback=result.fallback, prompt_tokens=result.prompt_tokens,
                              completion_tokens=completion_tokens, reserved_cost_usd=reserve_usd,
                              mock_cost_usd=actual_usd, saved_usd=saved_usd,
+                             usage_source=usage_source, price_source=pricing_source,
+                             estimated_charge_usd=raw_actual_usd, cached_input_tokens=result.cached_input_tokens,
+                             cache_created_tokens=result.cache_created_tokens,
                              latency_ms=elapsed_ms(), node=settings.node_name)
         try:
             metrics.set_budget(
@@ -560,6 +580,7 @@ def create_app(
             metrics.settlement_failures.inc()
             metrics.db_errors.labels(stage="settle").inc()
             log.error("rid=%s settlement failed; reservation held until TTL sweeper reclaims", rid)
+        metrics.token_charge.labels(dept=dept, provider=result.provider, source=pricing_source).inc(float(raw_actual_usd))
         metrics.mock_cost.labels(dept=dept, model=result.model_used).inc(float(actual_usd))
         metrics.tokens.labels(dept=dept, model=result.model_used, kind="prompt").inc(result.prompt_tokens)
         metrics.tokens.labels(dept=dept, model=result.model_used, kind="completion").inc(completion_tokens)
@@ -587,7 +608,9 @@ def create_app(
             rid, dept, model, result.model_used, result.upstream_name, clean_completion,
             result.prompt_tokens, completion_tokens, cache_state, result.fallback, result.fallback_reason,
             actual_usd, reserve_usd, settings, saved=saved_usd, policy_route=policy_route,
-            output_pii_redacted=out_pii,
+            output_pii_redacted=out_pii, estimated_charge_usd=raw_actual_usd,
+            usage_source=usage_source, price_source=pricing_source,
+            cached_input_tokens=result.cached_input_tokens, cache_created_tokens=result.cache_created_tokens,
         )
 
         if idem_claimed and idem_key:
@@ -890,6 +913,22 @@ def create_app(
             return None, _error(401, "invalid_api_key", "Invalid or revoked department API key.", rid)
         return dept_id, None
 
+    @app.get("/v1/usage/exchange")
+    async def usage_exchange(request: Request, refresh: bool = False):
+        # No caller-supplied target URLs. The pair is always USD -> KRW.
+        _, denied = await resolve_read_scope(request)
+        if denied is not None:
+            return denied
+        snapshot = await usage_sync.exchange(force=refresh)
+        return JSONResponse(snapshot, headers={"Cache-Control": "no-store"})
+
+    @app.get("/v1/usage/providers")
+    async def usage_providers(request: Request):
+        if (denied := admin_denied(request)) is not None:
+            return denied
+        report = await usage_sync.reports("fleet")
+        return JSONResponse(report, headers={"Cache-Control": "no-store"})
+
     @app.get("/v1/usage/month")
     async def monthly_usage(request: Request):
         """This month's dashboard. Only a verified administrator can read all teams."""
@@ -1051,6 +1090,11 @@ def _completion_response(
     saved: Decimal | None = None,
     policy_route: str | None = None,
     output_pii_redacted: list[str] | None = None,
+    usage_source: str = "reused",
+    price_source: str = "none",
+    estimated_charge_usd: Decimal = Decimal(0),
+    cached_input_tokens: int = 0,
+    cache_created_tokens: int = 0,
 ) -> JSONResponse:
     body = {
         "id": f"chatcmpl-{rid}",
@@ -1075,6 +1119,11 @@ def _completion_response(
             "policy_routed": policy_route,
             "output_pii_redacted": output_pii_redacted or [],
             "mock_cost_usd": float(cost),
+            "token_cost_usd": float(estimated_charge_usd),
+            "price_source": price_source,
+            "usage_source": usage_source,
+            "cached_input_tokens": cached_input_tokens,
+            "cache_created_tokens": cache_created_tokens,
             "reserved_cost_usd": float(reserved),
             "mock_saved_usd": float(saved) if saved is not None else 0.0,
             "policy_ver": settings.policy_ver,

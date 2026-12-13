@@ -13,6 +13,8 @@ import socket
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from .usage_sync import SyncSettings
+
 log = logging.getLogger("modelport.config")
 
 # Mock pricing table (explicitly SYNTHETIC — SPEC.md 3, Step 4).
@@ -70,6 +72,7 @@ class Settings:
     redis_breaker_s: float = 5.0
 
     # Upstream models ("mock" = deterministic 0-cost default; "live" = OpenAI frontier + Anthropic sLLM)
+    sync: SyncSettings = field(default_factory=SyncSettings, repr=False)
     upstream_mode: str = "mock"
     mock_frontier_url: str = "http://mock-frontier:8001"
     mock_sllm_url: str = "http://mock-sllm:8002"
@@ -108,15 +111,22 @@ class Settings:
         upstream_name: str,
         prompt_tokens: int,
         completion_tokens: int,
+        *,
+        provider: str | None = None,
+        cached_input_tokens: int = 0,
+        cache_created_tokens: int = 0,
+        cache_hour_tokens: int = 0,
     ) -> tuple[Decimal, str]:
         """Return (cost_usd, pricing_source). Uses open-source genai-prices in live mode when available."""
         if self.upstream_mode == "live":
             try:
                 from genai_prices import Usage, calc_price
 
-                provider = "openai" if model_tier == "frontier" else "anthropic"
+                provider = provider or ("openai" if model_tier == "frontier" else "anthropic")
                 calc = calc_price(
-                    Usage(input_tokens=prompt_tokens, output_tokens=completion_tokens),
+                    Usage(input_tokens=prompt_tokens, output_tokens=completion_tokens,
+                          cache_read_tokens=cached_input_tokens, cache_write_tokens=cache_created_tokens,
+                          cache_write_1h_tokens=cache_hour_tokens),
                     model_ref=upstream_name,
                     provider_id=provider,
                 )
@@ -125,7 +135,8 @@ class Settings:
             except Exception:  # noqa: BLE001 - fall back smoothly to tier table for newer/custom models
                 pass
         total_tokens = prompt_tokens + completion_tokens
-        return Decimal(total_tokens) * self.price_per_token(model_tier), "tier-table"
+        label = "tier-table" if self.upstream_mode == "live" and provider != "mock" else "mock"
+        return Decimal(total_tokens) * self.price_per_token(model_tier), label
 
     def active_provider_labels(self) -> dict[str, str]:
         if self.upstream_mode == "live":
@@ -174,6 +185,7 @@ class Settings:
             redis_timeout_s=_env_float("REDIS_TIMEOUT_S", 0.25),
             redis_breaker_s=_env_float("REDIS_BREAKER_S", 5.0),
             upstream_mode=upstream_mode,
+            sync=SyncSettings.from_env(),
             mock_frontier_url=os.getenv("MOCK_FRONTIER_URL", "http://mock-frontier:8001"),
             mock_sllm_url=os.getenv("MOCK_SLLM_URL", "http://mock-sllm:8002"),
             mock_fault_token=os.getenv("MOCK_FAULT_TOKEN") or None,

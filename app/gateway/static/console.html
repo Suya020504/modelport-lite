@@ -2189,6 +2189,55 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   .period-stamp { font-size:var(--seed-font-t1); }
 }
 
+
+/* Visible compact measures, a separate read-only cost statement on demand. */
+#billing-dialog { max-width:min(640px,calc(100vw - 28px)); }
+#billing-dialog .setting-head { margin-bottom:14px; }
+#billing-dialog .icon-button { font-size:var(--seed-font-t7); }
+.meter-line { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 14px; line-height:1.5; padding-block:6px; font-size:var(--seed-font-t4); }
+.meter-line b { font-variant-numeric:tabular-nums; }
+.meter-line span { color:var(--seed-fg-muted); }
+.meter-section { border-top:1px solid var(--seed-stroke-neutral); margin-top:18px; padding-top:16px; }
+.meter-section h4 { font-size:var(--seed-font-t5); margin:0 0 8px; }
+.meter-section h5 { font-size:var(--seed-font-t4); margin:0 0 5px; }
+#desk-receipt { margin-bottom:9px; }
+#billing-dialog .simple-note { margin-block:6px; }
+.supplier-box,.provider-help { background:var(--seed-bg-subtle); padding:14px 16px; margin:12px 0; border-radius:var(--seed-radius-r2); font-size:var(--seed-font-t3); }
+.vendor-row { border-top:1px solid var(--seed-stroke-neutral); margin-top:8px; padding-top:6px; }
+.vendor-row summary { cursor:pointer; color:var(--seed-brand-solid); font-size:var(--seed-font-t4); }
+.vendor-row summary::after { content:"+"; }
+.vendor-row[open] summary::after { content:"−"; }
+.vendor-row summary:hover b { text-decoration:underline; }
+.vendor-row summary span { margin-left:auto; font-weight:600; color:var(--seed-fg-neutral); }
+.meter-warn { color:var(--seed-warning); font-weight:600; font-size:var(--seed-font-t3); }
+#workload-help { margin-top:12px; }
+#workload-help .note-body { padding:14px; }
+#exchange-hint,#cost-forex,#rate-label { font-size:var(--seed-font-t2); color:var(--seed-fg-muted); line-height:1.55; }
+#rate-label { margin-top:6px; }
+#bill-trigger { font-weight:700; color:var(--seed-brand-solid); }
+#view-ops .meta-actions { gap:13px; flex-wrap:wrap; }
+#exchange-hint { border-right:1px solid var(--seed-stroke-neutral); padding-right:12px; }
+#overview-board .chart-choice button { padding-inline:10px; }
+#analysis-layout .rank-value { white-space:normal; overflow-wrap:anywhere; }
+#total-tokens { font-variant-numeric:tabular-nums; }
+@media(max-width:960px){
+  #view-ops .meta-actions { flex:0 1 auto; gap:4px 12px; }
+  .report-meta { flex-wrap:wrap; }
+  #exchange-hint { border:0; padding:0; }
+  #overview-board .chart-choice button { padding-inline:8px; }
+  .chart-head { flex-wrap:wrap; }
+}
+@media(max-width:740px){
+  #view-ops .meta-actions { justify-content:flex-start; margin:0; }
+  #view-ops .meta-actions .desk-link { min-height:36px; }
+  #exchange-hint { margin-right:auto; }
+  .meter-line { font-size:var(--seed-font-t3); }
+}
+@media(max-width:410px){
+  #overview-board .chart-choice button { font-size:var(--seed-font-t2); padding-inline:6px; }
+  #analysis-layout .chart-head h3 { font-size:var(--seed-font-t4); }
+}
+
 </style>
 </head>
 <body>
@@ -2232,9 +2281,10 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
             <div class="setting-head"><h2>접속과 표시 설정</h2><button type="button" class="icon-button" id="close-access" aria-label="설정 닫기"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
             <div class="setting-row"><span>금액 단위</span>          <label class="currency-picker"><span class="sr-only">비용 표시 단위</span>
             <select id="currency" class="ctrl">
-              <option value="krw">원화 예시 · 1달러 = 1,400원</option>
-              <option value="usd">달러 · 모의 단가 원값</option>
+              <option value="krw">원화 · 환율 확인 중</option>
+              <option value="usd">미국 달러</option>
             </select>
+            <p id="rate-label">환율 확인 중</p>
           </label></div>
             <div class="setting-row"><b>부서별 접속 권한</b><span id="adv-state">체험 중</span></div>
                         <div class="adv-body">
@@ -2268,7 +2318,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     <div class="workspace-title">
       <div>
         <h2 id="page-title">우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?</h2>
-        <p id="page-subtitle">연결한 회사 앱의 사용량만 집계합니다. 개인 대화와 첨부 파일은 볼 수 없습니다.</p>
+        <p id="page-subtitle">연결한 회사 앱의 사용량만 집계합니다. 개인 대화나 첨부 파일 원문은 보지 않습니다.</p>
       </div>
       <div class="scope-choices" id="report-range" role="group" aria-label="분석할 기록">
         <button type="button" data-period="sample" aria-pressed="false" id="scope-sample" hidden>실습 예시</button>
@@ -2284,6 +2334,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       <div class="report-meta">
         <span id="source-time" class="period-stamp" aria-live="polite">부서 기록 확인 중…</span>
         <div class="meta-actions">
+          <span id="exchange-hint">환율 확인 중</span>
+          <button class="desk-link" type="button" id="bill-trigger" aria-haspopup="dialog">요금 내역</button>
           <button type="button" class="desk-link" id="refresh-usage"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 9a8 8 0 0 1 14-3l3 4M3 14l3 4a8 8 0 0 0 14-3"/></svg> 새로고침</button>
           <button type="button" class="desk-link" id="open-access">전체 부서 연결</button>
           <button type="button" class="desk-link" id="open-basis" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v5m0-9v.5"/></svg> 집계 기준</button>
@@ -2292,8 +2344,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       <div id="overview-board">
         <div class="account-strip" id="ops-keyfigures" aria-label="사용량 요약" hidden>
           <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Zm2 5h10M7 13h6"/></svg> 받은 답변</span><strong id="total-served">—</strong><small id="total-source">집계 중</small></div>
-          <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3m4 4h-5a2 2 0 0 0 0 4h5"/></svg> AI 사용료</span><strong id="total-cost">—</strong><small id="total-cost-sub">집계 중</small></div>
-          <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m15 2 4 4-4 4m4-4H8a5 5 0 0 0-5 5m6 11-4-4 4-4m-4 4h11a5 5 0 0 0 5-5"/></svg> 재사용 절감액</span><strong id="total-avoided">—</strong><small id="total-reuse">집계 중</small></div>
+          <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3m4 4h-5a2 2 0 0 0 0 4h5"/></svg> 토큰 사용료 추정</span><strong id="total-cost">—</strong><small id="total-cost-sub">집계 중</small></div>
+          <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></svg> 사용 토큰</span><strong id="total-tokens">—</strong><small id="token-split">집계 중</small></div>
           <div class="account-cell"><span><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Zm-3 9 2 2 4-5"/></svg> 전송 전 차단</span><strong id="total-guard">—</strong><small id="total-guard-mix">집계 중</small></div>
         </div>
         <div id="analysis-layout" class="analysis-layout" hidden>
@@ -2301,7 +2353,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
             <div class="chart-head">
               <h3 id="dept-title">부서별 사용액</h3>
               <div class="chart-choice" role="group" aria-label="비교 기준">
-                <button type="button" data-metric="spent_usd" aria-pressed="true">사용액</button>
+                <button type="button" data-metric="token_cost_usd" aria-pressed="true">사용액</button>
+                <button type="button" data-metric="total_tokens" aria-pressed="false">토큰</button>
                 <button type="button" data-metric="requests_served" aria-pressed="false">답변 수</button>
               </div>
             </div>
@@ -2336,6 +2389,33 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
           <button class="desk-link" type="button" id="ask-in-team">이 부서로 시연하기 <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
         </section>
       </dialog>
+      <dialog id="billing-dialog" aria-labelledby="billing-title">
+        <div class="setting-head">
+          <h3 id="billing-title">토큰과 요금 내역</h3>
+          <button type="button" data-close-modal class="icon-button" aria-label="요금 내역 닫기">×</button>
+        </div>
+        <div class="meter-line"><b id="fx-value">환율 확인 중</b><button type="button" class="btn-xs" id="fx-update">환율 갱신</button></div>
+        <p class="simple-note" id="fx-source"></p>
+        <section class="meter-section" aria-labelledby="meter-scope">
+          <h4 id="meter-scope">이 창구의 사용량</h4>
+          <div id="desk-receipt"></div>
+          <p class="simple-note">토큰은 AI가 읽고 쓴 분량의 단위입니다. 같은 답변을 이 창구에서 다시 쓴 경우 새 토큰은 0개입니다. 공급사 내부에서 재사용한 입력은 기존 입력에 포함합니다.</p>
+        </section>
+        <section class="meter-section" aria-labelledby="company-title">
+          <h4 id="company-title">공급사에서 받은 이번 달 요금</h4>
+          <p class="simple-note">공급사 자료는 도착이 늦을 수 있습니다. 같은 요청이 위에도 잡힐 수 있어 두 금액을 합산하지 않습니다.</p>
+          <div id="provider-content" aria-live="polite"></div>
+          <button type="button" class="desk-link" id="billing-access">관리자 연결</button>
+        </section>
+        <details class="adv" id="workload-help">
+          <summary>PDF 읽기나 이미지 생성은 어떻게 세나요?</summary>
+          <div class="note-body">
+            <p>PDF를 읽으면 글과 페이지 이미지가 모델의 입력 토큰에 포함될 수 있습니다. 문서 전용으로 등록한 프로젝트나 워크스페이스의 요금은 전체 금액 중 얼마인지 따로 표시합니다. 파일 수로 환산하거나 다시 더하지 않습니다.</p>
+            <p>이미지 생성, 음성·영상, 검색, 도구 실행과 저장 비용은 공급사가 구분해 준 항목으로만 정리합니다. 용도를 알 수 없는 금액은 미분류로 남깁니다.</p>
+            <p>이 화면은 비용을 모아 보여 줍니다. 직원 파일을 열람하거나 개인 계정의 사용량을 가져오지 않습니다.</p>
+          </div>
+        </details>
+      </dialog>
       <dialog id="basis-dialog" aria-labelledby="basis-heading">
         <div class="setting-head"><h3 id="basis-heading">사용량 집계 기준</h3><button type="button" data-close-modal class="icon-button" aria-label="집계 기준 닫기"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
         <div class="note-body">
@@ -2344,7 +2424,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
           <p><b>이번 달</b> 매월 1일 한국 시간 오전 9시부터 집계합니다. 부서별 예산과 같은 기준입니다. 연결한 부서의 기록을 요청 직후와 화면이 열려 있는 동안 15초마다 갱신합니다.</p>
           <p><b>이번 시연</b> 이 페이지의 기능 시연에서 직접 보낸 요청만 모읍니다. 새로 열면 초기화됩니다. 로그인 거절이나 단순 미리보기는 질문에 포함하지 않습니다.</p>
           <p><b>질문과 답변</b> 새 답변과 다시 쓴 답변을 합친 값이 받은 답변입니다. 차단과 AI 응답 실패는 따로 셉니다. 같은 요청을 다시 조회해도 중복으로 세지 않습니다.</p>
-          <p><b>금액</b> 모의 단가를 적용합니다. 재사용 절감액은 이전에 같은 답변을 만들 때 든 비용으로 추정합니다. 서버 운영비는 비용 비교 탭에서 더합니다. 새 질문의 예상 비용을 잠시 잡아 두는 과정은 결제가 아닙니다.</p>
+          <p><b>토큰 사용료</b> 공급사가 반환한 토큰 수와 모델 단가를 기준으로 추정합니다. 모의 AI는 교육용 단가를 적용합니다. 공급사의 비용 보고서는 별도로 조회하므로 위 금액과 더하지 않습니다. 예산을 미리 잡아 두는 과정은 결제가 아닙니다.</p>
           <p><b>보안</b> 질문에서 연락처 등 특정 형식을 찾아 전송을 막고, 답변에서 찾은 개인정보는 가립니다. 문맥 속 기밀이나 첨부 파일은 검사하지 못합니다.</p>
         </div>
       </dialog>
@@ -2463,6 +2543,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
             <div class="cost-output" id="cost-output" aria-live="polite">
               <h4 id="cost-title"></h4>
               <div id="cost-bars"></div>
+              <p id="cost-forex"></p>
               <p id="cost-explain" class="simple-note"></p>
               <p id="cost-needed" class="simple-note"></p>
             </div>
@@ -2992,8 +3073,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       </details>
     </div>
     <footer class="dash-footer">
-      <span id="unit-hint">원화 예시 · 1달러 = 1,400원</span>
-      <span>모의 단가 기준 · 개인 청구 없음</span>
+      <span id="unit-hint">환율 확인 중</span>
+      <span id="cost-status">사용량 확인 중</span>
     </footer>
   </main>
 </div>
@@ -3104,7 +3185,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   // ---- Workspace Tabs ----
   var views = ["ops","cost","control"];
   var titles = {
-    ops: ["우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?", "연결한 회사 앱에서 보낸 질문만 집계합니다. 개인 대화와 첨부 파일은 볼 수 없습니다."],
+    ops: ["우리 팀 AI, 얼마나 쓰고 얼마가 들었을까?", "연결한 회사 앱에서 보낸 질문만 집계합니다. 개인 대화나 첨부 파일 원문은 보지 않습니다."],
     cost: ["운영비를 더해도 이득일까요?", "사용량과 비용을 바꿔 직접 쓸 때와 비교해 보세요. 실제 사용 기록은 바뀌지 않습니다."],
     control: ["요청이 어디에서 멈출까요?", "가상 부서에서 요청을 보내 답변 재사용, 개인정보 검사, 예산 한도를 확인합니다."]
   };
@@ -3624,9 +3705,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   // stands in for a company ledger. No questions or keys are copied into stats.
   var period = "month", focusId = "", loadedMonth = "", syncTime = "", pendingRefresh = 0;
   var syncFailure = "", monthlyRows = [], localTeams = Object.create(null);
-  // Fixed classroom example only. Retain provider-equivalent USD for verification.
-  var sampleRate = 1400;
-  var showWon = true;
+  var sampleRate = 1;
+  var showWon = false;
   function moneyLabel(n) {
     n = Number(n);
     if (!Number.isFinite(n)) return "—";
@@ -3638,20 +3718,219 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   function amountElement(tag, className, n) {
     var node = el(tag,className,moneyLabel(n));
     node.dataset.usd = String(n);
-    node.title = "모의 단가 기준 $" + n;
+    node.title = "달러 기준 $" + n;
     return node;
   }
-  $("currency").addEventListener("change", function () {
-    showWon = this.value === "krw";
-    $("unit-hint").textContent = showWon ? "원화 예시 · 1달러 = 1,400원" : "표시 단위 · 미국 달러";
-    document.querySelectorAll("[data-usd]").forEach(function (item) {
+  // Exchange rates and company statements are independent of the request path.
+  var quote = null, quotePending = false, quoteSequence = 0;
+  var statements = null, supplierSequence = 0, reportPending = false, reportReadAt = 0;
+  var receiptRows = [], receiptStats = null;
+  function tokenText(n) { return Number(n || 0).toLocaleString("ko-KR"); }
+  function kst(iso) {
+    if (!iso) return "기준 시각 미제공";
+    if (iso.length === 10) return iso;
+    var date = new Date(iso);
+    return Number.isFinite(date.getTime()) ? date.toLocaleString("ko-KR", {
+      timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false
+    }) + " (한국)" : "시각 확인 필요";
+  }
+  function renderAmounts() {
+    showWon = $("currency").value === "krw" && !!(quote && quote.usd_krw);
+    sampleRate = showWon ? Number(quote.usd_krw) : 1;
+    var fixed = quote && quote.state === "offline";
+    var delayed = quote && (quote.state === "stale" || quote.delayed);
+    $("currency").options[0].textContent = fixed ? "원화 · 실습 기준" : "원화 · 자동 환율";
+    var description = fixed ? "실습용 고정 환율" : delayed ? "이전 환율" : "기준환율";
+    var label = quote && quote.usd_krw ?
+        "1달러 = " + Number(quote.usd_krw).toLocaleString("ko-KR",{maximumFractionDigits:4, minimumFractionDigits:2}) + "원" :
+        (quotePending ? "환율 확인 중" : "환율 조회 실패 · 달러로 표시");
+    $("fx-value").textContent = label;
+    $("fx-source").textContent = fixed ? "오프라인 실습용으로 1달러당 1,400원을 가정합니다." :
+      quote && quote.usd_krw ? (quote.source + " · " + description + " 기준 " + kst(quote.as_of) + " · 마지막 확인 " + kst(quote.checked_at)) :
+        "환율을 확인하기 전에는 원화로 계산하지 않습니다.";
+    $("fx-update").disabled = quotePending || !!fixed;
+    $("fx-update").hidden = !!fixed;
+    $("fx-update").textContent = quotePending ? "확인 중…" : "환율 갱신";
+    $("unit-hint").textContent = $("currency").value === "usd" ? "금액 단위 · 미국 달러" :
+      fixed ? "실습용 고정 환율 · 1달러 = 1,400원" :
+      showWon ? description + " · " + label + " · " + kst(quote.as_of) : label;
+    $("rate-label").textContent = $("unit-hint").textContent;
+    $("exchange-hint").textContent = showWon ? (fixed ? "실습용 환율" : description+" · "+kst(quote.as_of)) :
+      ($("currency").value === "usd" ? "미국 달러" : label);
+    $("cost-forex").textContent = $("unit-hint").textContent;
+    document.querySelectorAll("[data-usd]").forEach(function(item) {
       item.textContent = moneyLabel(item.dataset.usd);
     });
     renderXRay();
     updateDeptRemainingBadge();
     renderAnalysis();
     showComparison();
+    renderStatements();
+  }
+  async function latestRate(force) {
+    if (document.hidden || quotePending || adminPollPaused) return;
+    if (quote && quote.state === "offline" && !force) return;
+    var id = ++quoteSequence;
+    quotePending = true;
+    $("fx-update").disabled = true;
+    $("fx-update").textContent = "확인 중…";
+    try {
+      var res = await fetch("/v1/usage/exchange" + (force ? "?refresh=true" : ""),
+                            {headers:buildReadAuthHeaders(), cache:"no-store"});
+      if (!res.ok) throw new Error();
+      var data = await res.json();
+      if (id !== quoteSequence) return;
+      if (!(Number(data.usd_krw) > 0 && Number.isFinite(Number(data.usd_krw)))) throw new Error();
+      quote = data;
+    } catch (e) {
+      if (id !== quoteSequence) return;
+      quote = quote && quote.usd_krw ? Object.assign({},quote,{state:"stale"}) : {state:"unavailable"};
+    } finally {
+      if (id === quoteSequence) { quotePending = false; renderAmounts(); }
+    }
+  }
+  function addMeterLine(parent,name,value) {
+    var row = el("div", "meter-line");
+    row.appendChild(el("span","",name));
+    row.appendChild(el("b","",value));
+    parent.appendChild(row);
+  }
+  function receipt() {
+    var box = $("desk-receipt"), t = receiptStats;
+    box.replaceChildren();
+    $("meter-scope").textContent = "이 창구의 사용량 · " +
+      (period === "month" ? "이번 달" : period === "sample" ? "실습 예시" : "이번 시연");
+    if (!receiptRows.length || !t) {
+      box.appendChild(el("p","simple-note",syncFailure && period==="month" ? syncFailure : "아직 집계할 기록이 없습니다."));
+      return;
+    }
+    addMeterLine(box,"AI가 읽은 분량", tokenText(t.input_tokens) + " 토큰");
+    addMeterLine(box,"AI가 쓴 분량", tokenText(t.output_tokens) + " 토큰");
+    if (t.cached_input_tokens) addMeterLine(box,"입력 중 공급사 캐시 사용",tokenText(t.cached_input_tokens)+" 토큰");
+    if (t.cache_created_tokens) addMeterLine(box,"입력 중 공급사 캐시 저장",tokenText(t.cache_created_tokens)+" 토큰");
+    addMeterLine(box,"토큰 사용료 추정",moneyLabel(t.token_cost_usd));
+    addMeterLine(box,"기존 답변 재사용으로 아낀 금액(추정)",moneyLabel(t.reuse_estimate_usd));
+    if (Math.abs(t.spent_usd - t.token_cost_usd) > 0.000000001) {
+      addMeterLine(box,"예산에 반영된 금액",moneyLabel(t.spent_usd));
+      box.appendChild(el("p","simple-note","예약 한도와 공급사 사용량이 달라 두 금액을 구분했습니다."));
+    }
+    if (t.estimated_usage_calls) box.appendChild(el("p","simple-note","사용량을 추정했거나 출처가 없는 기록 " + counted(t.estimated_usage_calls)));
+    if (t.reference_price_calls) box.appendChild(el("p","simple-note","기준 단가 또는 이전 기록의 금액을 쓴 요청 " + counted(t.reference_price_calls)));
+    if (t.mock_calls) box.appendChild(el("p","simple-note","모의 AI로 생성한 답변 " + counted(t.mock_calls) + "은 실제 결제가 없습니다."));
+  }
+  var billCategory = {language:"모델 토큰",image:"이미지 생성·처리",media:"음성·영상",search:"검색",storage:"파일·저장",
+    code:"코드 실행·도구",embedding:"검색용 변환",other:"미분류"};
+  var billPurpose = {documents:"PDF·문서 전용",generation:"콘텐츠 생성 전용",images:"이미지 전용",audio:"음성 전용",search:"검색 전용"};
+  function renderStatements() {
+    var box = $("provider-content"), button = $("billing-access");
+    box.replaceChildren();
+    button.hidden = hasAdminSummary;
+    $("bill-trigger").textContent = "요금 내역";
+    if (!hasAdminSummary) {
+      box.appendChild(el("p","provider-help","회사 계정의 전체 요금은 관리자 연결 후 볼 수 있습니다."));
+      return;
+    }
+    if (!statements) {
+      box.appendChild(el("p","provider-help",reportPending ? "공급사 내역을 확인합니다…" : "회사 계정의 자료를 조회하지 못했습니다."));
+      return;
+    }
+    if (statements.state === "month_changed") {
+      box.appendChild(el("p","provider-help","월이 바뀌어 다음 조회에서 새 집계를 표시합니다.")); return;
+    }
+    if (!statements.sources.length) {
+      box.appendChild(el("p","provider-help","공급사 연결 전입니다. 서버에서 부서와 회사의 OpenAI 프로젝트 또는 Claude 워크스페이스를 연결하세요."));
+      return;
+    }
+    $("bill-trigger").textContent = "공급사 요금";
+    if (statements.state === "partial") {
+      box.appendChild(el("p","meter-warn","일부 공급사가 갱신되지 않아 합계를 숨겼습니다. 아래에서 공급사별 상태를 확인하세요."));
+    } else if (statements.rollup && statements.rollup.length) {
+      var totalPanel = el("div","supplier-box");
+      totalPanel.appendChild(el("h5","","연결된 부서별 합계 · " + statements.month));
+      statements.rollup.forEach(function(row) {
+        var usageLabel=teamName(row)+" · " + tokenText(row.input_tokens + row.output_tokens) + " 토큰";
+        addMeterLine(totalPanel,usageLabel,row.reported_usd === null ? "비용 자료 대기" : moneyLabel(row.reported_usd));
+      });
+      totalPanel.appendChild(el("p","simple-note","토큰은 모델 입력과 출력의 합입니다. 이미지 수와 검색용 변환은 아래에서 따로 확인하세요."));
+      box.appendChild(totalPanel);
+    }
+    statements.sources.forEach(function (source) {
+      var panel = el("div","supplier-box"), name = source.provider === "openai" ? "OpenAI" : "Claude";
+      var status = source.state === "stale" ? "이전 자료" : source.state === "ok" ? "연결됨" : "확인 필요";
+      panel.appendChild(el("h5","",name + " · " + status));
+      if (source.state !== "ok") {
+        var notes = {access:"권한이나 관리자 키를 확인하세요.",rate_limit:"공급사 조회 한도에 도달했습니다.",
+          invalid_data:"응답 형식이나 통화가 예상과 다릅니다."};
+        panel.appendChild(el("p","meter-warn",notes[source.error] || "연결을 확인하세요. 다음 주기에 다시 조회합니다."));
+      }
+      if (source.checked_at) {
+        panel.appendChild(el("p","simple-note","조회 " + kst(source.checked_at) + (source.through ? " · 공급사 갱신 " + kst(source.through) : " · 공급사 집계 시차 있음")));
+      }
+      source.departments.forEach(function (team) {
+        var d=el("details","vendor-row"), label=el("summary","meter-line");
+        label.appendChild(el("b","",teamName(team)));
+        label.appendChild(el("span","",team.cost_usd === null ? "비용 자료 대기" : moneyLabel(team.cost_usd)));
+        d.appendChild(label);
+        addMeterLine(d,"입력 / 출력 토큰",tokenText(team.input_tokens)+" / "+tokenText(team.output_tokens));
+        if (team.cached_input_tokens) addMeterLine(d,"입력 중 재사용",tokenText(team.cached_input_tokens)+" 토큰");
+        if (team.images) addMeterLine(d,"생성한 이미지",tokenText(team.images)+"장");
+        if (team.embedding_tokens) addMeterLine(d,"검색용 변환",tokenText(team.embedding_tokens)+" 토큰");
+        Object.keys(team.categories_usd).forEach(function(k) {addMeterLine(d,billCategory[k] || "미분류",moneyLabel(team.categories_usd[k]));});
+        Object.keys(team.workloads_usd).forEach(function(k) {
+          if (billPurpose[k]) addMeterLine(d,"이 중 " + billPurpose[k],moneyLabel(team.workloads_usd[k]));
+        });
+        if (team.document_requests) addMeterLine(d,"문서 전용 프로젝트의 모델 요청",counted(team.document_requests));
+        panel.appendChild(d);
+      });
+      box.appendChild(panel);
+    });
+    box.appendChild(el("p","simple-note","공급사 사용 내역을 5분마다 확인합니다. 연결한 항목만 포함하며 최종 청구서는 공급사에서 확인하세요."));
+  }
+  async function refreshStatements() {
+    if (document.hidden || reportPending || !hasAdminSummary || adminPollPaused) return;
+    if (reportReadAt && Date.now() - reportReadAt < 60000) return;
+    var requestId = ++supplierSequence, version = accessVersion;
+    reportPending = true;
+    if (!statements) renderStatements();
+    try {
+      var response = await fetch("/v1/usage/providers", {headers:buildReadAuthHeaders(),cache:"no-store"});
+      if (requestId !== supplierSequence || version !== accessVersion) return;
+      if (response.status === 401 || response.status === 403) { disconnectAdmin(); return; }
+      if (!response.ok) throw new Error();
+      var data = await response.json();
+      if (requestId !== supplierSequence || version !== accessVersion || !hasAdminSummary) return;
+      if (data.scope !== "fleet" || !Array.isArray(data.sources)) throw new Error();
+      statements = data;
+      reportReadAt = Date.now();
+    } catch (e) {
+      if (requestId === supplierSequence) { statements = null; reportReadAt = Date.now(); }
+    } finally {
+      if (requestId === supplierSequence) { reportPending=false; renderStatements(); }
+    }
+  }
+  function forgetStatements() {
+    supplierSequence++;
+    reportPending = false;
+    reportReadAt = 0;
+    statements = null;
+    $("provider-content").replaceChildren();
+    $("desk-receipt").replaceChildren();
+    if ($("billing-dialog").open) $("billing-dialog").close();
+  }
+  $("bill-trigger").addEventListener("click",function () {
+    receipt(); renderStatements(); $("billing-dialog").showModal();
+    refreshStatements();
   });
+  $("billing-access").addEventListener("click",function () {
+    $("billing-dialog").close(); $("adv-drawer").open=true; adminInput.focus();
+  });
+  $("fx-update").addEventListener("click", function () { latestRate(true); });
+  $("currency").addEventListener("change",renderAmounts);
+  $("refresh-usage").addEventListener("click",function () { latestRate(true); });
+  document.addEventListener("visibilitychange",function () {
+    if (!document.hidden) { latestRate(false); refreshStatements(); }
+  });
+  setInterval(function () { latestRate(false); refreshStatements(); },60000);
   function counted(n) { return Number(n).toLocaleString("ko-KR") + "건"; }
   function teamName(row) {
     return DEPT_META[row.dept_id] ? DEPT_META[row.dept_id].name : row.display_name;
@@ -3659,13 +3938,17 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   function emptyTotals(id) {
     return {dept_id:id, requests_served:0, cache_hits:0, spent_usd:0, pii_blocked:0,
       budget_blocked:0, upstream_failed:0, fallbacks:0, reuse_estimate_usd:0,
-      model_estimate_usd:0, blocked:0, elapsed:0, average_response_ms:null};
+      model_estimate_usd:0, blocked:0, elapsed:0, average_response_ms:null, input_tokens:0,
+      output_tokens:0, total_tokens:0, model_calls:0, token_cost_usd:0, estimated_usage_calls:0,
+      reference_price_calls:0, mock_calls:0, cached_input_tokens:0, cache_created_tokens:0};
   }
   function summarise(rows) {
     return rows.reduce(function (total, row) {
       ["requests_served", "cache_hits", "spent_usd", "pii_blocked", "budget_blocked",
-       "upstream_failed", "fallbacks", "reuse_estimate_usd", "model_estimate_usd"].forEach(function (key) {
-        total[key] += row[key];
+       "upstream_failed", "fallbacks", "reuse_estimate_usd", "model_estimate_usd", "input_tokens",
+       "output_tokens", "total_tokens", "token_cost_usd", "estimated_usage_calls", "reference_price_calls",
+       "mock_calls", "model_calls", "cached_input_tokens", "cache_created_tokens"].forEach(function (key) {
+        total[key] += Number(row[key] || 0);
       });
       total.blocked = total.pii_blocked + total.budget_blocked;
       return total;
@@ -3754,6 +4037,19 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       var saved = Number((r.body && r.body.modelport && r.body.modelport.mock_saved_usd) || 0);
       d.requests_served++;
       d.spent_usd += Number((h && h.get("X-ModelPort-Cost-USD")) || 0);
+      if (!isHit) {
+        var usage = r.body.usage || {}, mp = r.body.modelport || {};
+        d.model_calls++;
+        d.input_tokens += Number(usage.prompt_tokens || 0);
+        d.output_tokens += Number(usage.completion_tokens || 0);
+        d.total_tokens = d.input_tokens + d.output_tokens;
+        d.cached_input_tokens += Number(mp.cached_input_tokens || 0);
+        d.cache_created_tokens += Number(mp.cache_created_tokens || 0);
+        d.token_cost_usd += Number(mp.token_cost_usd || 0);
+        if (mp.usage_source === "estimated") d.estimated_usage_calls++;
+        if (mp.price_source === "tier-table") d.reference_price_calls++;
+        if (mp.usage_source === "mock") d.mock_calls++;
+      }
       d.elapsed += r.elapsedMs;
       d.average_response_ms = Math.round(d.elapsed / d.requests_served);
       if (isHit) { d.cache_hits++; d.reuse_estimate_usd += saved; }
@@ -3830,7 +4126,10 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       panel.appendChild(item);
     }
     line("받은 답변", counted(row.requests_served));
-    line("부서 사용액", moneyLabel(row.spent_usd));
+    line("사용 토큰", tokenText(row.total_tokens) + "개");
+    line("입력 / 출력", tokenText(row.input_tokens) + " / " + tokenText(row.output_tokens));
+    line("토큰 사용료 추정", moneyLabel(row.token_cost_usd));
+    if (Math.abs(row.token_cost_usd-row.spent_usd)>0.000000001) line("예산에 반영한 금액",moneyLabel(row.spent_usd));
     line("다시 쓴 답변", counted(row.cache_hits));
     line("이 팀의 재사용 절감 추정액", moneyLabel(row.reuse_estimate_usd));
     if (row.model_estimate_usd > 0) line("모델 변경 절감 추정액", moneyLabel(row.model_estimate_usd));
@@ -3865,7 +4164,17 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
         "fallbacks": 0,
         "upstream_failed": 0,
         "reuse_estimate_usd": 0.005022,
-        "model_estimate_usd": 0.0
+        "model_estimate_usd": 0.0,
+        "model_calls": 42,
+        "input_tokens": 504,
+        "output_tokens": 3207,
+        "total_tokens": 3711,
+        "cached_input_tokens": 0,
+        "cache_created_tokens": 0,
+        "token_cost_usd": 0.011133,
+        "estimated_usage_calls": 0,
+        "reference_price_calls": 0,
+        "mock_calls": 42
       },
       {
         "dept_id": "fin",
@@ -3882,7 +4191,17 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
         "fallbacks": 0,
         "upstream_failed": 0,
         "reuse_estimate_usd": 0.001716,
-        "model_estimate_usd": 0.0
+        "model_estimate_usd": 0.0,
+        "model_calls": 12,
+        "input_tokens": 108,
+        "output_tokens": 776,
+        "total_tokens": 884,
+        "cached_input_tokens": 0,
+        "cache_created_tokens": 0,
+        "token_cost_usd": 0.002652,
+        "estimated_usage_calls": 0,
+        "reference_price_calls": 0,
+        "mock_calls": 12
       },
       {
         "dept_id": "hr",
@@ -3899,7 +4218,17 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
         "fallbacks": 0,
         "upstream_failed": 0,
         "reuse_estimate_usd": 0.002709,
-        "model_estimate_usd": 0.0
+        "model_estimate_usd": 0.0,
+        "model_calls": 19,
+        "input_tokens": 1444,
+        "output_tokens": 1437,
+        "total_tokens": 2881,
+        "cached_input_tokens": 0,
+        "cache_created_tokens": 0,
+        "token_cost_usd": 0.008643,
+        "estimated_usage_calls": 0,
+        "reference_price_calls": 0,
+        "mock_calls": 19
       },
       {
         "dept_id": "mkt",
@@ -3916,14 +4245,24 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
         "fallbacks": 0,
         "upstream_failed": 0,
         "reuse_estimate_usd": 0.003252,
-        "model_estimate_usd": 0.0
+        "model_estimate_usd": 0.0,
+        "model_calls": 31,
+        "input_tokens": 248,
+        "output_tokens": 2529,
+        "total_tokens": 2777,
+        "cached_input_tokens": 0,
+        "cache_created_tokens": 0,
+        "token_cost_usd": 0.008331,
+        "estimated_usage_calls": 0,
+        "reference_price_calls": 0,
+        "mock_calls": 31
       }
     ]
   };
   var exampleRows = recordedExample.departments.map(function(d) {
     return Object.assign({},d,{blocked:d.pii_blocked+d.budget_blocked,average_response_ms:null});
   });
-  var viewMetric = "spent_usd", userChoseScope = false, firstLedger = false;
+  var viewMetric = "token_cost_usd", userChoseScope = false, firstLedger = false;
   function renderRing(t) {
     var total = activity(t);
     var named = [
@@ -3969,9 +4308,9 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   function drawTeams(rows) {
     var grid = $("dept-grid");
     var focusedButton = grid.contains(document.activeElement) ? document.activeElement.dataset.drill : "";
-    var costView = viewMetric === "spent_usd";
+    var costView = viewMetric === "token_cost_usd", tokenView = viewMetric === "total_tokens";
     var max = Math.max.apply(null,rows.map(function (d) {return d[viewMetric];}));
-    $("dept-title").textContent = (rows.length === 1 ? "팀 " : "부서별 ") + (costView ? "사용액" : "답변 수");
+    $("dept-title").textContent = (rows.length === 1 ? "팀 " : "부서별 ") + (costView ? "사용액" : tokenView ? "토큰" : "답변 수");
     $("basis-tip").textContent = rows.length > 1 ?
       "부서를 선택하면 예산과 차단 사유를 볼 수 있습니다." : "팀 이름을 누르면 사용 내역을 자세히 볼 수 있습니다.";
     document.querySelectorAll("[data-metric]").forEach(function(b) {
@@ -3983,7 +4322,8 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       row.type = "button";
       row.dataset.drill = d.dept_id;
       row.setAttribute("aria-haspopup","dialog");
-      var name = teamName(d), amount = costView ? moneyLabel(d.spent_usd) : counted(d.requests_served);
+      var name = teamName(d), amount = costView ? moneyLabel(d.token_cost_usd) : tokenView ?
+        tokenText(d.total_tokens) + "개" : counted(d.requests_served);
       row.setAttribute("aria-label",name + " " + amount + " · 상세 보기");
       row.appendChild(el("span","rank-name",name));
       row.appendChild(smallBar(max > 0 ? d[viewMetric]/max : 0,"rank-ink"));
@@ -4006,7 +4346,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     var allowExample = mode === "mock";
     $("scope-sample").hidden = !allowExample;
     $("sample-explanation").hidden = !allowExample;
-    if (period === "sample" && !allowExample) period = "month";
+    if (period === "sample" && (!allowExample || (syncFailure && !userChoseScope))) period = "month";
     if (allowExample && firstLedger && !userChoseScope && !hasAdminSummary && !adminInput.value &&
         !syncFailure && monthlyRows.length && !activity(summarise(monthlyRows))) period = "sample";
     var sample = period === "sample", session = period === "session";
@@ -4015,6 +4355,12 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     var error = period === "month" && syncFailure;
     var waiting = period === "month" && !rows.length && !error;
     var totals = summarise(rows), empty = !activity(totals);
+    receiptStats = totals;
+    receiptRows = rows;
+    receipt();
+    $("cost-status").textContent = sample || (mode === "mock" && !totals.estimated_usage_calls) ?
+      "모의 AI · 실제 결제 없음" : totals.estimated_usage_calls || totals.reference_price_calls ?
+      "추정 토큰 또는 대체 단가 포함" : "토큰 요금 추정 · 청구액 별도 확인";
     var showStats = rows.length > 0;
     document.querySelectorAll("[data-period]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", String(btn.dataset.period === period));
@@ -4073,10 +4419,10 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     }
     $("total-served").textContent = counted(totals.requests_served);
     $("total-source").textContent = "새 답변 " + counted(totals.requests_served - totals.cache_hits);
-    $("total-cost").textContent = moneyLabel(totals.spent_usd);
-    $("total-cost-sub").textContent = totals.requests_served ? "답변당 평균 " + moneyLabel(totals.spent_usd/totals.requests_served) : "답변을 받으면 집계";
-    $("total-avoided").textContent = moneyLabel(totals.reuse_estimate_usd);
-    $("total-reuse").textContent = totals.cache_hits ? counted(totals.cache_hits) + " 재사용 기준 추정" : "재사용한 답변 없음";
+    $("total-cost").textContent = moneyLabel(totals.token_cost_usd);
+    $("total-cost-sub").textContent = totals.cache_hits ? "재사용 절감 추정 " + moneyLabel(totals.reuse_estimate_usd) : "새 답변 기준";
+    $("total-tokens").textContent = tokenText(totals.total_tokens) + "개";
+    $("token-split").textContent = "입력 " + tokenText(totals.input_tokens) + " · 출력 " + tokenText(totals.output_tokens);
     $("total-guard").textContent = counted(totals.blocked);
     $("total-guard-mix").textContent = "개인정보 " + counted(totals.pii_blocked) + " · 예산 " + counted(totals.budget_blocked);
     if (!empty) {
@@ -5021,6 +5367,7 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
   // HTTP request succeeds later. A network response cannot establish a new role.
   var accessVersion = 0;
   function resetScope() {
+    forgetStatements();
     if ($("team-dialog").open) $("team-dialog").close();
     accessVersion++;
     pendingRefresh++;
@@ -5117,7 +5464,9 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       }
       hasAdminSummary = !!adminKey;
       firstLedger = true;
-      if (hasAdminSummary && !userChoseScope) period = "month";
+      if (!userChoseScope && (hasAdminSummary || data.departments.some(function (row) {
+        return row.requests_served || row.budget_blocked || row.pii_blocked || row.upstream_failed;
+      }))) period = "month";
       if (hasAdminSummary) store.setItem("mp.admin",adminKey);
       loadedMonth = data.month.split("-")[0] + "년 " + Number(data.month.split("-")[1]) + "월";
       syncTime = formatNow();
@@ -5130,8 +5479,12 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
       $("wf-dept-sel").disabled = !hasAdminSummary;
       $("sumstate").textContent = hasAdminSummary ? "연결됨 · " + syncTime : "부서만 조회";
       $("access-message").hidden = true;
+      if (statements && statements.month !== data.month) { forgetStatements(); }
+      if (hasAdminSummary) refreshStatements();
+      if (!quote && !quotePending) latestRate(false);
     } catch (err) {
       if (serial !== pendingRefresh) return;
+      forgetStatements();
       hasAdminSummary = false;
       monthlyRows = [];
       var badAccess = err.message === "access";
@@ -5651,7 +6004,9 @@ dialog .setting-head h3 { font-size: var(--seed-font-t7); }
     refreshWorkflows();
   }
 
-  // Start with real data or an explicit pending state.
+  // First paint uses USD until the server confirms a source, even in a mock lab.
+  latestRate(false);
+  renderStatements();
   updateDeptRemainingBadge();
   renderAnalysis();
   renderXRay();

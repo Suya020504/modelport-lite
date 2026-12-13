@@ -109,6 +109,11 @@ class AuditRecord:
     saved_usd: Decimal = field(default_factory=lambda: Decimal(0))
     latency_ms: int = 0
     node: str | None = None
+    usage_source: str = "legacy"
+    price_source: str = "legacy"
+    estimated_charge_usd: Decimal | None = None
+    cached_input_tokens: int = 0
+    cache_created_tokens: int = 0
 
     def values(self) -> tuple:
         return (
@@ -128,14 +133,21 @@ class AuditRecord:
             self.status_code,
             self.latency_ms,
             self.node,
+            self.usage_source,
+            self.price_source,
+            str(money(self.estimated_charge_usd)) if self.estimated_charge_usd is not None else None,
+            self.cached_input_tokens,
+            self.cache_created_tokens,
         )
 
 
 AUDIT_COLUMNS = (
     "request_id, dept_id, event_type, model_requested, model_used, cache_hit, fallback, "
     "pii_type, prompt_tokens, completion_tokens, reserved_cost_usd, mock_cost_usd, "
-    "saved_usd, status_code, latency_ms, node"
+    "saved_usd, status_code, latency_ms, node, usage_source, price_source, "
+    "estimated_charge_usd, cached_input_tokens, cache_created_tokens"
 )
+_AUDIT_COUNT = len(AUDIT_COLUMNS.split(","))
 
 SUMMARY_SQL = """
 SELECT d.dept_id, d.display_name, d.monthly_budget_usd, d.spent_usd, d.reserved_usd,
@@ -201,7 +213,16 @@ SELECT d.dept_id, d.display_name, d.monthly_budget_usd, d.spent_usd,
        COUNT(CASE WHEN a.event_type = 'upstream_failed' THEN 1 END),
        SUM(CASE WHEN a.event_type = 'cache_hit' THEN a.saved_usd END),
        SUM(CASE WHEN a.event_type = 'completion' THEN a.saved_usd END),
-       AVG(CASE WHEN a.event_type IN ('completion', 'cache_hit') THEN a.latency_ms END)
+       AVG(CASE WHEN a.event_type IN ('completion', 'cache_hit') THEN a.latency_ms END),
+       SUM(CASE WHEN a.event_type = 'completion' THEN a.prompt_tokens ELSE 0 END),
+       SUM(CASE WHEN a.event_type = 'completion' THEN a.completion_tokens ELSE 0 END),
+       SUM(CASE WHEN a.event_type = 'completion' THEN a.cached_input_tokens ELSE 0 END),
+       SUM(CASE WHEN a.event_type = 'completion' THEN a.cache_created_tokens ELSE 0 END),
+       SUM(CASE WHEN a.event_type = 'completion'
+           THEN COALESCE(a.estimated_charge_usd, a.mock_cost_usd) END),
+       COUNT(CASE WHEN a.event_type = 'completion' AND a.usage_source IN ('estimated','legacy') THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'completion' AND a.price_source IN ('tier-table','legacy') THEN 1 END),
+       COUNT(CASE WHEN a.event_type = 'completion' AND a.usage_source = 'mock' THEN 1 END)
 FROM departments d
 LEFT JOIN audit_logs a ON a.dept_id = d.dept_id AND a.ts >= ? AND a.ts < ?
 {scope}
@@ -226,7 +247,8 @@ def _monthly_usage(conn, now: datetime, dept_id: str | None, *, sqlite: bool) ->
     output = []
     for row in conn.execute(sql, tuple(params)).fetchall():
         (key, name, budget, spent, held, billed_month, served, hits, pii, blocked,
-         fallbacks, failed, reuse_amount, model_amount, average) = row
+         fallbacks, failed, reuse_amount, model_amount, average, in_tok, out_tok,
+         cache_reads, cache_writes, estimated, estimates, default_prices, mock_calls) = row
         if billed_month and billed_month != month:
             spent, held = 0, 0
         budget, spent, held = money(budget), money(spent), money(held)
@@ -247,6 +269,16 @@ def _monthly_usage(conn, now: datetime, dept_id: str | None, *, sqlite: bool) ->
             "reuse_estimate_usd": float(money(reuse_amount or 0)),
             "model_estimate_usd": float(money(model_amount or 0)),
             "average_response_ms": round(float(average), 1) if average is not None else None,
+            "model_calls": int(served - hits),
+            "input_tokens": int(in_tok),
+            "output_tokens": int(out_tok),
+            "total_tokens": int(in_tok + out_tok),
+            "cached_input_tokens": int(cache_reads),
+            "cache_created_tokens": int(cache_writes),
+            "token_cost_usd": float(money(estimated or 0)),
+            "estimated_usage_calls": int(estimates),
+            "reference_price_calls": int(default_prices),
+            "mock_calls": int(mock_calls),
         })
     return {"month": month, "timezone": "UTC", "departments": output}
 
@@ -446,7 +478,7 @@ class PostgresStore:
                 (new_reserved, new_spent, now, dept_id),
             ).fetchone()
             conn.execute(
-                f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
+                f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * _AUDIT_COUNT)})",
                 audit.values(),
             )
         return self._budget(dept_id, row)
@@ -477,7 +509,7 @@ class PostgresStore:
             ).fetchone()
             if audit is not None:
                 conn.execute(
-                    f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
+                    f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * _AUDIT_COUNT)})",
                     audit.values(),
                 )
         return self._budget(dept_id, row)
@@ -515,7 +547,7 @@ class PostgresStore:
                         node=node,
                     )
                     conn.execute(
-                        f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
+                        f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * _AUDIT_COUNT)})",
                         rec.values(),
                     )
                 counts[dept_id] = len(rows)
@@ -596,7 +628,7 @@ class PostgresStore:
     def insert_audit(self, audit: AuditRecord) -> None:
         with self._tx() as conn:
             conn.execute(
-                f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
+                f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * _AUDIT_COUNT)})",
                 audit.values(),
             )
 
@@ -631,7 +663,7 @@ class PostgresStore:
                 (dept_id, new_key_hash, new_key_prefix),
             )
             conn.execute(
-                f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * 16)})",
+                f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['%s'] * _AUDIT_COUNT)})",
                 audit.values(),
             )
         return revoked
@@ -678,7 +710,8 @@ class PostgresStore:
                 "COALESCE(SUM(CASE WHEN event_type = 'pii_blocked' THEN 1 ELSE 0 END), 0), "
                 "COALESCE(SUM(CASE WHEN event_type = 'budget_blocked' THEN 1 ELSE 0 END), 0), "
                 "COALESCE(SUM(CASE WHEN fallback THEN 1 ELSE 0 END), 0), "
-                "COALESCE(SUM(prompt_tokens), 0), COALESCE(SUM(completion_tokens), 0), "
+                "COALESCE(SUM(CASE WHEN event_type='completion' THEN prompt_tokens ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type='completion' THEN completion_tokens ELSE 0 END), 0), "
                 "COALESCE(SUM(mock_cost_usd), 0), COALESCE(SUM(saved_usd), 0) "
                 "FROM audit_logs WHERE dept_id = %s",
                 (dept_id,),
@@ -841,6 +874,15 @@ def _iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
+_USAGE_COLUMNS = {
+    "usage_source": "TEXT NOT NULL DEFAULT 'legacy'",
+    "price_source": "TEXT NOT NULL DEFAULT 'legacy'",
+    "estimated_charge_usd": "TEXT",
+    "cached_input_tokens": "INTEGER NOT NULL DEFAULT 0",
+    "cache_created_tokens": "INTEGER NOT NULL DEFAULT 0",
+}
+
+
 class SQLiteStore:
     def __init__(self, path: str, busy_timeout_s: float = 30.0, clock: Callable[[], datetime] = utc_now):
         self._path = path
@@ -851,6 +893,13 @@ class SQLiteStore:
         try:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SQLITE_SCHEMA)
+            # Upgrade existing local ledgers without changing historical rows.
+            conn.execute("BEGIN IMMEDIATE")
+            present = {row[1] for row in conn.execute("PRAGMA table_info(audit_logs)")}
+            for column, spec in _USAGE_COLUMNS.items():
+                if column not in present:
+                    conn.execute(f"ALTER TABLE audit_logs ADD COLUMN {column} {spec}")
+            conn.commit()
         finally:
             conn.close()
 
@@ -923,7 +972,7 @@ class SQLiteStore:
 
     @staticmethod
     def _audit(conn: sqlite3.Connection, audit: AuditRecord) -> None:
-        conn.execute(f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['?'] * 16)})", audit.values())
+        conn.execute(f"INSERT INTO audit_logs ({AUDIT_COLUMNS}) VALUES ({', '.join(['?'] * _AUDIT_COUNT)})", audit.values())
 
     def authenticate(self, key_hash: str) -> str | None:
         now_s = _iso(self._clock())
@@ -1223,7 +1272,8 @@ class SQLiteStore:
                 "COALESCE(SUM(CASE WHEN event_type = 'pii_blocked' THEN 1 ELSE 0 END), 0), "
                 "COALESCE(SUM(CASE WHEN event_type = 'budget_blocked' THEN 1 ELSE 0 END), 0), "
                 "COALESCE(SUM(CASE WHEN fallback THEN 1 ELSE 0 END), 0), "
-                "COALESCE(SUM(prompt_tokens), 0), COALESCE(SUM(completion_tokens), 0), "
+                "COALESCE(SUM(CASE WHEN event_type='completion' THEN prompt_tokens ELSE 0 END), 0), "
+                "COALESCE(SUM(CASE WHEN event_type='completion' THEN completion_tokens ELSE 0 END), 0), "
                 "COALESCE(SUM(CAST(mock_cost_usd AS REAL)), 0), COALESCE(SUM(CAST(saved_usd AS REAL)), 0) "
                 "FROM audit_logs WHERE dept_id = ?",
                 (dept_id,),

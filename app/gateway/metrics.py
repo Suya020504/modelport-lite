@@ -101,7 +101,11 @@ class Metrics:
         self.mock_saved = Counter(
             "modelport_mock_saved_usd_total", "Synthetic cost avoided by cache hits (USD)", ["dept"], registry=r
         )
-        self.tokens = Counter("modelport_tokens_total", "Billed tokens", ["dept", "model", "kind"], registry=r)
+        self.token_charge = Counter(
+            "modelport_token_estimate_usd_total", "Token cost estimate before internal reservation cap",
+            ["dept", "provider", "source"], registry=r
+        )
+        self.tokens = Counter("modelport_tokens_total", "Model input and output tokens, including estimates; excludes local answer reuse", ["dept", "model", "kind"], registry=r)
         self.requests = Counter(
             "modelport_requests_total", "Pipeline outcomes", ["dept", "model", "outcome"], registry=r
         )

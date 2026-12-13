@@ -102,3 +102,7 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF 
 NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
 OF THIS SOFTWARE.
 ```
+
+## Usage and exchange-rate interfaces
+
+[Frankfurter](https://frankfurter.dev/) provides public USD/KRW reference data for the opt-in online classroom run. [Twelve Data](https://twelvedata.com/docs) is an optional account-based quote source. The [OpenAI organization API](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs) and [Claude Console Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) are optional server-side integrations. Access to external services is subject to each provider's terms. No account credentials or company statements are bundled. [Scope and verification](docs/METERING.md)

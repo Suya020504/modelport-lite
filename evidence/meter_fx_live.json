@@ -1,0 +1,25 @@
+{
+  "source": "local mock models; public FX; automatic refresh in an idle browser",
+  "rate": {
+    "usd_krw": "1324.73",
+    "as_of": "2026-12-13",
+    "source": "Frankfurter",
+    "delayed": false,
+    "state": "ok",
+    "checked_at": "2026-12-13T15:43:11Z",
+    "attempted_at": "2026-12-13T15:43:11Z"
+  },
+  "delay": 13.14,
+  "first": {
+    "prompt_tokens": 7,
+    "completion_tokens": 40,
+    "total_tokens": 47
+  },
+  "repeat": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "usd": 0.000141,
+  "krw": "0.19원"
+}

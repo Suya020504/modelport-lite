@@ -43,6 +43,17 @@ class UpstreamResult:
     fallback: bool
     latency_s: float
     fallback_reason: str | None = None
+    provider: str = "mock"
+    estimated_usage: bool = False
+    cached_input_tokens: int = 0
+    cache_created_tokens: int = 0
+    cache_hour_tokens: int = 0
+
+
+def _tokens(value: object) -> int:
+    if type(value) is not int or not 0 <= value <= 2_147_483_647:
+        raise ValueError("invalid usage count")
+    return value
 
 
 class _Retryable(Exception):
@@ -153,10 +164,20 @@ class UpstreamClient:
             if not text:
                 raise ValueError("empty openai completion")
             usage = data.get("usage") or {}
-            p_tok = int(usage.get("prompt_tokens") or max(1, len(prompt) // 4))
-            c_tok = int(usage.get("completion_tokens") or max(1, len(text) // 4))
+            if not isinstance(usage, dict):
+                raise ValueError("invalid usage")
+            estimated = usage.get("prompt_tokens") is None or usage.get("completion_tokens") is None
+            details = usage.get("prompt_tokens_details") or {}
+            if not isinstance(details, dict):
+                raise ValueError("invalid token breakdown")
+            cached = _tokens(details.get("cached_tokens") or 0)
+            p_tok = _tokens(usage["prompt_tokens"]) if usage.get("prompt_tokens") is not None else max(cached, 1, len(prompt) // 4)
+            c_tok = _tokens(usage["completion_tokens"]) if usage.get("completion_tokens") is not None else max(1, len(text) // 4)
+            if cached > p_tok:
+                raise ValueError("cached input exceeds total")
             model_id = str(data.get("model") or self._openai_model)
             result = UpstreamResult(
+                provider="openai", estimated_usage=estimated, cached_input_tokens=cached,
                 model_used=model,
                 upstream_name=model_id,
                 completion=text,
@@ -215,10 +236,28 @@ class UpstreamClient:
             if not text:
                 raise ValueError("empty anthropic completion")
             usage = data.get("usage") or {}
-            p_tok = int(usage.get("input_tokens") or max(1, len(prompt) // 4))
-            c_tok = int(usage.get("output_tokens") or max(1, len(text) // 4))
+            if not isinstance(usage, dict):
+                raise ValueError("invalid usage")
+            estimated = usage.get("input_tokens") is None or usage.get("output_tokens") is None
+            cached = _tokens(usage.get("cache_read_input_tokens") or 0)
+            created = _tokens(usage.get("cache_creation_input_tokens") or 0)
+            creation = usage.get("cache_creation") or {}
+            if not isinstance(creation, dict):
+                raise ValueError("invalid cache breakdown")
+            hour = _tokens(creation.get("ephemeral_1h_input_tokens") or 0)
+            detailed_created = hour + _tokens(creation.get("ephemeral_5m_input_tokens") or 0)
+            if not created:
+                created = detailed_created
+            if detailed_created > created:
+                raise ValueError("invalid cache write total")
+            # Anthropic reports new input separately; OpenAI already includes cached input.
+            uncached = _tokens(usage["input_tokens"]) if usage.get("input_tokens") is not None else max(1, len(prompt) // 4)
+            p_tok = _tokens(uncached + cached + created)
+            c_tok = _tokens(usage["output_tokens"]) if usage.get("output_tokens") is not None else max(1, len(text) // 4)
             model_id = str(data.get("model") or self._anthropic_model)
             result = UpstreamResult(
+                provider="anthropic", estimated_usage=estimated, cached_input_tokens=cached,
+                cache_created_tokens=created, cache_hour_tokens=hour,
                 model_used=model,
                 upstream_name=model_id,
                 completion=text,

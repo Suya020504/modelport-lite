@@ -8,7 +8,7 @@
 
 ![네 부서의 AI 사용량, 사용액, 전송 전 차단과 처리 결과](../evidence/console_dashboard.png)
 
-그림 1. 모의 질문 161건 중 149건에 답하고 12건은 전송 전에 차단했습니다.
+그림 1. 모의 질문 161건에 답변 149건, 전송 전 차단 12건, 사용량 10,253토큰
 
 출처 · [네 부서의 로컬 실습](https://github.com/Suya020504/modelport-lite/blob/main/scripts/record_dashboard_example.py) · 1달러당 1,400원으로 환산한 예시  /  [첫 화면](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_start.png)
 
@@ -21,7 +21,7 @@
 
 ※ 2026년 12월 9일 학교 클라우드에서 모의 AI와 합성 자료로 시험했습니다. 그림 1의 실습 예시와 이후 시연은 별도 기록입니다. 30일 가용성 목표 99.5%의 달성 여부는 측정하지 못했습니다.
 
-[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 질문 전달 경로는 18쪽, 운영비를 포함한 도입 비용은 19쪽에서 확인할 수 있습니다.
+[시연 영상](https://github.com/Suya020504/modelport-lite/blob/main/docs/demo.mp4) · [공개 저장소](https://github.com/Suya020504/modelport-lite) · 요청 경로 18쪽 · 도입 비용 19쪽 · 토큰과 원화 자동 집계 20쪽
 
 ## 1. 부서별 정보 보호를 비용 절감보다 앞에 둔 이유
 
@@ -509,7 +509,7 @@ AI가 정리한 초안에는 정상 정책 검사가 6건으로 적혀 있었지
 
 ### 검증 자료와 한계
 
-[기존 구현 검증](https://github.com/Suya020504/modelport-lite/actions/runs/49088037116)에서 단위 시험 80건과 PostgreSQL 통합 시험 2건이 통과했습니다. 최종본에 월별 집계와 부서 권한 시험을 추가했습니다. [최신 실행](https://github.com/Suya020504/modelport-lite/actions)에서 소스 버전과 결과를 함께 확인할 수 있습니다.
+기존 구현에서는 [단위 시험 80건과 PostgreSQL 통합 시험 2건](https://github.com/Suya020504/modelport-lite/actions/runs/49088037116)이 통과했습니다. 이후 월 경계, 권한, 공급사 연동과 금액 계산을 더 검사했습니다. [최신 검사 결과](https://github.com/Suya020504/modelport-lite/actions)에서 버전별 실행 결과를 확인할 수 있습니다.
 
 교차 검토에서는 비용을 소수 여섯째 자리로 반올림한 표만 보고 두 조건이 같다고 판단한 의견도 있었습니다. 8쪽에서는 반올림 전 자료로 0.216% 차이를 다시 계산했습니다. [AI 활용 기록](https://github.com/Suya020504/modelport-lite/blob/main/ai-log.md)에 다른 수정 사례를 정리했습니다.
 
@@ -572,7 +572,7 @@ AI가 정리한 초안에는 정상 정책 검사가 6건으로 적혀 있었지
 
 출처 · 별도 로컬 실행 · 1달러당 1,400원 가정  /  [인사팀 상세](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_team_detail.png)  /  [관리자 화면](https://github.com/Suya020504/modelport-lite/blob/main/evidence/console_ops_insights.png)
 
-인사팀이 동시에 보낸 30건 중 12건에 답했고 18건은 예산 때문에 멈췄습니다. 사용액은 11.52원, 잔액은 2.48원입니다. 처리 중인 질문의 예상 비용부터 잡아 두므로, 나중에 잔액이 남아도 요청 당시에는 거절될 수 있습니다. 영상은 별도 실행이라 건수와 금액이 다릅니다.
+인사팀이 동시에 보낸 30건 중 11건에 답했고 19건은 예산 한도에서 멈췄습니다. 사용액은 11.43원, 잔액은 2.57원입니다. 처리 중인 질문의 예상 비용부터 잡아 두므로, 나중에 잔액이 남아도 요청 당시에는 거절될 수 있습니다. 영상과는 별도로 실행했습니다.
 
 확인 자료 · [시연 프로그램](https://github.com/Suya020504/modelport-lite/blob/main/scripts/verify_request_path.py)  /  [호출 횟수](https://github.com/Suya020504/modelport-lite/blob/main/evidence/request_path_local.log)  /  [월별 집계](https://github.com/Suya020504/modelport-lite/blob/main/app/gateway/store.py)  /  [화면 검증](https://github.com/Suya020504/modelport-lite/blob/main/evidence/seed_design_dom_audit.json)
 
@@ -605,6 +605,34 @@ Cloudflare AI Gateway는 팀별 요청 수와 비용을 분석할 수 있고, Li
 
 확인 자료 · [한국은행 근로자 조사](https://www.bok.or.kr/portal/bbs/B0000347/view.do?menuNo=201106&nttId=11067580)  /  [FinOps Foundation 2026](https://data.finops.org/)  /  [Cloudflare](https://developers.cloudflare.com/ai-gateway/observability/analytics/)  /  [LiteLLM](https://docs.litellm.ai/docs/proxy/multi_tenant_architecture)  /  [요금 구분](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
 
+## 19. 부서별 토큰 수와 사용료를 자동으로 집계했습니다
+
+### 질문을 보내는 앱과 관리 화면을 분리해 시험했습니다
+
+관리 화면을 열어 두고 다른 프로그램에서 마케팅팀으로 같은 질문을 두 번, 개발팀으로 한 번 보냈습니다. 마케팅팀 화면은 직접 누르지 않아도 13.14초 뒤 바뀌었습니다. 마케팅팀의 답변은 2건이었지만 새로 쓴 토큰은 첫 요청의 47개뿐이었습니다. 개발팀 요청은 합계에 들어가지 않았습니다.
+
+표 22. 사용량을 확인하는 세 가지 기준
+
+| 자료 | 확인한 범위 | 갱신 기준 |
+|---|---|---|
+| 이 창구의 기록 | 답변 2건 중 새 답변 1건. 입력 7개와 출력 40개를 합산했습니다. | 처리 직후 기록, 활성 화면은 15초 간격 조회 |
+| 원화 환산 | 공개 API로 1달러당 1,324.73원을 받았습니다. 47토큰 × 0.000003달러는 약 0.19원입니다. | 표시 중 1분마다 확인. 기준일은 12월 13일 |
+| 회사 계정 보고서 | 프로젝트와 부서를 연결해 이미지 생성·검색·저장 등을 분류했습니다. 공급사 형식의 모의 응답으로 시험했습니다. | 연결하면 5분마다 조회. 공급사 집계에는 시차가 있습니다. |
+
+![별도 프로그램에서 보낸 요청의 입력·출력 토큰과 공개 환율](../evidence/meter_fx_live.png)
+
+그림 13. 별도 프로그램에서 보낸 질문을 마케팅팀 화면에서 확인한 결과
+
+출처 · 12월 14일 로컬 시험 · 모의 AI와 공개 환율  /  [실행 기록](https://github.com/Suya020504/modelport-lite/blob/main/evidence/meter_fx_live.json)  /  [반복 시험 코드](https://github.com/Suya020504/modelport-lite/blob/main/scripts/verify_usage_sync.py)
+
+### PDF를 읽는 비용은 왜 따로 더하지 않았나요?
+
+PDF의 글과 페이지 이미지가 이미 입력 토큰에 반영될 수 있습니다. 문서 전용 프로젝트의 사용료는 전체 중 얼마인지 따로 표시합니다. 용도가 섞인 경우에는 문서별 금액을 추측하지 않습니다. 이 창구에서 계산한 추정액과 공급사 보고 금액도 서로 겹칠 수 있어 합산하지 않습니다.
+
+※ 회사의 실제 유료 계정이나 청구서는 사용하지 않았습니다. 그림 1의 10,253토큰은 고정 환율로 43.06원이고, 같은 기록에 영상 촬영 당시의 공개 환율을 적용하면 40.75원입니다.
+
+확인 자료 · [부서별 연동과 검증 범위](https://github.com/Suya020504/modelport-lite/blob/main/docs/METERING.md)  /  [공급사별 시험](https://github.com/Suya020504/modelport-lite/blob/main/tests/unit/test_metering.py)  /  [환율](https://frankfurter.dev/)  /  [PDF 처리 방식](https://developers.openai.com/api/docs/guides/file-inputs)
+
 ## 부록. 로컬 시연과 재실행 방법
 
 ### 로컬에서 시연하기
@@ -615,12 +643,12 @@ Python 3.12 또는 3.13 환경에서 압축을 푼 학번 폴더로 이동합니
 python -m pip install -r app/gateway/requirements.txt -r app/mock_llm/requirements.txt -r tests/requirements.txt
 python -m pytest -q tests/unit
 python scripts/verify_request_path.py
-python scripts/run_live_local.py --demo
+python scripts/run_live_local.py --demo --live-fx
 ```
 
-1. `http://127.0.0.1:8000/`의 **대시보드**에서 부서별 사용액과 답변 수를 비교합니다. 실습 예시 161건은 미리 측정한 값입니다. 부서 이름을 누르면 잔액과 차단 이유가 표시됩니다.
+1. `http://127.0.0.1:8000/`에서 부서별 사용액·토큰·답변 수를 비교합니다. **요금 내역**에서 환율 기준일을 확인합니다. 인터넷이 없을 때는 `--live-fx`를 빼고 실행하면 실습용 고정 환율을 씁니다.
 2. **기능 시연**에서 같은 질문을 두 번 보내고, 개인정보와 예산 한도 예시를 실행합니다. **대시보드 → 이번 시연**에서 이 페이지에서 보낸 질문만 봅니다.
-3. **설정**에 시연용 관리자 키를 입력하고 연결하면 **이번 달**에서 전체 부서를 봅니다. **비용 비교**에서는 월 1만 건과 110만 건의 도입 비용을 비교합니다.
+3. **설정**에 실습 관리자 키를 입력하면 **이번 달**에서 전체 부서를 봅니다. 회사 계정 연동은 모의 시연과 분리했습니다. **비용 비교**에서 사용량을 바꾸면 예상 비용이 달라집니다.
 
 ### Terraform을 다시 실행할 때
 
@@ -632,7 +660,7 @@ python scripts/run_live_local.py --demo
 
 ### 수업 자료 및 출처
 
-표 22. 수업 자료별 적용 부분
+표 23. 수업 자료별 적용 부분
 
 | 수업 자료 | 적용한 부분 |
 |---|---|

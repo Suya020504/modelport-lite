@@ -116,7 +116,7 @@ def markdown_to_html(md_text: str, base_dir: Path) -> str:
     parts = re.split(r"(?m)(?=^## )", md_text.strip())
     pages = []
     for number, section in enumerate(parts, 1):
-        density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18, 19, 20} else ""
+        density = " compact" if number in {4, 5, 7, 8, 10, 11, 12, 13, 14, 18, 19, 20, 21} else ""
         contents = _render_page(section, base_dir, number)
         pages.append(f'<section class="page{density}" data-page="{number}">{contents}</section>')
     return "\n".join(pages)
@@ -948,7 +948,10 @@ div.tbl-wrap[data-table="19"] th:first-child { width: 21%; }
 div.tbl-wrap[data-table="19"] th:nth-child(2) { width: 30%; }
 div.tbl-wrap[data-table="20"] th:first-child { width: 20%; }
 div.tbl-wrap[data-table="20"] th:nth-child(2) { width: 23%; }
-div.tbl-wrap[data-table="22"] th:first-child { width: 51%; }
+div.tbl-wrap[data-table="22"] th:first-child { width: 21%; }
+div.tbl-wrap[data-table="22"] th:last-child { width: 30%; }
+div.tbl-wrap[data-table="23"] th:first-child { width: 51%; }
+figure.fig img[src*="meter_fx_live"] { max-height: 85mm; }
 figure.fig img[src*="console_month"] { width:100%; max-height:75mm; object-fit:contain; }
 div.tbl-wrap[data-table="5"] tr td:last-child code { white-space: nowrap; }
 figure.fig img[src*="terraform_static_ci"] { max-height: 55mm; }

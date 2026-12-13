@@ -10,7 +10,7 @@
 | 12월 9일 Solid Cloud | [복합 장애](s1_simultaneous_drill.log), [상태 확인](s1_curl_probe.log), [채팅](s1_simultaneous_k6.json) | 상태 점검 55회와 채팅 905건은 검사 경로와 종료 시각이 다릅니다. |
 | 12월 9일 Solid Cloud | [키 교체](s4_attack_output.log), [감사 자료](s4_db_zero_raw_prompt.log), [경보](s4_alert_transitions.log) | 키 교체는 예약된 동작입니다. 인증 거부와 개인정보 검사에서 멈춘 건수는 분리했습니다. |
 | 12월 9일 Solid Cloud | [대기 DB 전환](pg_replication_failover.log)과 [백업 복원](s1_backup_restore.log) | 첫 쓰기 성공 12초와 DB만 복원한 2초는 서로 다른 시험입니다. |
-| 12월 13일 로컬 | [브라우저 검사](seed_design_dom_audit.json), [전체 화면](console_paper_report.png), [보고서 1쪽의 비교 화면](console_repeat_result.png), [영상](../docs/demo.mp4) | 캡처와 영상은 실행을 나눠 진행했습니다. 응답 시간, 승인 건수와 사용 금액은 매번 달라질 수 있습니다. |
+| 12월 14일 로컬 | [브라우저 검사](seed_design_dom_audit.json), [전체 화면](console_paper_report.png), [보고서 첫 화면](console_dashboard.png), [영상](../docs/demo.mp4) | 캡처와 영상은 실행을 나눠 진행했습니다. 응답 시간, 승인 건수와 사용 금액은 매번 달라질 수 있습니다. |
 | 12월 13일 GitHub Actions | [개선 전](ci_cb69320.log), [개선 후](ci_5c0bffb.log), [자동 검사 단계](terraform_static_ci.png), [선별한 출력 화면](trivy_log_excerpt.png) | 커밋 `5c0bffb`에서 설정과 코드의 동작을 검증했습니다. 이후 보고서와 증빙 자료를 반영한 결과는 [최신 실행 기록](https://github.com/Suya020504/modelport-lite/actions)에서 확인합니다. |
 
 ## 주요 수치 재계산
@@ -31,3 +31,7 @@
 ## 공개본의 식별 정보
 
 `terraform_apply.log`와 `terraform_destroy_5vm.log`에서 자원 이름에 붙은 개인 식별 번호만 `REDACTED`로 바꿨습니다. 서버 구분, 시간, 자원 수와 작업 결과는 원본과 같습니다.
+
+## 토큰 비용과 환율 검증
+
+[자동 반영 기록](meter_fx_live.json)은 마케팅팀에서 새로 쓴 47토큰과 같은 질문 재사용 0토큰을 구분합니다. [공개 환율 화면](meter_fx_live.png)과 [공개 환율 대시보드](meter_overview_live.png)는 12월 13일 기준 달러당 1,324.73원을 적용했습니다. [재현 프로그램](../scripts/verify_usage_sync.py)은 별도 임시 서버를 사용합니다. 현재 환율과 화면 갱신까지 걸리는 시간은 매번 달라질 수 있습니다. 공급사 비용 연동은 모의 응답으로만 확인했습니다.

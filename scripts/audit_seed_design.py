@@ -182,6 +182,16 @@ def _check_response_motion(page: Page) -> dict:
 LAYOUT_WIDTHS = (320, 360, 390, 600, 768, 980, 981, 1024, 1100, 1280, 1366, 1440)
 
 
+def _settled_styles(page: Page):
+    # A color sampled midway through a theme transition is not a palette entry.
+    page.evaluate("""async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const transitions = document.getAnimations().filter(a => a instanceof CSSTransition);
+        await Promise.allSettled(transitions.map(a => a.finished));
+    }""")
+    return page.evaluate(AUDIT_JS)
+
+
 def _assert_dashboard_fits(page: Page, state: str) -> None:
     """Check full content, not just document width (the page also clips X)."""
     for width in LAYOUT_WIDTHS:
@@ -370,7 +380,18 @@ def main() -> None:
                 assert page.locator("#scope-sample").get_attribute("aria-pressed") == "true"
                 assert page.inner_text("#total-served") == "149건"
                 assert page.inner_text("#total-cost") == "43.06원"
-                assert page.inner_text("#total-avoided") == "17.78원"
+                assert "17.78원" in page.inner_text("#total-cost-sub")
+                assert page.inner_text("#total-tokens") == "10,253개"
+                assert page.inner_text("#token-split") == "입력 2,304 · 출력 7,949"
+                page.click("#bill-trigger")
+                assert "2,304 토큰" in page.inner_text("#desk-receipt")
+                assert "7,949 토큰" in page.inner_text("#desk-receipt")
+                assert "실습용" in page.inner_text("#fx-source")
+                assert "관리자 연결" in page.inner_text("#billing-dialog")
+                page.click("#workload-help > summary")
+                assert "PDF" in page.inner_text("#workload-help")
+                page.click("#workload-help > summary")
+                page.keyboard.press("Escape")
                 assert page.inner_text("#total-guard") == "12건"
                 assert page.inner_text("#outcome-count") == "161건"
                 assert page.locator("#outcome-list b").all_text_contents() == ["104건", "45건", "7건", "5건"]
@@ -381,15 +402,17 @@ def main() -> None:
                 page.evaluate("window.scrollTo(0,0)")
                 page.screenshot(caret="initial", path=str(evidence_dir / "console_start.png"), full_page=True)
                 page.locator("#overview-board").screenshot(caret="initial", path=str(evidence_dir / "console_dashboard.png"))
-                board_light = page.evaluate(AUDIT_JS)
+                board_light = _settled_styles(page)
                 page.click("#theme-dark")
                 page.mouse.move(4, 4)
                 page.wait_for_timeout(150)
-                board_dark = page.evaluate(AUDIT_JS)
+                board_dark = _settled_styles(page)
                 page.click("#theme-light")
                 page.click('[data-metric="requests_served"]')
                 assert page.locator("#dept-grid .rank-value").all_text_contents() == ["60건","44건","25건","20건"]
-                page.click('[data-metric="spent_usd"]')
+                page.click('[data-metric="total_tokens"]')
+                assert page.locator("#dept-grid .rank-value").all_text_contents() == ["3,711개","2,881개","2,777개","884개"]
+                page.click('[data-metric="token_cost_usd"]')
                 page.click("#action-detail")
                 assert page.inner_text("#focus-team") == "인사팀 상세"
                 assert "예산 한도로 차단" in page.inner_text("#team-dialog")
@@ -495,13 +518,13 @@ def main() -> None:
                 page.wait_for_timeout(400)
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(100)
-                tab1_light = page.evaluate(AUDIT_JS)
+                tab1_light = _settled_styles(page)
 
                 # Switch to Dark Mode in the demo tab -> audit & screenshot
                 page.click("#theme-dark")
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(200)
-                tab1_dark = page.evaluate(AUDIT_JS)
+                tab1_dark = _settled_styles(page)
                 page.screenshot(caret="initial", path=str(evidence_dir / "console_graphite_live.png"), full_page=False)
 
                 # Look at the current ledger, then apply a workflow from the demo tab.
@@ -536,7 +559,7 @@ def main() -> None:
                 page.mouse.move(4, 4)
                 page.wait_for_timeout(160)
                 assert page.locator("#dept-grid [data-drill]").count() == 4
-                tab2_light = page.evaluate(AUDIT_JS)
+                tab2_light = _settled_styles(page)
                 page.screenshot(caret="initial", path=str(evidence_dir / "console_ops_insights.png"), full_page=True)
                 page.locator("#overview-board").screenshot(caret="initial", path=str(evidence_dir / "console_month.png"))
                 page.click('#dept-grid [data-drill="hr"]')
@@ -553,7 +576,7 @@ def main() -> None:
 
                 page.click("#theme-dark")
                 page.wait_for_timeout(250)
-                tab2_dark = page.evaluate(AUDIT_JS)
+                tab2_dark = _settled_styles(page)
 
                 motion_checks = _check_response_motion(page)
                 _check_mock_admin_actions(page)
@@ -595,7 +618,8 @@ def main() -> None:
         "motion_checks": motion_checks,
         "usage_checks": {
             "widths": list(LAYOUT_WIDTHS),
-            "example": {"requests": 161, "served": 149, "blocked": 12, "posts_on_open": 0},
+            "example": {"requests": 161, "served": 149, "blocked": 12, "posts_on_open": 0,
+                        "input_tokens": 2304, "output_tokens": 7949, "total_tokens": 10253},
             "control": ["empty", "two calls", "four cards with both input drawers open", "oldest result and details"],
             "operations": ["all panels open", "team drilldown", "two cost scenarios", "invalid ratio"],
             "clipped_content": 0,
